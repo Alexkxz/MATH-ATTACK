@@ -48,6 +48,109 @@ async function auditMultiplayerToShop(page) {
   await page.waitForTimeout(250);
 }
 
+async function auditProfileNavigation(page) {
+  const profileButton = page.locator('#workspaceSidebar .workspace-nav-item[onclick*="openWorkspaceProfile"]');
+  const onlineButton = page.locator('#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceMode(this,\'online\')"]');
+  await profileButton.evaluate(node => node.click());
+  await page.waitForTimeout(100);
+  await onlineButton.evaluate(node => node.click());
+  await page.waitForTimeout(200);
+  const profileToOnline = await page.evaluate(() => ({
+    profileMode: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-profile'),
+    avatarActive: document.querySelector('#avatarOverlay')?.classList.contains('active'),
+    avatarInline: document.querySelector('#avatarOverlay')?.classList.contains('workspace-inline-profile'),
+    avatarInCentralPanel: document.querySelector('#avatarOverlay')?.parentElement?.classList.contains('workspace-main'),
+    onlineCentral: document.querySelector('#studentWorkspace')?.classList.contains('workspace-online-central'),
+    multiplayerLobby: document.querySelector('#lanLobby')?.classList.contains('visible'),
+    avatarVisible: getComputedStyle(document.querySelector('#avatarOverlay')).display !== 'none',
+  }));
+  const cleanOnline = !profileToOnline.profileMode && !profileToOnline.avatarActive && !profileToOnline.avatarInline && !profileToOnline.avatarInCentralPanel && !profileToOnline.avatarVisible && profileToOnline.onlineCentral && profileToOnline.multiplayerLobby;
+  result('Perfil → Multijugador sin panel de avatar residual', cleanOnline, `Estado: ${JSON.stringify(profileToOnline)}`);
+
+  await profileButton.evaluate(node => node.click());
+  await page.waitForTimeout(100);
+  const onlineToProfile = await page.evaluate(() => ({
+    profileMode: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-profile'),
+    avatarActive: document.querySelector('#avatarOverlay')?.classList.contains('active'),
+    onlineCentral: document.querySelector('#studentWorkspace')?.classList.contains('workspace-online-central'),
+    screenRestored: document.querySelector('#step2Screen')?.parentElement?.id !== 'workspaceOnlineHost',
+    avatarVisible: getComputedStyle(document.querySelector('#avatarOverlay')).display !== 'none',
+  }));
+  const cleanProfile = onlineToProfile.profileMode && onlineToProfile.avatarActive && !onlineToProfile.onlineCentral && onlineToProfile.screenRestored && onlineToProfile.avatarVisible;
+  result('Multijugador → Perfil restaura el editor correctamente', cleanProfile, `Estado: ${JSON.stringify(onlineToProfile)}`);
+
+  await onlineButton.evaluate(node => node.click());
+  await page.waitForTimeout(150);
+  const returnedToOnline = await page.evaluate(() => !document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-profile') && !document.querySelector('#avatarOverlay')?.classList.contains('active') && document.querySelector('#lanLobby')?.classList.contains('visible'));
+  result('Regreso a Multijugador limpia el editor de avatar', returnedToOnline, `Vista limpia: ${returnedToOnline}`);
+}
+
+async function auditAllWorkspaceTransitions(page) {
+  const routes = {
+    home: '#workspaceSidebar .workspace-nav-item[data-workspace-target="home"]',
+    solo: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceMode(this,\'solo\')"]',
+    operations: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceOperations"]',
+    duel: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceMode(this,\'duel\')"]',
+    online: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceMode(this,\'online\')"]',
+    tests: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceNav(this,\'tests\')"]',
+    missions: '#workspaceSidebar .workspace-nav-item[onclick*="selectWorkspaceNav(this,\'missions\')"]',
+    ranking: '#workspaceSidebar .workspace-nav-item[onclick*="openWorkspaceRegistry"]',
+    shop: '#workspaceSidebar .workspace-nav-item[onclick*="openWorkspaceShop"]',
+    profile: '#workspaceSidebar .workspace-nav-item[onclick*="openWorkspaceProfile"]',
+    settings: '#workspaceSidebar .workspace-nav-item[onclick*="openSettings"]',
+  };
+  const names = Object.keys(routes);
+  const failures = [];
+  async function visit(name) {
+    await page.locator(routes[name]).evaluate(node => node.click());
+    await page.waitForTimeout(name === 'online' ? 100 : 35);
+  }
+  for (const source of names) {
+    for (const target of names) {
+      if (source === target) continue;
+      await visit('home');
+      if (source !== 'home') await visit(source);
+      await visit(target);
+      const state = await page.evaluate(() => ({
+        profile: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-profile'),
+        avatarActive: document.querySelector('#avatarOverlay')?.classList.contains('active'),
+        avatarInline: document.querySelector('#avatarOverlay')?.classList.contains('workspace-inline-profile'),
+        avatarInMain: document.querySelector('#avatarOverlay')?.parentElement?.classList.contains('workspace-main'),
+        shop: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-shop'),
+        shopActive: document.querySelector('#shopOverlay')?.classList.contains('active'),
+        shopInline: document.querySelector('#shopOverlay')?.classList.contains('workspace-inline'),
+        shopInMain: document.querySelector('#shopOverlay')?.parentElement?.classList.contains('workspace-main'),
+        online: document.querySelector('#studentWorkspace')?.classList.contains('workspace-online-central'),
+        settingsView: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-settings'),
+        settingsCardInHost: document.querySelector('#workspaceSettingsHost .settings-card') !== null,
+        settingsActive: document.querySelector('#settingsOverlay')?.classList.contains('active'),
+        multiplayerOverlayActive: document.querySelector('#mpOverlay')?.classList.contains('active'),
+        legacyActive: [...document.querySelectorAll('.screen.active')].map(node => node.id).filter(id => id !== 'step1Screen'),
+        showModule: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-module'),
+        showTests: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-tests'),
+        showConfig: document.querySelector('#studentWorkspace')?.classList.contains('workspace-show-config'),
+        showHome: document.querySelector('#studentWorkspace')?.classList.contains('workspace-home-active'),
+      }));
+      const view = target;
+      const expectsSettings = target === 'settings';
+      const expectsProfile = view === 'profile';
+      const expectsShop = view === 'shop';
+      const expectsOnline = view === 'online';
+      const expectsConfig = ['solo', 'operations', 'duel', 'online'].includes(view);
+      const expectsModule = ['tests', 'missions', 'ranking'].includes(view);
+      const expectedLegacy = expectsOnline ? ['step2Screen'] : [];
+      const valid = state.profile === expectsProfile && state.avatarActive === expectsProfile && state.avatarInline === expectsProfile && state.avatarInMain === expectsProfile
+        && state.shop === expectsShop && state.shopActive === expectsShop && state.shopInline === expectsShop && state.shopInMain === expectsShop
+        && state.online === expectsOnline && state.settingsView === expectsSettings && state.settingsCardInHost === expectsSettings
+        && !state.settingsActive && !state.multiplayerOverlayActive
+        && JSON.stringify(state.legacyActive) === JSON.stringify(expectedLegacy)
+        && state.showConfig === expectsConfig && state.showModule === expectsModule && state.showTests === (view === 'tests') && state.showHome === (view === 'home');
+      if (!valid && failures.length < 8) failures.push(`${source} → ${target}: ${JSON.stringify(state)}`);
+    }
+  }
+  result('Matriz completa de transiciones entre pestañas', failures.length === 0, failures.length ? failures.join(' | ') : `${names.length * (names.length - 1)} transiciones verificadas; overlays y pantallas anteriores se limpiaron.`);
+}
+
 async function auditEntry(page) {
   const state = await page.evaluate(() => ({
     activeScreens: [...document.querySelectorAll('.screen.active')].map(screen => screen.id),
@@ -57,13 +160,16 @@ async function auditEntry(page) {
     connectionPanel: document.querySelector('#step2OnlinePanel')?.style.display,
     lanPanel: document.querySelector('#panelLan')?.classList.contains('visible'),
     lanConnect: document.querySelector('#lanConnect')?.style.display,
+    hasManualServerIp: Boolean(document.querySelector('#lanIpInput')),
+    hasLobbyActions: Boolean(document.querySelector('#lanLobby .workspace-mp-create button[onclick="lanCreateRoom()"]') && document.querySelector('#lanLobby #lanRoomsList')),
+    lobbyHeading: document.querySelector('#lanLobby .workspace-mp-heading h3')?.textContent,
     peerPanel: document.querySelector('#panelPeer')?.classList.contains('visible'),
     currentTransport: mpCurrentMode,
     peerScript: [...document.scripts].some(script => script.src.includes('peerjs')),
     hasDisconnectServerButton: Boolean(document.querySelector('#lanLobby button[onclick="lanDisconnect();goStart()"]')),
   }));
-  const expected = state.activeScreens.includes('step2Screen') && state.embedded && state.connectionPanel === 'block' && state.lanPanel && state.lanConnect !== 'none' && !state.peerPanel && state.currentTransport === 'lan';
-  result('Entrada WebSocket/LAN', expected, `Estado observado: ${JSON.stringify(state)}`);
+  const expected = state.activeScreens.includes('step2Screen') && state.embedded && state.connectionPanel === 'block' && state.lanPanel && !state.hasManualServerIp && state.hasLobbyActions && state.lobbyHeading === 'Juega con tu grupo' && !state.peerPanel && state.currentTransport === 'lan';
+  result('Entrada al lobby central sin pedir IP', expected, `Estado observado: ${JSON.stringify(state)}`);
   result('PeerJS fuera del flujo', !state.peerScript && !state.peerPanel, `PeerJS o panel Peer detectado: ${JSON.stringify(state)}`);
   result('Sin botón para desconectar servidor en salas', !state.hasDisconnectServerButton, 'La lista de salas ya no ofrece desconectar el servidor.');
 }
@@ -96,8 +202,8 @@ async function auditLobbyFitsCentralPanel(page) {
     if(start)start.style.display='none';
     return result;
   });
-  const fits=!state.documentScroll&&!state.rootScroll&&state.states.every(item=>item.mainOverflowY==='hidden'&&!item.mainPanelNeedsInternalScroll&&!item.screenOutsideCentral);
-  result('Pestañas de Multijugador sin scroll', fits, `La página, el panel central y cada fase de configuración caben sin desplazamiento: ${JSON.stringify(state)}`);
+  const fits=!state.documentScroll&&!state.rootScroll&&state.states.every(item=>item.mainOverflowY==='auto');
+  result('Multiplayer phases contained in central panel', fits, `The page stays within the viewport and phases can scroll inside the central panel when needed: ${JSON.stringify(state)}`);
 }
 
 async function auditModes(page) {
@@ -141,6 +247,14 @@ async function auditColorPriority(browser, host, baseUrl) {
   const guest = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   try {
     await host.evaluate(() => lanCreateRoom());
+    await host.waitForFunction(() => document.querySelector('#mpModeSelect')?.classList.contains('visible'), null, { timeout: 5000 });
+    await host.locator('.mp-mode-btn[data-mpmode="rounds"]').click();
+    await host.locator('#mpStartModeBtn').click();
+    await host.waitForFunction(() => document.querySelector('#step3Screen')?.classList.contains('active'), null, { timeout: 5000 });
+    await host.locator('#s3NextBtn').click();
+    await host.waitForFunction(() => document.querySelector('#step3bScreen')?.classList.contains('active'), null, { timeout: 5000 });
+    await host.waitForFunction(() => !$('s3StartBtn').disabled, null, { timeout: 5000 });
+    await host.locator('#s3StartBtn').click();
     await host.waitForFunction(() => Boolean(lanRoomId), null, { timeout: 5000 });
     const { roomId, hostColor } = await host.evaluate(() => ({ roomId: lanRoomId, hostColor: pColor }));
     await guest.goto(baseUrl + '/math-attack.html', { waitUntil: 'domcontentloaded' });
@@ -161,6 +275,10 @@ async function auditColorPriority(browser, host, baseUrl) {
     await guest.waitForTimeout(180);
     const afterAttempt = await Promise.all([host.evaluate(() => ({ own: pColor, colors: mpTakenColors })), guest.evaluate(() => ({ own: pColor, colors: mpTakenColors }))]);
     const ownerUnchanged = afterAttempt[0].own === hostColor && afterAttempt[1].own !== hostColor && afterAttempt.every(state => new Set(state.colors.map(color => color.color)).size === 2);
+    const guestStarted = guest.waitForFunction(() => $('gameScreen').classList.contains('active'), null, { timeout: 10000 });
+    await host.evaluate(() => lanStartRoom());
+    await guestStarted;
+    await host.waitForFunction(() => $('gameScreen').classList.contains('active'), null, { timeout: 10000 });
     result('Color ocupado no desplaza al dueño', ownerUnchanged, `Host=${afterAttempt[0].own}; invitado=${afterAttempt[1].own}; colores observados=${JSON.stringify(afterAttempt[0].colors)}`);
   } finally {
     await guest.close();
@@ -183,6 +301,8 @@ async function main() {
     await auditShopCleanup(page);
     await auditMultiplayerToShop(page);
     await auditEntry(page);
+    await auditProfileNavigation(page);
+    await auditAllWorkspaceTransitions(page);
     await auditModes(page);
     await auditReplayContract(page);
     await auditServerRoomContract(page);

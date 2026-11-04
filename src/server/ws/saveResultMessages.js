@@ -18,6 +18,8 @@ function createSaveResultMessages({
   resultIdempotency,
   testService,
   officialAttemptService,
+  groupService,
+  onMultiplayerReward,
 }) {
   const { gameSessions, maestroClients, examFinished } = wsContext;
   const { getAccountPlayerId, resolveAccountPlayer, getSessionId, findActiveSession } = wsContext.identity;
@@ -35,7 +37,15 @@ function createSaveResultMessages({
     const accountPlayerId = player
       ? resolveAccountPlayerId(player, buildLegacyIdentityMap(players))
       : rawAccountPlayerId;
-    const resolvedGrade = message.grade || player?.grade || ws.grade || '';
+    const resolvedGrade = player?.grade || ws.grade || message.grade || '';
+    const studentGroups = linkedExam && accountPlayerId && groupService
+      ? groupService.list().filter(group => group.memberAccountPlayerIds?.includes(accountPlayerId))
+      : [];
+    const studentSnapshot = {
+      name: player?.name || message.name || ws.playerName || '?',
+      grade: resolvedGrade,
+      groups: studentGroups.map(group => ({ groupId: group.groupId, name: group.name, grade: group.grade, schoolYear: group.schoolYear })),
+    };
     const resolvedDurationMs = Number(message.durationMs) || (
       message.isExam && message.examStartedAt ? Math.max(0, Date.now() - Number(message.examStartedAt)) : 0
     );
@@ -49,6 +59,7 @@ function createSaveResultMessages({
       tableHistory: player?.tableHistory,
     });
     const { earnedAureos, earnedExperience, varietyMult } = gameRewards;
+    let multiplayerBaseReward=null;
     if (!linkedExam&&player && gameRewards.tableHistoryChanged) player.tableHistory = gameRewards.tableHistory;
     if (!linkedExam&&player) {
       const baseExperience = ensurePlayerExperience(player);
@@ -56,7 +67,11 @@ function createSaveResultMessages({
       player.experiencia = baseExperience + earnedExperience;
       if (earnedAureos > 0) logAureosTx(player, earnedAureos, 'partida');
       if (message.gameMode === 'online' && message.mpGameMode && message.mpGameMode !== 'apuestas' && message.gameId) {
-        _mpEarnedByGame.set(`${ws.roomId || '?'}_${message.gameId}_${player.name.toLowerCase()}`, earnedAureos);
+        const baseEarnedAureos = Number.isFinite(gameRewards.baseEarnedAureos)
+          ? gameRewards.baseEarnedAureos
+          : earnedAureos;
+        _mpEarnedByGame.set(`${ws.roomId || '?'}_${message.gameId}_${player.name.toLowerCase()}`, baseEarnedAureos);
+        multiplayerBaseReward=baseEarnedAureos;
       }
       player.gamesPlayed = (player.gamesPlayed || 0) + 1;
       const dailyStreak = calculateDailyStreak(player.dailyStreak);
@@ -73,11 +88,12 @@ function createSaveResultMessages({
         });
       }
       savePlayers(players);
-      if (earnedAureos > 0 || newAchievements.length) {
+      if(multiplayerBaseReward!==null)onMultiplayerReward?.(ws,message,multiplayerBaseReward);
+      if (earnedAureos > 0 || newAchievements.length || (message.gameMode === 'online' && message.mpGameMode && message.mpGameMode !== 'apuestas')) {
         send(ws, {
           type: 'aureos_earned', amount: earnedAureos, total: player.aureos,
           experiencia: player.experiencia, experience: player.experiencia, streakBonus: 0,
-          streak: player.dailyStreak.current, newAchievements, varietyMult,
+          streak: player.dailyStreak.current, newAchievements, varietyMult, gameId: message.gameId || null,
           magnetBonus: !!message.aureosBonus,
         });
       }
@@ -93,7 +109,7 @@ function createSaveResultMessages({
     } else if (!linkedExam&&earnedAureos > 0) {
       send(ws, {
         type: 'aureos_earned', amount: earnedAureos, total: earnedAureos,
-        streakBonus: 0, newAchievements: [], magnetBonus: !!message.aureosBonus,
+        streakBonus: 0, newAchievements: [], magnetBonus: !!message.aureosBonus, gameId: message.gameId || null,
       });
     }
     const modeLabel = {
@@ -118,9 +134,10 @@ function createSaveResultMessages({
     // manda su testId explícito, ese identificador conserva la asociación aunque el
     // modo ya no esté en examModes.
     if (message.isExam && (message.examTestId || !matchingExamMode || matchingExamMode.startedAt === message.examStartedAt)) {
-      const examName = message.name || ws.playerName || '?';
+      const examName = player?.name || message.name || ws.playerName || '?';
       const examTestId = message.examTestId || matchingExamMode?.testId || '';
       const finishedKey = `${examTestId || 'legacy'}:${accountPlayerId || examName}`;
+      let savedExamResult=null;
       examFinished.set(finishedKey, {
         testId: examTestId,
         name: examName, grade: resolvedGrade, score: message.score || 0, pct: message.pct || 0,
@@ -129,11 +146,12 @@ function createSaveResultMessages({
       });
       if (testService && examTestId && accountPlayerId) {
         try {
-          const saved=testService.recordLiveExamResult({ testId: examTestId, accountPlayerId, studentSnapshot: { name: examName, grade: resolvedGrade }, message });
+          savedExamResult=testService.recordLiveExamResult({ testId: examTestId, accountPlayerId, studentSnapshot: { ...studentSnapshot, name: examName }, message });
+          if(savedExamResult?.premature){examFinished.delete(finishedKey);L.err(`Se ignoro un cierre prematuro de prueba: reporte ${savedExamResult.reportedTotal}/${savedExamResult.expectedTotal} preguntas.`);}
           const exam=testService.get(examTestId),policy=(exam.configurationSnapshot||exam.configuration||{}).publicationPolicy||'review';
-          if(saved?.attempt?.status==='finished'&&officialAttemptService){
-            const official=officialAttemptService.officialize({testId:examTestId,attemptId:saved.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Resultado de prueba revisado por configuración'});
-            if(policy==='automatic')officialAttemptService.publish({testId:examTestId,attemptId:saved.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Publicación automática configurada'});
+          if(savedExamResult?.attempt?.status==='finished'&&officialAttemptService){
+            const official=officialAttemptService.officialize({testId:examTestId,attemptId:savedExamResult.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Resultado de prueba revisado por configuración'});
+            if(policy==='automatic')officialAttemptService.publish({testId:examTestId,attemptId:savedExamResult.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Publicación automática configurada'});
           }
         } catch (error) { L.err(`No se pudo vincular el intento de examen con ${examTestId}: ${error.message}`); }
       }

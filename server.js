@@ -1,4 +1,4 @@
-﻿/**
+/**
  * ╔══════════════════════════════════════════════════════════╗
  * ║          🎮 Math Attack — Servidor Multijugador          ║
  * ╠══════════════════════════════════════════════════════════╣
@@ -13,6 +13,7 @@
  */
 
 const http = require('http');
+const net = require('net');
 const WebSocket = require('ws');
 const os   = require('os');
 const fs   = require('fs');
@@ -29,6 +30,7 @@ const { createOfficialRewardService } = require('./src/server/exams/officialRewa
 const { examGradeMatches: _examGradeMatches } = require('./src/server/exams/gradeMatch');
 const { createTestSupervisionService } = require('./src/server/exams/testSupervisionService');
 const { createTestLibraryService } = require('./src/server/exams/testLibraryService');
+const { createStudentTestStatsService } = require('./src/server/exams/studentTestStatsService');
 const { createGroupStore } = require('./src/server/groups/groupStore');
 const { createGroupService } = require('./src/server/groups/groupService');
 const { buildLegacyIdentityMap,resolveAccountPlayerId } = require('./src/server/exams/legacyIdentityAdapter');
@@ -91,6 +93,7 @@ const { createPotDeductMessages } = require('./src/server/ws/potDeductMessages')
 const { createPotAwardMessages } = require('./src/server/ws/potAwardMessages');
 const { createPotDrawMessages } = require('./src/server/ws/potDrawMessages');
 const { createMpWinnerBonusMessages } = require('./src/server/ws/mpWinnerBonusMessages');
+const { calculateMultiplayerPotSettlement } = require('./src/server/ws/multiplayerPotSettlement');
 const { createEconomicIdempotency } = require('./src/server/ws/economicIdempotency');
 const { createStealPower } = require('./src/server/ws/stealPower');
 const { createCoinRobMessages } = require('./src/server/ws/coinRobMessages');
@@ -112,6 +115,17 @@ const SINGLE_TARGET_POWERS = new Set(['steal','drainlife','inversion','mirrorcha
 // (usan aritmética binaria 1-idx). El cliente ya restringe esto en el selector,
 // esta es la verificación de respaldo del lado del servidor.
 const TWO_PLAYER_ONLY_MODES = new Set(['bomb','survival']);
+const MP_ROOM_MODES = new Set(['race','rounds','bomb','steal','survival','apuestas']);
+
+function resolveAuthenticatedWalletPlayer(players, accountPlayerId){
+  if(!accountPlayerId)return null;
+  const direct=resolveAccountPlayer(players,{accountPlayerId});
+  if(direct)return direct;
+  try{
+    const identityMap=buildLegacyIdentityMap(players);
+    return (Array.isArray(players)?players:[]).find(player=>resolveAccountPlayerId(player,identityMap)===accountPlayerId)||null;
+  }catch(_){return null;}
+}
 
 // ── Estado del modo examen ────────────────────────────────────
 let examMode=null; // Compatibilidad: apunta a la última prueba activa.
@@ -197,6 +211,7 @@ const attemptActionRoot=testStore.load();
 const attemptActionService=createAttemptActionService({root:attemptActionRoot,store:testStore,persist:data=>testStore.save(data)});
 const testSupervisionService=createTestSupervisionService({store:testStore});
 const testLibraryService=createTestLibraryService({loadRoot:()=>testStore.load()});
+const studentTestStatsService=createStudentTestStatsService({loadRoot:()=>testStore.load()});
 const GROUPS_STORE_PATH=process.env.MATH_ATTACK_GROUPS_PATH||path.join(__dirname,'groups.json');
 const groupStore=createGroupStore({baseDir:path.dirname(GROUPS_STORE_PATH),fileName:path.basename(GROUPS_STORE_PATH),logger:{error:(...args)=>L.err(...args)}});
 const groupService=createGroupService({store:groupStore,resolveAccountPlayer:accountPlayerId=>{
@@ -290,6 +305,24 @@ function studentAttemptView(attempt,test){
   if(attempt.status==='in_progress'&&attempt.progress?.timeSavedAt){const elapsed=Math.max(0,(Date.now()-Date.parse(attempt.progress.timeSavedAt))/1000);view.progress.timeLeft=Math.max(0,(Number(attempt.progress.timeLeft)||0)-elapsed);view.progress.questionElapsedMs=Math.max(0,(Number(attempt.progress.questionElapsedMs)||0)+elapsed*1000);view.progress.globalRemainingMs=Math.max(0,(Number(attempt.progress.globalRemainingMs)||0)-elapsed*1000);}
   return { ...view, test:{testId:test.testId,title:test.title,description:test.description,status:test.status} };
 }
+function enrichSupervisionAttempt(attempt,players,identityMap,root){
+  if(!attempt)return attempt;
+  let profile=null;
+  const player=findPlayerById(players,attempt.accountPlayerId)||players.find(item=>{try{return resolveAccountPlayerId(item,identityMap)===attempt.accountPlayerId;}catch(_){return false;}});
+  if(player)profile={avatar:player.avatar&&typeof player.avatar==='object'?player.avatar:{},themeColor:String(player.themeColor||'')};
+  const stored=root.attempts?.find(item=>item.attemptId===attempt.attemptId&&item.testId===attempt.testId);
+  const progress=stored?.progress||{},questions=Array.isArray(progress.questions)?progress.questions:[],index=Math.max(0,Number(progress.currentIndex)||0);
+  const question=stored&&['started','in_progress','reconnected','disconnected','paused'].includes(stored.status)&&questions[index]?publicQuestion(questions[index]):null;
+  const savedAt=Date.parse(progress.timeSavedAt||'');
+  const elapsed=Number.isFinite(savedAt)&&['in_progress','reconnected'].includes(stored?.status)?Math.max(0,Date.now()-savedAt):0;
+  const finite=(value)=>Number.isFinite(Number(value))?Number(value):null;
+  const timers={
+    questionElapsedMs:finite(progress.questionElapsedMs)===null?null:Math.max(0,finite(progress.questionElapsedMs)+elapsed),
+    timeLeft:finite(progress.timeLeft)===null?null:Math.max(0,finite(progress.timeLeft)-elapsed/1000),
+    globalRemainingMs:finite(progress.globalRemainingMs)===null?null:Math.max(0,finite(progress.globalRemainingMs)-elapsed)
+  };
+  return {...attempt,...(profile||{}),currentQuestion:question?.text||null,currentQuestionIndex:question?index:null,timers};
+}
 function getStudentSessionToken(req){
   const cookie=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('math_attack_student_session='));
   return cookie?decodeURIComponent(cookie.slice('math_attack_student_session='.length)):'';
@@ -360,12 +393,108 @@ for(const stream of [process.stdout, process.stderr]){
 // El playerId externo se conserva por compatibilidad y no es el ID persistente
 // de la cuenta en players.json (accountPlayerId).
 const rooms       = new Map();
-const MP_ROOM_COLORS = ['#a78bfa','#60a5fa','#22d3ee','#34d399','#a3e635','#fbbf24','#fb923c','#f87171','#f472b6','#f1f5f9','#16a34a','#1e1e2e'];
+const MP_ROOM_COLORS = ['#a78bfa','#60a5fa','#22d3ee','#34d399','#a3e635','#fbbf24','#fb923c','#f87171','#f472b6','#f1f5f9','#16a34a','#1e1e2e','#6366f1','#14b8a6','#fb7185','#a16207','#94a3b8','#d946ef'];
 const gameSessions = createSessionStore({ onExpire: () => schedulePanelBroadcast() });
 const pendingPotMsgs = new Map(); // nombre (lowercase) → mensaje pot_result pendiente de entregar
 const _awardedPotGames = new Set(); // roomId_gameId ya liquidados — evita doble crédito por condición de carrera
-const _mpEarnedByGame = new Map(); // roomId_gameId_nombre → Áureos ganados en esa partida (para duplicar al ganador)
+  const _mpEarnedByGame = new Map(); // roomId_gameId_nombre → recompensa base acreditada antes del ajuste final
 const _awardedBonusGames = new Set(); // roomId_gameId ya con bono de ganador repartido
+function recordMultiplayerReward(roomId,gameId,playerName,details={}){
+  const room=rooms.get(String(roomId||''));
+  if(!room||!room.gameStarted||String(room.gameId)!==String(gameId||''))return;
+  const player=room.players.find(candidate=>candidate.name?.toLowerCase()===String(playerName||'').toLowerCase());
+  if(!player)return;
+  const previous=room.rewardsByPlayer?.get(player.idx)||{type:'peer_reward',gameId:room.gameId,player:player.idx,known:true};
+  const reward={...previous,...details,type:'peer_reward',gameId:room.gameId,player:player.idx,known:true};
+  room.rewardsByPlayer??=new Map();
+  room.rewardsByPlayer.set(player.idx,reward);
+  sendRoomGame(room,reward);
+}
+function settleApuestasRoom(room, { abandonedPlayerIdx = null, abandonedHost = false } = {}){
+  if(!room||room.mpGameMode!=='apuestas'||!room.gameId)return false;
+  const roomId=[...rooms.entries()].find(([,candidate])=>candidate===room)?.[0];
+  const gameKey=`${roomId||'?'}_${room.gameId}`;
+  if(_awardedPotGames.has(gameKey))return false;
+  const calculated=calculateMultiplayerPotSettlement({
+    players:room.players,
+    scores:room.scoreByPlayer||room.finishedByPlayer,
+    betAmount:room.betAmount,
+    paidPlayerIdxs:room.stakesPaid,
+    abandonedPlayerIdx,
+    abandonedHost,
+  });
+  if(!calculated)return false;
+  const allPlayers=loadPlayers();
+  const walletRows=room.players.map(slot=>({slot,player:findPlayerByName(allPlayers,slot.name)}));
+  if(walletRows.some(row=>!row.player))return false;
+  const snapshots=walletRows.map(({player})=>({player,value:{...player}}));
+  const hostRow=abandonedHost?walletRows.find(row=>row.slot.idx===Number(abandonedPlayerIdx)):null;
+  const hostPenalty=hostRow?calculated.hostPenalty:0;
+  if(hostRow)hostRow.player.aureos=(Number(hostRow.player.aureos)||0)-hostPenalty;
+  calculated.payouts.forEach((amount,idx)=>{
+    const row=walletRows.find(candidate=>candidate.slot.idx===idx);
+    if(row)row.player.aureos=(Number(row.player.aureos)||0)+amount;
+  });
+  try{savePlayers(allPlayers);}catch(error){
+    snapshots.forEach(({player,value})=>{Object.keys(player).forEach(key=>delete player[key]);Object.assign(player,value);});
+    throw error;
+  }
+  walletRows.forEach(({slot,player})=>{
+    const amount=calculated.payouts.get(slot.idx)||0;
+    const result=amount>0?'win':'lose';
+    const reportedAmount=amount||room.betAmount;
+    const penalty=slot.idx===Number(abandonedPlayerIdx)&&abandonedHost?hostPenalty:0;
+    const tieWinner=calculated.tie&&calculated.winners.includes(slot.idx);
+    const betResult={result,tie:calculated.tie,tiedWinner:tieWinner,amount,payout:amount,netAmount:amount-room.betAmount-penalty,penalty};
+    if(amount>0)logAureosTx(player,amount,'apuesta_ganada');
+    if(slot.idx===Number(abandonedPlayerIdx)&&hostPenalty>0)logAureosTx(player,-hostPenalty,'abandono_apuesta_anfitrion');
+    _sendOrQueueMsg(slot.name,{type:'pot_result',...betResult,result,amount:reportedAmount,reportedAmount,payout:amount,total:player.aureos,gameId:room.gameId,abandonedHost:slot.idx===Number(abandonedPlayerIdx)&&abandonedHost});
+    recordMultiplayerReward(roomId,room.gameId,slot.name,{betResult,abandonedHost:slot.idx===Number(abandonedPlayerIdx)&&abandonedHost});
+  });
+  _awardedPotGames.add(gameKey);
+  L.game(`Bote de Apuestas liquidado en sala [${roomId||'?'}]: ${calculated.pot} Áureos; ganadores ${calculated.winners.join(', ')||'ninguno'}${hostPenalty?`; penalización anfitrión ${hostPenalty}`:''}`);
+  return true;
+}
+function settleNormalAbandonment(room){
+  if(!room||room.mpGameMode==='apuestas'||!room.gameStarted||!room.gameId)return false;
+  const roomId=[...rooms.entries()].find(([,candidate])=>candidate===room)?.[0];
+  const gameKey=`${roomId||'?'}_${room.gameId}_bonus`;
+  if(_awardedBonusGames.has(gameKey))return false;
+  const scoreRows=room.players.map(slot=>({slot,score:Math.max(0,Number(room.scoreByPlayer?.get(slot.idx)?.score??room.finishedByPlayer?.get(slot.idx)?.finalScore)||0)}));
+  if(!scoreRows.length)return false;
+  const highest=Math.max(...scoreRows.map(row=>row.score));
+  const winners=scoreRows.filter(row=>row.score===highest);
+  const draw=winners.length>1;
+  const players=loadPlayers();
+  const settlements=scoreRows.map(({slot,score})=>{
+    const player=findPlayerByName(players,slot.name);
+    if(!player)return null;
+    const earnedKey=`${roomId||'?'}_${room.gameId}_${String(slot.name||'').toLowerCase()}`;
+    const storedBase=_mpEarnedByGame.get(earnedKey);
+    const calculated=calculateGameRewards({score,gameType:room.config?.gameType||'free',difficulty:room.config?.difficulty||'',gameMode:'online',mpGameMode:room.mpGameMode,isWinner:false},{hasPlayer:true,tableHistory:player.tableHistory});
+    const base=Number.isFinite(storedBase)?storedBase:calculated.baseEarnedAureos;
+    const target=draw?base:(slot.idx===winners[0].slot.idx?base*3:Math.round(base*1.5));
+    const currentReward=room.rewardsByPlayer?.get(slot.idx)?.baseAmount;
+    const already=Number.isFinite(Number(currentReward))?Number(currentReward):(_mpEarnedByGame.has(earnedKey)?Math.round(base*1.5):0);
+    return {slot,player,earnedKey,base,target,delta:target-already};
+  });
+  if(settlements.some(item=>!item))return false;
+  const before=settlements.map(({player})=>({player,value:{...player}}));
+  settlements.forEach(({player,delta})=>{player.aureos=(Number(player.aureos)||0)+delta;});
+  try{savePlayers(players);}catch(error){
+    before.forEach(({player,value})=>{Object.keys(player).forEach(key=>delete player[key]);Object.assign(player,value);});
+    throw error;
+  }
+  settlements.forEach(({slot,player,earnedKey,base,target,delta})=>{
+    if(delta)logAureosTx(player,delta,'cierre_multijugador_abandono');
+    _mpEarnedByGame.delete(earnedKey);
+    _sendOrQueueMsg(slot.name,{type:'mp_abandon_reward',amount:delta,total:player.aureos,target,base,gameId:room.gameId,draw,winner:!draw&&slot.idx===winners[0].slot.idx});
+    recordMultiplayerReward(roomId,room.gameId,slot.name,{baseAmount:target,winnerBonus:0,draw,known:true});
+  });
+  _awardedBonusGames.add(gameKey);
+  L.game(`Partida [${roomId||'?'}] liquidada por abandono del anfitrión; ${draw?'empate':`ganador ${winners[0].slot.name}`}`);
+  return true;
+}
 const economicIdempotency = createEconomicIdempotency();
 const maestroClients     = new Set(); // WebSocket connections of /maestro panel
 const rankingLiveClients = new Set(); // WebSocket connections of /ranking-live (datos mínimos)
@@ -446,7 +575,51 @@ const MAESTRO_FRONTEND_ASSET_DIR = path.resolve(__dirname, 'src', 'client', 'mae
 const MAESTRO_FRONTEND_ASSET_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
 };
+const SHARED_FRONTEND_ASSET_ROUTE = '/src/client/shared/';
+const SHARED_FRONTEND_ASSET_DIR = path.resolve(__dirname, 'src', 'client', 'shared');
+const SHARED_FRONTEND_ASSET_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+const RANKING_ASSET_ROUTE = '/ranking-assets/';
+const RANKING_ASSET_DIR = path.resolve(__dirname, 'ranking-ui-build');
+const RANKING_ASSET_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+
+function sendRankingFrontendAsset(res, requestPath) {
+  let decodedPath;
+  try { decodedPath = decodeURIComponent(requestPath); }
+  catch (_) { res.writeHead(403); res.end(''); return; }
+  if (!decodedPath.startsWith(RANKING_ASSET_ROUTE)) { res.writeHead(403); res.end(''); return; }
+  const relativePath = decodedPath.slice(RANKING_ASSET_ROUTE.length);
+  const filePath = path.resolve(RANKING_ASSET_DIR, relativePath);
+  const allowedPrefix = RANKING_ASSET_DIR + path.sep;
+  const contentType = RANKING_ASSET_TYPES[path.extname(filePath)];
+  if (!relativePath || relativePath.includes('\0') || path.isAbsolute(relativePath) ||
+      !filePath.startsWith(allowedPrefix) || !contentType) {
+    res.writeHead(403); res.end(''); return;
+  }
+  try {
+    const realBaseDir = fs.realpathSync(RANKING_ASSET_DIR);
+    const realFilePath = fs.realpathSync(filePath);
+    if (!realFilePath.startsWith(realBaseDir + path.sep)) { res.writeHead(403); res.end(''); return; }
+    const asset = fs.readFileSync(realFilePath);
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=86400' });
+    res.end(asset);
+  } catch (_) { res.writeHead(404); res.end(''); }
+}
 
 function sendMaestroFrontendAsset(res, requestPath) {
   let decodedPath;
@@ -497,6 +670,29 @@ function sendMaestroFrontendAsset(res, requestPath) {
   }
 }
 
+function sendSharedFrontendAsset(res, requestPath) {
+  let decodedPath;
+  try { decodedPath = decodeURIComponent(requestPath); }
+  catch (_) { res.writeHead(403); res.end(''); return; }
+  if (!decodedPath.startsWith(SHARED_FRONTEND_ASSET_ROUTE)) { res.writeHead(403); res.end(''); return; }
+  const relativePath = decodedPath.slice(SHARED_FRONTEND_ASSET_ROUTE.length);
+  const filePath = path.resolve(SHARED_FRONTEND_ASSET_DIR, relativePath);
+  const allowedPrefix = SHARED_FRONTEND_ASSET_DIR + path.sep;
+  const contentType = SHARED_FRONTEND_ASSET_TYPES[path.extname(filePath)];
+  if (!relativePath || relativePath.includes('\0') || path.isAbsolute(relativePath) ||
+      !filePath.startsWith(allowedPrefix) || !contentType) {
+    res.writeHead(403); res.end(''); return;
+  }
+  try {
+    const realBaseDir = fs.realpathSync(SHARED_FRONTEND_ASSET_DIR);
+    const realFilePath = fs.realpathSync(filePath);
+    if (!realFilePath.startsWith(realBaseDir + path.sep)) { res.writeHead(403); res.end(''); return; }
+    const asset = fs.readFileSync(realFilePath);
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=86400' });
+    res.end(asset);
+  } catch (_) { res.writeHead(404); res.end(''); }
+}
+
 
 // ── HTTP Server ──────────────────────────────────────────────
 const server=http.createServer((req,res)=>{
@@ -506,7 +702,10 @@ const server=http.createServer((req,res)=>{
     catch(error){L.err(`No se pudo sincronizar la disponibilidad de pruebas: ${error.message||error}`);}
   }
 
-
+  if(req.method==='GET'&&url.startsWith(RANKING_ASSET_ROUTE)){
+    sendRankingFrontendAsset(res,url);
+    return;
+  }
 
   // Cierre solicitado únicamente por el panel local. El token se genera al
   // arrancar el proceso y la comprobación de loopback evita exponer esta ruta
@@ -548,6 +747,11 @@ const server=http.createServer((req,res)=>{
     return;
   }
 
+  if(req.method==='GET'&&url.startsWith(SHARED_FRONTEND_ASSET_ROUTE)){
+    sendSharedFrontendAsset(res,url);
+    return;
+  }
+
   // ── Serve game HTML ──
   if(req.method==='GET'&&(url==='/'||url==='/math-attack.html'||url==='/juego')){
     htmlPages.sendGame(req,res);
@@ -585,6 +789,13 @@ const server=http.createServer((req,res)=>{
       res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie(issued.token,req)});
       res.end(JSON.stringify({ok:true,student:{name:player.name},expiresAt:issued.session.expiresAt}));
     });
+  }
+  // Historial personal terminado: la identidad viene solo de la sesión autenticada.
+  if(req.method==='GET'&&url.split('?')[0]==='/api/student/tests/recent-results'){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    try{return sendJson(res,200,{ok:true,...studentTestStatsService.listRecentFinished(auth.session.accountPlayerId,5)});}
+    catch(error){return sendJson(res,422,{ok:false,error:'No se pudo consultar el historial personal'});}
   }
   // Lista privada de pruebas: se deriva la identidad exclusivamente de la cookie.
   if(req.method==='GET'&&url.split('?')[0]==='/api/student/tests'){
@@ -662,7 +873,7 @@ const server=http.createServer((req,res)=>{
   if(supervisionMatch&&req.method==='GET'){
     if(!requireAdmin(req,res))return;
     const raw=new URL('http://x'+req.url).searchParams,allowed=['status','groupId','accountPlayerId','connectionState','sort','order','limit','pwd','password'];for(const key of raw.keys())if(!allowed.includes(key))return sendJson(res,400,{ok:false,error:'Parametro invalido'});const filters={};for(const key of ['status','groupId','accountPlayerId','connectionState','sort','limit'])if(raw.has(key))filters[key]=raw.get(key);if(raw.has('order'))filters.direction=raw.get('order');
-    try{const value=supervisionMatch[2]?testSupervisionService.getTestAttempt(supervisionMatch[1],supervisionMatch[2]):testSupervisionService.listTestAttempts(supervisionMatch[1],filters);return sendJson(res,200,supervisionMatch[2]?{ok:true,attempt:value}:{ok:true,attempts:value});}catch(e){return sendJson(res,/no encontrada|no encontrado/.test(e.message)?404:422,{ok:false,error:e.message});}
+    try{const players=loadPlayers(),identityMap=buildLegacyIdentityMap(players),root=testStore.load(),value=supervisionMatch[2]?testSupervisionService.getTestAttempt(supervisionMatch[1],supervisionMatch[2]):testSupervisionService.listTestAttempts(supervisionMatch[1],filters);const enrich=supervisionMatch[2]?enrichSupervisionAttempt(value,players,identityMap,root):value.map(item=>enrichSupervisionAttempt(item,players,identityMap,root));return sendJson(res,200,supervisionMatch[2]?{ok:true,attempt:enrich}:{ok:true,attempts:enrich});}catch(e){return sendJson(res,/no encontrada|no encontrado/.test(e.message)?404:422,{ok:false,error:e.message});}
   }
   const attemptActionMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/attempts\/([0-9a-f-]+)\/actions$/i);
   if(attemptActionMatch){
@@ -1123,6 +1334,8 @@ wss.on('connection',(ws,req)=>{
   }
 
   ws._type='player';
+  const deviceIp=(req.socket.remoteAddress||'').replace(/^::ffff:/,'');
+  if(net.isIPv4(deviceIp)&&deviceIp!=='127.0.0.1') L.conn(`[MATH_ATTACK_DEVICE_CONNECTED] ${deviceIp}`);
   ws.roomId=null; ws.playerId=null; ws.playerName=''; ws.role=null;
   ws._examNotified=false; // Evita enviar exam_start duplicado al mismo cliente
   send(ws,{type:'rooms_list',rooms:getRoomsList()});
@@ -1267,6 +1480,11 @@ const saveResultMessages = createSaveResultMessages({
   resultIdempotency,
   testService,
   officialAttemptService,
+  groupService,
+  onMultiplayerReward:(ws,message,baseAmount)=>{
+    if(message.gameMode==='online'&&message.mpGameMode!=='apuestas'&&message.gameId)
+      recordMultiplayerReward(ws.roomId,message.gameId,ws.playerName||message.name,{baseAmount:Math.round((Number(baseAmount)||0)*(message.isWinner?3:1.5)),winnerBonus:0});
+  },
 });
 
 const potDeductMessages = createPotDeductMessages({
@@ -1275,6 +1493,12 @@ const potDeductMessages = createPotDeductMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
+  onDeduct:(ws,message)=>{
+    const room=rooms.get(ws.roomId);
+    const slot=room?.players.find(candidate=>candidate.ws===ws);
+    if(room?.mpGameMode==='apuestas'&&room.gameStarted&&String(message.gameId||'')===String(room.gameId)&&slot)
+      (room.stakesPaid??=new Set()).add(slot.idx);
+  },
 });
 
 const potAwardMessages = createPotAwardMessages({
@@ -1283,6 +1507,7 @@ const potAwardMessages = createPotAwardMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
+  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
 });
 const potDrawMessages = createPotDrawMessages({
   wsContext,
@@ -1290,6 +1515,7 @@ const potDrawMessages = createPotDrawMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
+  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
 });
 const mpWinnerBonusMessages = createMpWinnerBonusMessages({
   wsContext,
@@ -1297,6 +1523,7 @@ const mpWinnerBonusMessages = createMpWinnerBonusMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
+  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
 });
 const stealPower = createStealPower({ send, L });
 const coinRobMessages = createCoinRobMessages({
@@ -1366,18 +1593,51 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
     }
 
     // ── Regular rooms ──
-    case 'room_start': {
-      const room=rooms.get(ws.roomId); if(!room||ws.role!=='host')return;
-      if(room.status==='playing') return; // doble click — ya estaba iniciada, ignorar
-      if(room.players.length<2){send(ws,{type:'error',message:'Necesitas al menos 2 jugadores'});return;}
-      room.status='playing';
-      const playerList=room.players.map(p=>({name:p.name,idx:p.idx}));
-      room.players.forEach(p=>send(p.ws,{type:'room_start',playerList,playerCount:room.players.length}));
-      L.room(`Sala [${ws.roomId}] iniciada con ${room.players.length} jugadores`);
-      broadcastRoomsList(); break;
-    }
     case 'list_rooms': send(ws,{type:'rooms_list',rooms:getRoomsList()}); break;
     case 'create_room': {
+      const rawConfig=msg.config&&typeof msg.config==='object'&&!Array.isArray(msg.config)?msg.config:null;
+      const mpGameMode=String(rawConfig?.mpGameMode||'');
+      if(!rawConfig||!MP_ROOM_MODES.has(mpGameMode)){
+        send(ws,{type:'error',code:'room_config_required',message:'Configura el modo y los ajustes antes de publicar la sala'});
+        return;
+      }
+      const validDifficulty=new Set(['easy','medium','hard','expert','free']);
+      const validAnswerModes=new Set(['options','write','voice']);
+      const validOperations=new Set(['+','\u2212','\u00d7','\u00f7']);
+      const qpt=Number(rawConfig.qpt);
+      const qptPerTable=Number(rawConfig.qptPerTable??3);
+      const operations=Array.isArray(rawConfig.ops)?rawConfig.ops:[];
+      const tables=Array.isArray(rawConfig.tables)?rawConfig.tables.map(Number):[];
+      const tblSelMode=String(rawConfig.tblSelMode||'');
+      const hasTableOperation=operations.some(op=>op==='×'||op==='÷');
+      const tableValuesValid=tables.length>0&&new Set(tables).size===tables.length&&tables.every(table=>Number.isInteger(table)&&table>=1&&table<=12);
+      const customTablesValid=tblSelMode!=='custom'||tableValuesValid;
+      const divisionTablesValid=!operations.includes('÷')||operations.some(op=>op!=='÷')||tables.every(table=>table>=2&&table<=9);
+      if(!validDifficulty.has(String(rawConfig.difficulty||''))||!validAnswerModes.has(String(rawConfig.ansMode||''))||!Number.isInteger(qpt)||qpt<1||qpt>20||!Number.isInteger(qptPerTable)||qptPerTable<1||qptPerTable>12||!operations.length||operations.some(op=>!validOperations.has(op))||new Set(operations).size!==operations.length||(hasTableOperation&&(!['all','custom'].includes(tblSelMode)||!tableValuesValid||!customTablesValid||!divisionTablesValid))){
+        send(ws,{type:'error',code:'room_config_incomplete',message:'Falta completar la dificultad, las operaciones o la cantidad de preguntas'});
+        return;
+      }
+      const maxP=Math.min(4,Math.max(2,Math.floor(Number(msg.maxPlayers)||2)));
+      if(TWO_PLAYER_ONLY_MODES.has(mpGameMode)&&maxP!==2){
+        send(ws,{type:'error',code:'room_player_limit',message:'Bomba y Supervivencia solo permiten salas de 2 jugadores'});
+        return;
+      }
+      const betAmount=mpGameMode==='apuestas'?Math.max(10,Math.min(500,Math.round((Number(rawConfig.mpBetAmount)||50)/10)*10)):0;
+      const walletPlayers=loadPlayers();
+      const authenticatedHost=resolveAuthenticatedWalletPlayer(walletPlayers,ws._studentAccountPlayerId);
+      if(mpGameMode==='apuestas'&&!authenticatedHost){
+        send(ws,{type:'error',code:'student_auth_required',message:'Inicia sesión con tu cuenta para crear una sala de Apuestas'});
+        return;
+      }
+      const hostName=String(authenticatedHost?.name||msg.playerName||ws.playerName||'Jugador 1');
+      if(mpGameMode==='apuestas'){
+        const hostWallet=authenticatedHost;
+        const balance=Math.max(0,Number(hostWallet?.aureos)||0);
+        if(!hostWallet||balance<betAmount){
+          send(ws,{type:'error',code:'insufficient_aureos',required:betAmount,balance,message:`El anfitrión necesita ${betAmount} Áureos para crear esta sala de Apuestas`});
+          return;
+        }
+      }
       if(ws.roomId && rooms.has(ws.roomId)){
         const _oldRoom=rooms.get(ws.roomId);
         _oldRoom.players=_oldRoom.players.filter(p=>p.ws!==ws);
@@ -1386,33 +1646,38 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       }
       let rid;
       do { rid=String(Math.floor(1000+Math.random()*9000)); } while(rooms.has(rid));
-      const maxP=Math.min(4,Math.max(2,msg.maxPlayers||2));
-      ws.roomId=rid; ws.playerName=msg.playerName||'Jugador 1'; ws.role='host'; ws.playerIdx=0;
+      ws.roomId=rid; ws.playerName=hostName; ws.role='host'; ws.playerIdx=0;
       const hostColor=MP_ROOM_COLORS.includes(String(msg.color||'').toLowerCase())?String(msg.color).toLowerCase():MP_ROOM_COLORS[0];
+      const config={...rawConfig,qpt,qptPerTable,ops:operations,tables,mpGameMode,mpBetAmount:betAmount};
       const room={name:msg.roomName||`Sala de ${ws.playerName}`,hostName:ws.playerName,maxPlayers:maxP,
+                  mpGameMode,betAmount,config,configLocked:true,
                   players:[{ws,name:ws.playerName,idx:0,role:'host',color:hostColor}],status:'lobby',gameStarted:false,
-                  replayVotes:new Map(),replayTimer:null};
+                  stakesPaid:new Set(),scoreByPlayer:new Map(),
+                  replayVotes:new Map(),replayTimer:null,finishedByPlayer:new Map(),rewardsByPlayer:new Map()};
       rooms.set(rid,room);
       L.room(`Sala creada: [${rid}] ${maxP}P por ${ws.playerName}`);
-      send(ws,{type:'room_created',roomId:rid,roomName:room.name,maxPlayers:maxP,playerIdx:0,playerList:[{name:ws.playerName,idx:0}],colorList:[{playerId:'0',color:hostColor,name:ws.playerName}]});
-      broadcastRoomsList(); break;
-    }
-    case 'update_room_maxplayers': {
-      // Cambiar el máximo de jugadores de la sala ya creada, sin recrearla
-      // (recrearla dejaba huérfana la sala anterior con los invitados ya conectados)
-      const room=rooms.get(ws.roomId);
-      if(!room||ws.role!=='host'||room.status!=='lobby')return;
-      const lo=Math.max(2,room.players.length);
-      const maxP=Math.min(4,Math.max(lo,msg.maxPlayers||2));
-      room.maxPlayers=maxP;
-      L.room(`Sala [${ws.roomId}] cambio a ${maxP}P`);
-      room.players.forEach(p=>send(p.ws,{type:'room_maxplayers_update',maxPlayers:maxP}));
+      send(ws,{type:'room_created',roomId:rid,roomName:room.name,maxPlayers:maxP,playerIdx:0,playerList:[{name:ws.playerName,idx:0}],colorList:[{playerId:'0',color:hostColor,name:ws.playerName}],config,mpGameMode,betAmount});
       broadcastRoomsList(); break;
     }
     case 'join_room': {
       const room=rooms.get(msg.roomId);
       if(!room||room.status!=='lobby'||room.players.length>=room.maxPlayers){send(ws,{type:'error',message:'Sala no disponible'});return;}
       if(room.players.find(p=>p.ws===ws)) return; // doble click — ya es miembro de esta sala, ignorar
+      const walletPlayers=loadPlayers();
+      const authenticatedGuest=resolveAuthenticatedWalletPlayer(walletPlayers,ws._studentAccountPlayerId);
+      if(room.mpGameMode==='apuestas'&&!authenticatedGuest){
+        send(ws,{type:'error',code:'student_auth_required',message:'Inicia sesión con tu cuenta para entrar a una sala de Apuestas'});
+        return;
+      }
+      const joiningName=String(authenticatedGuest?.name||msg.playerName||ws.playerName||`Jugador ${room.players.length+1}`);
+      if(room.mpGameMode==='apuestas'){
+        const guestWallet=authenticatedGuest;
+        const balance=Math.max(0,Number(guestWallet?.aureos)||0);
+        if(!guestWallet||balance<room.betAmount){
+          send(ws,{type:'error',code:'insufficient_aureos',required:room.betAmount,balance,message:`Necesitas ${room.betAmount} Áureos para entrar a esta sala`});
+          return;
+        }
+      }
       if(ws.roomId && ws.roomId!==msg.roomId && rooms.has(ws.roomId)){
         // Estaba en otra sala sin salir — limpiarla para no dejar un jugador fantasma
         const _oldRoom=rooms.get(ws.roomId);
@@ -1420,15 +1685,46 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         _oldRoom.players.forEach(p=>send(p.ws,{type:'player_left',name:ws.playerName,idx:ws.playerIdx,remaining:_oldRoom.players.length}));
         if(_oldRoom.players.length===0) rooms.delete(ws.roomId);
       }
-      ws.roomId=msg.roomId; ws.playerName=msg.playerName||('Jugador '+(room.players.length+1));
+      ws.roomId=msg.roomId; ws.playerName=joiningName;
       ws.role='guest'; ws.playerIdx=room.players.length;
       room.players.push({ws,name:ws.playerName,idx:ws.playerIdx,role:'guest',color:null});
       L.room(`${ws.playerName} se unio [${msg.roomId}] (${room.players.length}/${room.maxPlayers})`);
       const playerList=room.players.map(p=>({name:p.name,idx:p.idx}));
       const colorList=room.players.filter(player=>player.color).map(player=>({playerId:String(player.idx),color:player.color,name:player.name}));
-      send(ws,{type:'joined',roomId:msg.roomId,hostName:room.hostName,playerIdx:ws.playerIdx,playerList,maxPlayers:room.maxPlayers,colorList});
+      send(ws,{type:'joined',roomId:msg.roomId,hostName:room.hostName,playerIdx:ws.playerIdx,playerList,maxPlayers:room.maxPlayers,colorList,config:room.config,mpGameMode:room.mpGameMode,betAmount:room.betAmount});
       room.players.filter(p=>p.ws!==ws).forEach(p=>send(p.ws,{type:'player_joined',name:ws.playerName,idx:ws.playerIdx,playerList,maxPlayers:room.maxPlayers}));
       broadcastRoomsList(); break;
+    }
+    case 'leave_room': {
+      const room=rooms.get(ws.roomId);
+      const player=room?.players.find(candidate=>candidate.ws===ws);
+      if(!room||room.status!=='lobby'||!player||player.role==='host'){
+        send(ws,{type:'room_left',ok:false});
+        break;
+      }
+      room.players=room.players.filter(candidate=>candidate!==player);
+      ws.roomId=null; ws.role=null; ws.playerIdx=null;
+      room.players.forEach(candidate=>send(candidate.ws,{type:'player_left',name:player.name,idx:player.idx,remaining:room.players.length,maxPlayers:room.maxPlayers}));
+      send(ws,{type:'room_left',ok:true});
+      broadcastRoomsList();
+      break;
+    }
+    case 'cancel_room': {
+      const room=rooms.get(ws.roomId);
+      if(!room||room.status!=='lobby'||ws.role!=='host'){
+        send(ws,{type:'room_cancelled',ok:false});
+        break;
+      }
+      room.players.filter(candidate=>candidate.ws!==ws).forEach(candidate=>{
+        send(candidate.ws,{type:'host_left'});
+        candidate.ws.roomId=null; candidate.ws.role=null; candidate.ws.playerIdx=null;
+      });
+      const roomId=ws.roomId;
+      ws.roomId=null; ws.role=null; ws.playerIdx=null;
+      rooms.delete(roomId);
+      send(ws,{type:'room_cancelled',ok:true});
+      broadcastRoomsList();
+      break;
     }
     case 'rejoin_room': {
       const room=rooms.get(msg.roomId);
@@ -1438,14 +1734,33 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       if(slot._disconnectTimer){ clearTimeout(slot._disconnectTimer); slot._disconnectTimer=null; }
       if(room._emptyTimer){ clearTimeout(room._emptyTimer); room._emptyTimer=null; }
       slot.ws=ws; slot.disconnected=false; ws.roomId=msg.roomId; ws.playerName=msg.playerName; ws.playerIdx=slot.idx; ws.role=slot.role||ws.role;
-      send(ws,{type:'rejoined',roomId:msg.roomId,idx:slot.idx});
-      room.players.forEach(p=>{ if(p.ws&&p.ws!==ws) send(p.ws,{type:'player_rejoined',name:msg.playerName,idx:slot.idx}); });
+      const playerList=room.players.map(player=>({name:player.name,idx:player.idx}));
+      const scoreProgress=Object.fromEntries([...(room.scoreByPlayer||new Map())].map(([idx,value])=>[idx,value]));
+      send(ws,{type:'rejoined',roomId:msg.roomId,idx:slot.idx,playerList,maxPlayers:room.maxPlayers,scoreProgress,nextQuestionIndex:Math.max(0,Number(slot.lastQuestionIndex)||0)+1});
+      // Rehidratar el marcador que el servidor haya recibido antes de la desconexión.
+      // El cliente aplica estos mensajes con los mismos handlers que durante la partida.
+      room.players.forEach(player=>{
+        if(player.idx===slot.idx)return;
+        const finished=room.finishedByPlayer?.get(player.idx);
+        const reward=room.rewardsByPlayer?.get(player.idx);
+        if(finished)send(ws,{type:'game_msg',data:finished});
+        if(reward)send(ws,{type:'game_msg',data:reward});
+      });
+      const ownFinished=room.finishedByPlayer?.get(slot.idx);
+      const ownReward=room.rewardsByPlayer?.get(slot.idx);
+      if(ownFinished)room.players.filter(player=>player.idx!==slot.idx).forEach(player=>send(player.ws,{type:'game_msg',data:ownFinished}));
+      if(ownReward)room.players.filter(player=>player.idx!==slot.idx).forEach(player=>send(player.ws,{type:'game_msg',data:ownReward}));
+      room.players.forEach(p=>{ if(p.ws&&p.ws!==ws) send(p.ws,{type:'player_rejoined',name:msg.playerName,idx:slot.idx,playerList,scoreProgress}); });
       L.room(`${msg.playerName} se reconecto a sala ${msg.roomId}`);
       break;
     }
     case 'game_msg': {
       const room=rooms.get(ws.roomId); if(!room)return;
       const d=msg.data||{};
+      if(room.configLocked&&['mode_selected','config_update','go_to_step3','s3_next','s3_back'].includes(d.type)){
+        send(ws,{type:'error',code:'room_config_locked',message:'La configuración de la sala quedó bloqueada al publicarse'});
+        break;
+      }
       if(d.type==='color_update'){
         const player=room.players.find(candidate=>candidate.ws===ws);
         if(!player)break;
@@ -1473,13 +1788,30 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
           send(ws,{type:'error',message:'Solo el anfitrión puede iniciar la partida'});
           return;
         }
+        if(!room.configLocked||!room.config||!MP_ROOM_MODES.has(room.mpGameMode)){
+          send(ws,{type:'error',code:'room_config_required',message:'La sala no tiene una configuración completa'});
+          return;
+        }
+        if(String(d.cfg?.mpGameMode||'')!==room.mpGameMode){
+          send(ws,{type:'error',code:'room_config_locked',message:'La configuración de esta sala quedó bloqueada al publicarse'});
+          return;
+        }
+        if(room.players.length<2){send(ws,{type:'error',message:'Necesitas al menos 2 jugadores'});return;}
+        if(TWO_PLAYER_ONLY_MODES.has(room.mpGameMode)&&room.players.length!==2){send(ws,{type:'error',message:'Este modo requiere exactamente 2 jugadores'});return;}
+        const requestedSeed=String(d.cfg?.seed||'');
+        d.cfg={...d.cfg,...room.config,seed:requestedSeed,mpGameMode:room.mpGameMode,mpBetAmount:room.betAmount||0,
+          hostColor:d.cfg?.hostColor,guestColor:d.cfg?.guestColor,p2Name:d.cfg?.p2Name};
         const nextGameId=String(d.cfg?.seed||'');
         if(!room.gameStarted||room.gameId!==nextGameId){
           room.gameId=nextGameId||String(Date.now());
           room.coinRobUses=new Set();
           room.coinRobSettled=new Set();
+          room.finishedByPlayer=new Map();
+          room.rewardsByPlayer=new Map();
+          room.scoreByPlayer=new Map();
+          room.stakesPaid=new Set();
         }
-        room.gameStarted=true;
+        room.gameStarted=true;room.status='playing';broadcastRoomsList();
         clearReplayState(room);
         const mpMode=d.cfg?.mpGameMode;
         L.game(`Partida [${ws.roomId}]: ${room.players.map(p=>p.name).join(' vs ')} modo:${mpMode||'?'}`);
@@ -1492,7 +1824,32 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
           return;
         }
       }
-      else if(d.type==='peer_finished') L.game(`${ws.playerName} termino`);
+      else if(d.type==='score_progress'&&room.gameStarted&&String(d.gameId||'')===String(room.gameId)&&Number(d.player)===Number(ws.playerIdx)){
+        room.scoreByPlayer??=new Map();
+        const questionIndex=Math.max(0,Math.floor(Number(d.questionIndex)||0));
+        room.scoreByPlayer.set(ws.playerIdx,{score:Math.max(0,Number(d.score)||0),questionIndex,correct:Math.max(0,Number(d.correct)||0),wrong:Math.max(0,Number(d.wrong)||0),timeout:Math.max(0,Number(d.timeout)||0),updatedAt:Date.now()});
+        const slot=room.players.find(candidate=>candidate.idx===ws.playerIdx);
+        if(slot)slot.lastQuestionIndex=questionIndex;
+        break;
+      }
+      else if(d.type==='peer_finished') {
+        L.game(`${ws.playerName} termino`);
+        if(room.gameStarted&&(!d.gameId||String(d.gameId)===String(room.gameId))){
+          const finished={type:'peer_finished',gameId:room.gameId,player:ws.playerIdx,finalScore:Number(d.finalScore)||0,name:ws.playerName,
+            correct:Math.max(0,Number(d.correct)||0),wrong:Math.max(0,Number(d.wrong)||0),timeout:Math.max(0,Number(d.timeout)||0)};
+          room.finishedByPlayer??=new Map();
+          room.finishedByPlayer.set(ws.playerIdx,finished);
+          room.scoreByPlayer??=new Map();
+          room.scoreByPlayer.set(ws.playerIdx,{score:finished.finalScore,questionIndex:Math.max(0,Number(d.q)||0),updatedAt:Date.now()});
+          msg.data=finished;
+        }
+      }
+      else if(d.type==='peer_reward'&&room.gameStarted&&String(d.gameId||'')===String(room.gameId)&&Number(d.player)===Number(ws.playerIdx)){
+        const reward={...d,player:ws.playerIdx,gameId:room.gameId};
+        room.rewardsByPlayer??=new Map();
+        room.rewardsByPlayer.set(ws.playerIdx,reward);
+        msg.data=reward;
+      }
       if(coinRobMessages.handle(ws,room,msg)) break;
       if(stealPower.handleStealPower(ws, room, msg)) break;
       if(d.type==='power_use'&&SINGLE_TARGET_POWERS.has(d.powerId)&&d.targetIdx==null&&!d.area){
@@ -1514,27 +1871,54 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
     }
 
     case 'pot_deduct': {
-      potDeductMessages.handlePotDeduct(ws,msg);
+      const room=rooms.get(ws.roomId);
+      const slot=room?.players.find(candidate=>candidate.ws===ws);
+      if(!room||room.mpGameMode!=='apuestas'||!room.gameStarted||String(msg.gameId||'')!==String(room.gameId)||!slot){
+        send(ws,{type:'pot_deduct_result',ok:false,error:'La apuesta no pertenece a esta partida'});
+        break;
+      }
+      potDeductMessages.handlePotDeduct(ws,{...msg,name:slot.name,amount:room.betAmount,id:msg.id||`${ws.roomId}:${room.gameId}:${slot.idx}`});
       break;
     }
 
     case 'pot_award': {
-      potAwardMessages.handlePotAward(ws,msg);
+      const room=rooms.get(ws.roomId);
+      if(!room||!room.players.some(player=>player.ws===ws)||room.mpGameMode!=='apuestas'||!room.gameStarted||String(msg.gameId||'')!==String(room.gameId)||room.finishedByPlayer?.size!==room.players.length){
+        send(ws,{type:'pot_award_result',ok:false,error:'La partida todavía no está lista para liquidar'});
+        break;
+      }
+      send(ws,{type:'pot_award_result',ok:settleApuestasRoom(room)});
       break;
     }
 
-    // ── Apuesta multijugador: empate — reembolsa la apuesta a cada participante ──
+      // ── Apuesta multijugador: empate — reparte el bote entre los puntajes más altos ──
     case 'pot_draw': {
-      potDrawMessages.handlePotDraw(ws,msg);
+      const room=rooms.get(ws.roomId);
+      if(!room||!room.players.some(player=>player.ws===ws)||room.mpGameMode!=='apuestas'||!room.gameStarted||String(msg.gameId||'')!==String(room.gameId)||room.finishedByPlayer?.size!==room.players.length){
+        send(ws,{type:'pot_award_result',ok:false,error:'La partida todavía no está lista para liquidar'});
+        break;
+      }
+      send(ws,{type:'pot_award_result',ok:settleApuestasRoom(room),draw:true});
       break;
     }
 
-    // ── Multijugador (no apuestas): bono x2 al ganador, una vez que la sala completa terminó ──
-    // El cliente que detecta que ya todos terminaron (incluidos los que ya se fueron) solo
-    // manda quién ganó; el servidor busca cuánto le acreditó save_result a esa partida y le
-    // suma esa misma cantidad otra vez (efecto: el ganador recibe el doble, el resto lo normal).
+    // ── Multijugador (no apuestas): ajusta el premio final según ganador, empate o derrota ──
+    // El cliente solo avisa que todos terminaron; el servidor deriva posiciones y puntajes
+    // desde los resultados guardados y aplica la diferencia de forma idempotente.
     case 'mp_winner_bonus': {
-      mpWinnerBonusMessages.handleMpWinnerBonus(ws,msg);
+      const room=rooms.get(ws.roomId);
+      const allowedModes=new Set(['race','rounds','steal']);
+      const allFinished=room&&room.players.every(player=>room.finishedByPlayer?.has(player.idx)||player.disconnected);
+      if(!room||!room.players.some(player=>player.ws===ws)||!room.gameStarted||!allowedModes.has(room.mpGameMode)||String(msg.gameId||'')!==String(room.gameId)||!allFinished){
+        send(ws,{type:'error',code:'mp_settlement_not_ready',message:'El resultado multijugador todavía no está listo'});
+        break;
+      }
+      const scores=room.players.filter(player=>room.finishedByPlayer?.has(player.idx)).map(player=>({player,score:Number(room.finishedByPlayer.get(player.idx)?.finalScore)||0}));
+      if(!scores.length){send(ws,{type:'error',code:'mp_result_missing',message:'No hay resultados terminados para liquidar'});break;}
+      const top=Math.max(0,...scores.map(item=>item.score));
+      const winners=scores.filter(item=>item.score===top).map(item=>item.player.name);
+      if(winners.length>1)mpWinnerBonusMessages.handleMpDrawSettlement(ws,{...msg,gameId:room.gameId});
+      else mpWinnerBonusMessages.handleMpWinnerBonus(ws,{...msg,winners,gameId:room.gameId});
       break;
     }
 
@@ -1710,6 +2094,14 @@ function onDisconnect(ws){ // Marca la sesión como desconectada; la borra en 15
         // quedarse viendo una configuracion "fantasma" de una sala que ya no existe.
         room.players.forEach(p=>{ if(p.ws!==ws) send(p.ws,{type:'host_left',name:ws.playerName}); });
         rooms.delete(ws.roomId);
+      } else if(ws.role==='host'&&room.status==='playing'&&room.gameStarted&&room.finishedByPlayer?.size!==room.players.length){
+        if(room.mpGameMode==='apuestas')settleApuestasRoom(room,{abandonedPlayerIdx:ws.playerIdx,abandonedHost:true});
+        else settleNormalAbandonment(room);
+        room.players.forEach(p=>{
+          if(p.ws!==ws&&p.ws?.readyState===WebSocket.OPEN)send(p.ws,{type:'host_left',name:ws.playerName,abandoned:true,gameId:room.gameId});
+          if(p.ws&&p.ws!==ws){p.ws.roomId=null;p.ws.role=null;p.ws.playerIdx=null;}
+        });
+        rooms.delete(ws.roomId);
       } else if(room.status==='playing'){
         // Partida en curso → conservar el slot para permitir reconexión, con expiración
         // (antes el slot quedaba ocupado para siempre si el alumno nunca volvía a conectar)
@@ -1717,14 +2109,6 @@ function onDisconnect(ws){ // Marca la sesión como desconectada; la borra en 15
         if(slot){
           slot.ws=null; slot.disconnected=true;
           if(slot._disconnectTimer) clearTimeout(slot._disconnectTimer);
-          slot._disconnectTimer=setTimeout(()=>{
-            const r=rooms.get(ws.roomId); if(!r) return;
-            r.players=r.players.filter(p=>p!==slot);
-            const remaining=r.players.filter(p=>p.ws?.readyState===WebSocket.OPEN);
-            remaining.forEach(p=>send(p.ws,{type:'player_left',name:slot.name,idx:slot.idx,remaining:remaining.length}));
-            if(r.players.length===0) rooms.delete(ws.roomId);
-            broadcastRoomsList();
-          },60000);
         }
         const active=room.players.filter(p=>p.ws?.readyState===WebSocket.OPEN);
         active.forEach(p=>send(p.ws,{type:'player_left',name:ws.playerName,idx:ws.playerIdx,remaining:active.length}));
@@ -1748,7 +2132,7 @@ function onDisconnect(ws){ // Marca la sesión como desconectada; la borra en 15
   }
 }
 
-function getRoomsList(){ return [...rooms.entries()].filter(([,r])=>r.status==='lobby'&&r.players.length<r.maxPlayers).map(([id,r])=>({id,name:r.name,host:r.hostName,playerCount:r.players.length,maxPlayers:r.maxPlayers})); } // Retorna la lista de salas disponibles en lobby con espacio libre
+function getRoomsList(){ return [...rooms.entries()].filter(([,r])=>r.status==='lobby'&&r.players.length<r.maxPlayers).map(([id,r])=>({id,name:r.name,host:r.hostName,playerCount:r.players.length,maxPlayers:r.maxPlayers,mpGameMode:r.mpGameMode,betAmount:r.betAmount||0,difficulty:r.config?.difficulty||'',qpt:r.config?.qpt||0,ops:Array.isArray(r.config?.ops)?r.config.ops:[],tblSelMode:r.config?.tblSelMode||'all',tables:Array.isArray(r.config?.tables)?r.config.tables:[]})); } // Retorna la lista de salas disponibles en lobby con espacio libre
 function broadcastRoomsList(){ const msg={type:'rooms_list',rooms:getRoomsList()}; wss.clients.forEach(ws=>{ if(!ws.roomId) send(ws,msg); }); }
 
 // ── IP helper ────────────────────────────────────────────────

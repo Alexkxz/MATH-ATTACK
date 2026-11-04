@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
-const html = fs.readFileSync('maestro.html', 'utf8');
+const html = fs.readFileSync('maestro-legacy.html', 'utf8');
 const attempts = fs.readFileSync('src/client/maestro/attemptActions.js', 'utf8');
 const library = fs.readFileSync('src/client/maestro/testLibrary.js', 'utf8');
 assert(html.includes('id="prAttemptStatusFilter"'));

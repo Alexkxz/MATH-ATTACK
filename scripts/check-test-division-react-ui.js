@@ -13,7 +13,7 @@ const { generateConfiguredQuestions } = require('../src/server/exams/studentTest
 
 const ROOT = path.resolve(__dirname, '..');
 const PERSISTENT_FILES = new Set(['pruebas.json', 'players.json', 'ranking.json', 'groups.json', 'config.json', 'devices.json', 'aureosLog.json']);
-const EXCLUDED_DIRS = new Set(['.git', 'node_modules', 'evidence', '.runtime', 'temp', 'ranking-ui-build', 'panel del maestro']);
+const EXCLUDED_DIRS = new Set(['.git', 'node_modules', 'evidence', '.runtime', 'temp', 'ranking-ui-build']);
 const ADMIN_PASSWORD = 'synthetic-division-ui-admin-45c2';
 const STUDENT = { id: '81818181-8181-4818-8818-818181818181', name: 'Alumno ficticio División', pin: '4816', grade: '5A' };
 const FILES = ['pruebas.json', 'players.json', 'ranking.json', 'groups.json', 'config.json', 'devices.json', 'aureosLog.json'];
@@ -207,14 +207,26 @@ const conditionButton = (div, value) => div.locator(`[data-division-condition="$
     const divisorMode = div.locator('[data-division-mode]');
     await divisorMode.selectOption('specific');
     const concrete = div.locator('fieldset').filter({ hasText: 'Divisores concretos' });
-    for (const label of await concrete.locator('label').all()) {
-      const text = (await label.innerText()).trim();
-      const value = Number(text);
-      const input = label.locator('input[type="checkbox"]');
-      if (!Number.isInteger(value)) continue;
-      const shouldBeSelected = [3, 7].includes(value);
-      if ((await input.isChecked()) !== shouldBeSelected) await input.click();
+    for (const button of await concrete.locator('[data-division-concrete-divisor]').all()) {
+      const value=Number(await button.getAttribute('data-division-concrete-divisor'));
+      const shouldBeSelected=[3,7].includes(value);
+      if((await button.getAttribute('aria-pressed')==='true')!==shouldBeSelected)await button.click();
     }
+    const selectedDivisor=concrete.locator('[data-division-concrete-divisor="3"]');
+    const selectedDivisorStyle=await selectedDivisor.evaluate(node=>{const css=getComputedStyle(node),r=node.getBoundingClientRect();return {background:css.backgroundColor,border:css.borderTopColor,shadow:css.boxShadow,width:r.width,height:r.height,translate:css.translate};});
+    assert.equal(await selectedDivisor.getAttribute('aria-pressed'),'true','selected concrete divisor should expose pressed state');
+    const multOperation=page.locator('[data-operation="mult"]');
+    await multOperation.click();
+    const mannerButton=page.locator('[data-operation-config="mult"] [data-manner-option="ordered"]');
+    const mannerStyle=await mannerButton.evaluate(node=>{const css=getComputedStyle(node);return {background:css.backgroundColor,border:css.borderTopColor,shadow:css.boxShadow};});
+    assert.equal(selectedDivisorStyle.background,mannerStyle.background,'selected concrete divisor should match the selected green manner background');
+    assert.equal(selectedDivisorStyle.border,mannerStyle.border,'selected concrete divisor should match the selected green manner border');
+    assert.equal(selectedDivisorStyle.shadow,mannerStyle.shadow,'selected concrete divisor should match the selected green manner glow');
+    await multOperation.click();
+    const divisor3Box={width:selectedDivisorStyle.width,height:selectedDivisorStyle.height,translate:selectedDivisorStyle.translate};
+    await selectedDivisor.click();
+    assert.deepEqual(await selectedDivisor.evaluate(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,translate:getComputedStyle(node).translate};}),divisor3Box,'concrete divisor button must retain its size and position while toggling');
+    await selectedDivisor.click();
     await concrete.getByPlaceholder('Ej. 15, 24').fill('13');
     await digitButton(div, 'dividend', 3).click();
     const advanced = div.locator('[data-division-advanced]');
@@ -232,8 +244,8 @@ const conditionButton = (div, value) => div.locator(`[data-division-condition="$
     const exactByDigits = generate({ qty: 6, divisorMode: 'digits', divisorDigits: 2, dividendDigits: 3, remainderMode: 'exact' });
     assertDivisionRows(exactByDigits, { dividendDigits: 3, divisorDigits: 2, condition: 'exact' });
     await divisorMode.selectOption('specific');
-    assert(await concrete.locator('input[type="checkbox"]').count() >= 12, 'specific divisor choices should remain present');
-    for (const value of [3, 7]) assert(await concrete.locator('label').filter({ hasText: new RegExp(`^\\s*${value}\\s*$`) }).locator('input').isChecked(), `specific divisor ${value} must remain selected`);
+    assert(await concrete.locator('[data-division-concrete-divisor]').count() >= 12, 'specific divisor choices should remain present');
+    for (const value of [3, 7]) assert.equal(await concrete.locator(`[data-division-concrete-divisor="${value}"]`).getAttribute('aria-pressed'),'true',`specific divisor ${value} must remain selected`);
     assert.equal(await concrete.getByPlaceholder('Ej. 15, 24').inputValue(), '13', 'additional divisor must survive switching modes');
     await divisorMode.selectOption('digits');
 

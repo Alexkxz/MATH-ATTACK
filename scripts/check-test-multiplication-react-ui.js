@@ -115,7 +115,7 @@ async function stop(child) {
     const selector = page.locator('[aria-label="Selector de operaciones"]');
     await page.mouse.move(0, 0);
     for (const viewport of VIEWPORTS) {
-      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await page.waitForTimeout(80);
+      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await selector.evaluate(node=>{node.scrollLeft=0}); await page.waitForTimeout(80);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'empty selector state must not overflow the page');
       if (viewport.width <= 390) assert(await selector.evaluate(node => node.scrollWidth > node.clientWidth), 'narrow phones should scroll within the operation selector');
       await page.screenshot({ path: path.join(runDir, 'operations-none-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: false });
@@ -123,7 +123,7 @@ async function stop(child) {
     await page.setViewportSize({ width: 390, height: 844 });
     const hoverOff = page.locator('[data-operation="add"]'); await hoverOff.hover(); await page.waitForTimeout(220);
     const hoverOffStyle = await hoverOff.evaluate(node => { const css = getComputedStyle(node); return { filter: css.filter, translate: css.translate }; });
-    assert(hoverOffStyle.filter.includes('grayscale(0.85)') && hoverOffStyle.translate.includes('-2px'), `unselected hover should preserve its muted filter and lift 2px like classic: ${JSON.stringify(hoverOffStyle)}`);
+    assert(hoverOffStyle.filter.includes('grayscale(0.85)') && hoverOffStyle.translate === 'none', `unselected hover should retain its muted state without shifting into the selector clipping edge: ${JSON.stringify(hoverOffStyle)}`);
     await page.screenshot({ path: path.join(runDir, 'operations-hover-unselected-390x844.png'), fullPage: false });
     await page.mouse.move(0, 0);
     for (const [key, expected] of Object.entries(OPERATION_CLASSIC)) {
@@ -154,13 +154,13 @@ async function stop(child) {
     assert(selectedMultStyle.filter.includes('saturate(1.25)'), `selected operation should retain classic saturation: ${selectedMultStyle.filter}`);
     assert(selectedMultStyle.outlineWidth === '2px' && selectedMultStyle.outline.includes('103, 232, 249'), `keyboard focus should be cyan and visible: ${JSON.stringify(selectedMultStyle)}`);
     for (const viewport of VIEWPORTS) {
-      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await page.waitForTimeout(240);
+      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await selector.evaluate(node=>{node.scrollLeft=0}); await page.waitForTimeout(240);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'one-operation page must not overflow: ' + viewport.width);
       await page.screenshot({ path: path.join(runDir, 'operations-one-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: false });
     }
     await page.setViewportSize({ width: 390, height: 844 }); await multiply.hover(); await page.waitForTimeout(220);
     const hoverOnStyle = await multiply.evaluate(node => { const css = getComputedStyle(node); return { filter: css.filter, translate: css.translate }; });
-    assert(hoverOnStyle.filter.includes('saturate(1.25)') && !hoverOnStyle.filter.includes('brightness') && hoverOnStyle.translate.includes('-1px'), `selected hover should retain the selected classic state: ${JSON.stringify(hoverOnStyle)}`);
+    assert(hoverOnStyle.filter.includes('saturate(1.25)') && !hoverOnStyle.filter.includes('brightness') && hoverOnStyle.translate === 'none', `selected hover should retain its appearance without shifting into the selector clipping edge: ${JSON.stringify(hoverOnStyle)}`);
     await page.screenshot({ path: path.join(runDir, 'operations-hover-selected-390x844.png'), fullPage: false });
     await page.mouse.move(0, 0);
     const section = page.locator('[data-operation-config="mult"]');
@@ -199,9 +199,9 @@ async function stop(child) {
     await add.click(); assert.strictEqual(await page.locator('[data-operation-config="add"] input[type="number"]').inputValue(), '7', 'reactivation should preserve operation settings');
     await page.locator('[data-operation="sub"]').click(); await page.locator('[data-operation="div"]').click();
     assert.deepStrictEqual(await page.locator('[data-operation-config]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-operation-config'))), ['mult', 'add', 'sub', 'div'], 'operation configurations must stay in canonical visual order');
-    assert.strictEqual(await page.getByText('Preguntas activas: 35 / 100').count(), 1, 'counts should add 8 multiplication questions and the configured quantities of other operations');
+    assert.strictEqual(await page.getByText('Preguntas activas: 35 / 180').count(), 1, 'counts should add 8 multiplication questions and the configured quantities of other operations');
     for (const viewport of VIEWPORTS) {
-      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await page.waitForTimeout(80);
+      await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await selector.evaluate(node=>{node.scrollLeft=0}); await page.waitForTimeout(80);
       const geometry = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, width: innerWidth, tops: [...document.querySelectorAll('[data-operation-config]')].map(node => node.getBoundingClientRect().top), selectorClient: document.querySelector('[aria-label="Selector de operaciones"]').clientWidth, selectorScroll: document.querySelector('[aria-label="Selector de operaciones"]').scrollWidth }));
       assert(geometry.page <= geometry.width, 'four-operation page must not overflow: ' + JSON.stringify(geometry));
       assert(geometry.tops.every((top, index) => index === 0 || top > geometry.tops[index - 1]), 'configurations must stack vertically: ' + JSON.stringify(geometry));
@@ -241,7 +241,21 @@ async function stop(child) {
     await section.getByText('28 preguntas', { exact: true }).waitFor({ state: 'visible' });
     await section.getByRole('button', { name: 'Seleccionar todo' }).click();
     await page.getByText('169 preguntas', { exact: true }).waitFor({ state: 'visible' });
-    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), 'the full matrix must report and block over the 100-question limit');
+    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), 'the full matrix plus other operations must report and block over the 180-question limit');
+    const totalLimitAlert = page.getByRole('alert').filter({ hasText: 'El total debe estar entre 1 y 180 preguntas' });
+    await totalLimitAlert.waitFor({ state: 'visible' });
+    await page.locator('[data-operation-config="add"]').getByRole('spinbutton').fill('9');
+    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('1');
+    await page.locator('[data-operation-config="div"]').getByRole('spinbutton').fill('1');
+    await page.getByText('Preguntas activas: 180 / 180', { exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await totalLimitAlert.count(), 0, '180 questions must be accepted by React validation');
+    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('2');
+    await page.getByText('Preguntas activas: 181 / 180', { exact: true }).waitFor({ state: 'visible' });
+    await totalLimitAlert.waitFor({ state: 'visible' });
+    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), '181 questions must be blocked by React validation');
+    await page.locator('[data-operation-config="add"]').getByRole('spinbutton').fill('7');
+    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('10');
+    await page.locator('[data-operation-config="div"]').getByRole('spinbutton').fill('10');
     await section.getByRole('button', { name: 'Limpiar todo' }).click();
     await section.getByText('0 preguntas', { exact: true }).waitFor({ state: 'visible' });
     await page.locator('label').filter({ hasText: /^Presentaci/ }).locator('select').selectOption('random');

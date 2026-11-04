@@ -8,6 +8,7 @@ const {
   generateConfiguredQuestions,
   validateMathConfiguration,
 } = require('../src/server/exams/studentTestFlowService');
+const { validateTestConfiguration } = require('../src/server/exams/testValidation');
 const { validateMatrix, validateOpsConfig } = require('../src/client/maestro/tableRanges');
 
 function seededRandom(seed) {
@@ -185,12 +186,14 @@ function boundaryConfig(total) {
     },
   };
 }
-for (const total of [1, 99, 100]) {
+for (const total of [1, 99, 100, 180]) {
   const config = boundaryConfig(total);
   assert.equal(validateMathConfiguration(config), true);
   assert.equal(generateConfiguredQuestions(config, seededRandom(2000 + total)).length, total);
 }
-assert.throws(() => validateMathConfiguration(boundaryConfig(101)), /entre 1 y 100/i);
-assert.throws(() => validateMathConfiguration({ enabledOperations: ['add'], opsConfig: { add: { qty: 101, digits: 2 } } }), /entre 1 y 100/i);
+assert.equal(validateTestConfiguration({ version: 1, total: 180 }, { allowIncomplete: true }), true);
+assert.throws(() => validateTestConfiguration({ version: 1, total: 181 }, { allowIncomplete: true }), /configuration total invalido/i);
+assert.throws(() => validateMathConfiguration(boundaryConfig(181)), /entre 1 y 180/i);
+assert.throws(() => validateMathConfiguration({ enabledOperations: ['add'], opsConfig: { add: { qty: 181, digits: 2 } } }), /entre 1 y 180/i);
 
 console.log('OK regresión matemática dirigida: cuatro operaciones, límites, ceros, residuos, corrección y propiedades por columna.');

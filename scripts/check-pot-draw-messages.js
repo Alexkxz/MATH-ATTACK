@@ -45,8 +45,8 @@ assert.equal(players[0].aureos, 13);
 assert.equal(players[1].aureos, 7);
 assert.equal(saved.length, 1);
 assert.deepEqual(queued.slice(0, 2), [
-  { name: 'Ana', message: { type: 'pot_result', result: 'draw', amount: 3, total: 13 } },
-  { name: 'Beto', message: { type: 'pot_result', result: 'draw', amount: 3, total: 7 } },
+  { name: 'Ana', message: { type: 'pot_result', result: 'draw', amount: 3, total: 13, gameId: 'g1' } },
+  { name: 'Beto', message: { type: 'pot_result', result: 'draw', amount: 3, total: 7, gameId: 'g1' } },
 ]);
 assert.equal(sent.length, 1);
 assert.deepEqual(sent[0].message, { type: 'pot_award_result', ok: true, draw: true });

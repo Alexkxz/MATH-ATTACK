@@ -5,7 +5,7 @@ const { multipliersForTable } = require('../../client/maestro/tableRanges');
 
 const clone=value=>JSON.parse(JSON.stringify(value));
 const OP_SYMBOLS={mult:'×',add:'+',sub:'−',div:'÷'};
-const OPS=Object.keys(OP_SYMBOLS),MAX_QUESTIONS=100;
+const OPS=Object.keys(OP_SYMBOLS),MAX_QUESTIONS=180;
 const int=(n,fallback)=>Number.isInteger(Number(n))?Number(n):fallback;
 const rnd=(random,min,max)=>min+Math.floor(random()*(max-min+1));
 const shuffle=(items,random)=>{const out=items.slice();for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;};
@@ -41,7 +41,7 @@ function validateMathConfiguration(configuration={}, {allowIncomplete=false}={})
    if(op==='mult'&&cfg.mode==='quick'){
     const quickTables=cfg.tables??[],range=cfg.range;
     if(!Array.isArray(quickTables)||!quickTables.length||quickTables.some(t=>!Number.isInteger(t)||t<0||t>12)||new Set(quickTables).size!==quickTables.length)throw Error('Multiplicacion rapida: selecciona tablas unicas entre 0 y 12.');
-    if(!Number.isInteger(cfg.perTableQty)||cfg.perTableQty<1||cfg.perTableQty>100)throw Error('Multiplicacion rapida: indica preguntas por tabla entre 1 y 100.');
+    if(!Number.isInteger(cfg.perTableQty)||cfg.perTableQty<1||cfg.perTableQty>MAX_QUESTIONS)throw Error(`Multiplicacion rapida: indica preguntas por tabla entre 1 y ${MAX_QUESTIONS}.`);
     if(!range||!Number.isInteger(range.from)||!Number.isInteger(range.to)||range.from<0||range.to>12||range.from>range.to)throw Error('Multiplicacion rapida: el rango general debe estar entre 0 y 12 y Desde no puede superar Hasta.');
     if(!(configuration.repeat===true||cfg.repeat===true))for(const table of quickTables){const capacity=new Set(multiplicationVariants(table,range.from,range.to,cfg.expansionLimit).map(q=>keyFor('mult',q))).size;if(capacity<cfg.perTableQty)throw Error(`Multiplicacion rapida: la tabla ${table} solo tiene ${capacity} ejercicios distintos en el rango y ampliacion actuales; reduce preguntas por tabla o permite repeticiones.`);}
     if(cfg.quickTables!==undefined&&(!Array.isArray(cfg.quickTables)||cfg.quickTables.some(t=>!Number.isInteger(t)||t<0||t>12)||new Set(cfg.quickTables).size!==cfg.quickTables.length))throw Error('Multiplicacion rapida: seleccion guardada de tablas invalida.');

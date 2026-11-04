@@ -2,7 +2,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
-const source = fs.readFileSync('maestro.html', 'utf8');
+const source = fs.readFileSync('maestro-legacy.html', 'utf8');
 
 assert(source.includes('mult.matrix=prMatrixSelection(\'mult\')'), 'multiplicación no persiste la matriz');
 assert(source.includes('div.matrix=prMatrixSelection(\'div\')'), 'división no persiste la matriz');

@@ -189,6 +189,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                     <span className="font-['Press_Start_2P'] text-[10px] sm:text-[11px] text-slate-100 font-bold block truncate">
                       {student.name}
                     </span>
+                    {student.groupLabel&&<span className="mt-1 block truncate font-['Chakra_Petch'] text-[10px] font-semibold text-cyan-300">GRUPO {student.groupLabel}</span>}
                   </div>
                   <span className="px-2 py-0.5 rounded text-[8px] font-['Press_Start_2P'] bg-amber-500/20 border border-amber-400/40 text-amber-300 shrink-0">
                     {student.grade}

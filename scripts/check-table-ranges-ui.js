@@ -2,7 +2,7 @@
 
 const assert = require('assert');
 const fs = require('fs');
-const source = fs.readFileSync('maestro.html', 'utf8');
+const source = fs.readFileSync('maestro-legacy.html', 'utf8');
 
 for (const marker of ['Array.from({length:13}', 'data-matrix-row', 'data-matrix-col', 'prMatrixToggleCell', 'prMatrixToggleRow', 'prMatrixToggleColumn', 'prMatrixSet', 'prMatrixSelection']) {
   assert(source.includes(marker), `falta integración UI de matriz: ${marker}`);

@@ -15,6 +15,22 @@ try {
   const testId = '11111111-1111-4111-8111-111111111111';
   const accountPlayerId = '22222222-2222-4222-8222-222222222222';
   service.create({ testId, creator: '33333333-3333-4333-8333-333333333333', configuration: { total: 3 } });
+  const resumedAccountId = '44444444-4444-4444-8444-444444444444';
+  service.replaceAssignments(testId, [{ targetType: 'student', accountPlayerId: resumedAccountId }, { targetType: 'student', accountPlayerId }]);
+  service.start(testId, 2);
+  const resumedStartedAt = Date.now() - 5000;
+  const created = service.createStudentAttempt({ testId, accountPlayerId: resumedAccountId, studentSnapshot: { name: 'Beto', grade: '6A' } });
+  const progress = service.startStudentAttempt(created.attemptId, resumedAccountId, '6A', testId);
+  const earlyFinish = service.recordLiveExamResult({ testId, accountPlayerId: resumedAccountId, studentSnapshot: { name: 'Beto', grade: '6A' }, message: { examStartedAt: resumedStartedAt, total: 1, correct: 1, wrong: 0, score: 10 } });
+  assert.equal(earlyFinish.ignored, true);
+  assert.equal(earlyFinish.premature, true);
+  assert.equal(earlyFinish.expectedTotal, 3);
+  assert.equal(progress.status, 'in_progress');
+  assert.equal(store.load().results.length, 0);
+  const resumedFinish = service.recordLiveExamResult({ testId, accountPlayerId: resumedAccountId, studentSnapshot: { name: 'Beto', grade: '6A' }, message: { examStartedAt: resumedStartedAt, total: 3, correct: 2, wrong: 1, score: 20 } });
+  assert.equal(resumedFinish.attempt.attemptId, progress.attemptId);
+  assert.equal(resumedFinish.attempt.status, 'finished');
+  assert.equal(store.load().results.length, 1);
   const message = { examStartedAt: Date.now() - 12000, total: 3, correct: 2, wrong: 1, score: 20, durationMs: 12000 };
   const first = service.recordLiveExamResult({ testId, accountPlayerId, studentSnapshot: { name: 'Ana', grade: '6A' }, message });
   assert.equal(first.duplicate, false);
@@ -22,10 +38,10 @@ try {
   assert.equal(first.attempt.status, 'finished');
   assert.equal(first.attempt.testId, testId);
   assert.equal(first.result.total, 3);
-  assert.equal(service.listAttempts(testId).length, 1);
+  assert.equal(service.listAttempts(testId).length, 2);
   const repeated = service.recordLiveExamResult({ testId, accountPlayerId, studentSnapshot: { name: 'Ana', grade: '6A' }, message });
   assert.equal(repeated.duplicate, true);
-  assert.equal(service.listAttempts(testId).length, 1);
+  assert.equal(service.listAttempts(testId).length, 2);
   console.log('OK enlace modo examen en vivo: testId, intento terminado, resultado e idempotencia.');
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

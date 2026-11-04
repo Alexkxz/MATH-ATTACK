@@ -62,7 +62,7 @@ assert.throws(() => validateMathConfiguration(config({ mode: 'quick', tables: [2
 const repeat = config({ mode: 'quick', tables: [2], range: { from: 4, to: 4 }, perTableQty: 2, expansionLimit: 1 }, { repeat: true });
 validateMathConfiguration(repeat);
 assert.strictEqual(generateConfiguredQuestions(repeat, () => 0).length, 2, 'las repeticiones solo se permiten cuando están activadas');
-assert.throws(() => validateMathConfiguration(config({ mode: 'quick', tables: Array.from({ length: 12 }, (_, index) => index + 1), range: { from: 1, to: 12 }, perTableQty: 9 })), /entre 1 y 100/, 'no se debe truncar silenciosamente el total global');
+assert.throws(() => validateMathConfiguration(config({ mode: 'quick', tables: Array.from({ length: 12 }, (_, index) => index + 1), range: { from: 1, to: 12 }, perTableQty: 16 }, { repeat: true })), /entre 1 y 180/, 'no se debe truncar silenciosamente el total global');
 
 const oldReact = config({ quantityMode: 'total', qty: 10, tables: [2, 3], ranges: [{ table: 2, from: 1, to: 12 }, { table: 3, from: 1, to: 12 }], expansionLimit: 1 });
 assert.strictEqual(totalQuestionCount(oldReact), 10, 'la configuración React anterior conserva su total agregado');

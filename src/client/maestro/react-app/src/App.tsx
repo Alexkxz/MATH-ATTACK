@@ -16,6 +16,7 @@ import { AnnouncementModal } from './components/Modals/AnnouncementModal';
 import { AureosResetModal } from './components/Modals/AureosResetModal';
 import { StudentHistoryModal } from './components/Modals/StudentHistoryModal';
 import { EditValueModal, EditValueType } from './components/Modals/EditValueModal';
+import { ConfirmActionModal } from './components/Modals/ConfirmActionModal';
 import { ClientConnection, ConsoleLogEntry, GameSession, MathTest, Player, AureosTransaction } from './types/maestro';
 import { adminRequest, mapPlayer } from './utils/api';
 import { arcadeAudio } from './utils/arcadeAudio';
@@ -25,6 +26,13 @@ const activeSession = (s: any): GameSession => ({
   correct: Number(s.correct || 0), wrong: Number(s.wrong || 0), paused: !!s.paused,
   status: s.status === 'finished' ? 'finished' : s.paused ? 'paused' : 'playing',
 });
+
+interface ConfirmationRequest {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+}
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(sessionStorage.getItem('maestroAuth') === '1' && !!sessionStorage.getItem('maestroPwd'));
@@ -43,6 +51,7 @@ export default function App() {
   const [isBulkAureosOpen, setIsBulkAureosOpen] = useState(false);
   const [isAnnounceOpen, setIsAnnounceOpen] = useState(false);
   const [isResetTotalOpen, setIsResetTotalOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<ConfirmationRequest | null>(null);
   const [toast, setToast] = useState<{text:string;type:'success'|'warn'|'info'}|null>(null);
   const [error, setError] = useState('');
   const [online, setOnline] = useState(false);
@@ -91,10 +100,17 @@ export default function App() {
   };
   const run = async (operation:()=>Promise<unknown>, success:string) => { try { await operation(); await refreshAll(); notify(success); } catch(e:any) { notify(e.message||'La operación falló','warn'); } };
 
-  const addStudent=(name:string,grade:string,pin:string)=>void run(async()=>{
-    await adminRequest('/api/players/register',{method:'POST',body:JSON.stringify({name,grade,pin})});
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
+
+  const addStudent=(name:string,grade:string,pin:string,groupLabel:string)=>void run(async()=>{
+    await adminRequest('/api/players/register',{method:'POST',body:JSON.stringify({name,grade,pin,groupLabel})});
   },`Alumno ${name} registrado`);
-  const deleteStudent=(id:string,name:string)=>{ if(!window.confirm(`¿Eliminar a ${name} y su progreso?`))return; void run(()=>adminRequest(`/api/players/${encodeURIComponent(id)}`,{method:'DELETE',body:JSON.stringify({password:sessionStorage.getItem('maestroPwd')})}),`${name} eliminado`); };
+  const deleteStudent=(id:string,name:string)=>setConfirmation({
+    title:'ELIMINAR ALUMNO',
+    description:`¿Eliminar a ${name} y todo su progreso guardado? Esta acción no se puede deshacer.`,
+    confirmLabel:'ELIMINAR',
+    onConfirm:()=>void run(()=>adminRequest(`/api/players/${encodeURIComponent(id)}`,{method:'DELETE',body:JSON.stringify({password:sessionStorage.getItem('maestroPwd')})}),`${name} eliminado`),
+  });
   const updateStudent=(updated:Player)=>{
     const old=students.find(s=>s.id===updated.id); if(!old)return;
     const jobs:Promise<unknown>[]=[];
@@ -106,8 +122,21 @@ export default function App() {
     if(!jobs.length)return; void run(()=>Promise.all(jobs),`Perfil de ${updated.name} actualizado`);
   };
   const bulkAureos=(amount:number,grade:string)=>void run(()=>adminRequest('/api/players/bulk-aureos',{method:'POST',body:JSON.stringify({amount,grade})}),`Áureos entregados: +${amount}`);
-  const commandAll=(action:'pause'|'resume'|'end')=>{if(action==='end'&&!window.confirm('¿Terminar todas las partidas activas?'))return;void run(()=>adminRequest('/api/cmd/all',{method:'POST',body:JSON.stringify({action})}),`Comando ${action} enviado`);};
-  const commandPlayer=(sessionId:string,action:'pause'|'resume'|'end')=>void run(()=>adminRequest(`/api/cmd/${encodeURIComponent(sessionId)}`,{method:'POST',body:JSON.stringify({action,playerId:sessionId})}),`Comando ${action} enviado`);
+  const commandAll=(action:'pause'|'resume'|'end')=>{
+    if(action==='end'){
+      setConfirmation({title:'TERMINAR PARTIDAS',description:'Se cerrarán todas las partidas activas de los alumnos. ¿Quieres continuar?',confirmLabel:'TERMINAR TODO',onConfirm:()=>void run(()=>adminRequest('/api/cmd/all',{method:'POST',body:JSON.stringify({action})}),`Comando ${action} enviado`)});
+      return;
+    }
+    void run(()=>adminRequest('/api/cmd/all',{method:'POST',body:JSON.stringify({action})}),`Comando ${action} enviado`);
+  };
+  const commandPlayer=(sessionId:string,action:'pause'|'resume'|'end')=>{
+    if(action==='end'){
+      const session=sessions.find(item=>item.id===sessionId);
+      setConfirmation({title:'TERMINAR PARTIDA',description:`Se terminará la partida actual de ${session?.name||'este alumno'}. ¿Quieres continuar?`,confirmLabel:'TERMINAR PARTIDA',onConfirm:()=>void run(()=>adminRequest(`/api/cmd/${encodeURIComponent(sessionId)}`,{method:'POST',body:JSON.stringify({action,playerId:sessionId})}),`Comando ${action} enviado`)});
+      return;
+    }
+    void run(()=>adminRequest(`/api/cmd/${encodeURIComponent(sessionId)}`,{method:'POST',body:JSON.stringify({action,playerId:sessionId})}),`Comando ${action} enviado`);
+  };
   const sendAnnouncement=(message:string)=>{
     const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws-maestro`);
     socket.onopen=()=>{socket.send(JSON.stringify({type:'maestro_announcement',text:message,password:sessionStorage.getItem('maestroPwd')}));socket.close();notify('Anuncio transmitido');};
@@ -115,9 +144,16 @@ export default function App() {
   };
   const resetAureos=()=>void run(()=>adminRequest('/api/players/aureos-reset',{method:'POST',body:JSON.stringify({})}),'Saldos restablecidos');
   const kickPlayer=(id:string,name:string)=>{
-    const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws-maestro`);
-    socket.onopen=()=>{socket.send(JSON.stringify({type:'kick_player',playerId:id,password:sessionStorage.getItem('maestroPwd')}));socket.close();notify(`${name} desconectado`);};
-    socket.onerror=()=>notify(`No se pudo desconectar a ${name}`,'warn');
+    setConfirmation({
+      title:'DESCONECTAR ALUMNO',
+      description:`Se desconectará a ${name} de la sesión actual. Podrá volver a conectarse después.`,
+      confirmLabel:'DESCONECTAR',
+      onConfirm:()=>{
+        const socket=new WebSocket(`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/ws-maestro`);
+        socket.onopen=()=>{socket.send(JSON.stringify({type:'kick_player',playerId:id,password:sessionStorage.getItem('maestroPwd')}));socket.close();notify(`${name} desconectado`);};
+        socket.onerror=()=>notify(`No se pudo desconectar a ${name}`,'warn');
+      },
+    });
   };
   const onlineStudentNames=useMemo(()=>connections.filter(c=>c.type==='player').map(c=>c.name.toLowerCase()),[connections]);
 
@@ -136,7 +172,7 @@ export default function App() {
           {activeTab==='alumnos'&&<StudentsTab students={students} onlineStudentNames={onlineStudentNames} onAddStudentClick={()=>setIsAddStudentOpen(true)} onBulkAureosClick={()=>setIsBulkAureosOpen(true)} onOpenHistory={student=>void run(async()=>{const history=await adminRequest<any[]>(`/api/students/history?name=${encodeURIComponent(student.name)}`);setHistoryStudent({...student,history} as any);},'Historial cargado')} onDeleteStudent={deleteStudent} onOpenEditModal={(type,title,hint,initialValue,onSave)=>setEditModal({isOpen:true,type,title,hint,initialValue,onSave})} onUpdateStudent={updateStudent} onExportCsv={()=>window.location.assign('/api/players/export?pwd='+encodeURIComponent(sessionStorage.getItem('maestroPwd')||''))}/>}
           {activeTab==='sesiones'&&<LiveGameTab sessions={sessions} onCommandAll={commandAll} onCommandPlayer={commandPlayer} onOpenAnnounce={()=>setIsAnnounceOpen(true)} onOpenProjector={()=>setProjectorMode(true)}/>}
           {activeTab==='pruebas'&&<TestsCenterTab students={students}/>}
-          {activeTab==='transacciones'&&<TransactionsTab transactions={transactions} students={students} onOpenBulkAureos={()=>setIsBulkAureosOpen(true)} onOpenResetTotal={()=>setIsResetTotalOpen(true)} onClearFilteredTransactions={(studentName,grade,date)=>{if(!window.confirm('¿Borrar permanentemente del historial las transacciones que coinciden con estos filtros?'))return;void run(()=>adminRequest('/api/players/aureos-log/clear',{method:'POST',body:JSON.stringify({name:studentName,grade,date})}),'Transacciones eliminadas');}}/>}
+          {activeTab==='transacciones'&&<TransactionsTab transactions={transactions} students={students} onOpenBulkAureos={()=>setIsBulkAureosOpen(true)} onOpenResetTotal={()=>setIsResetTotalOpen(true)} onClearFilteredTransactions={(studentName,grade,date)=>setConfirmation({title:'BORRAR TRANSACCIONES',description:'Se eliminarán permanentemente del historial las transacciones que coincidan con los filtros seleccionados. Esta acción no se puede deshacer.',confirmLabel:'BORRAR HISTORIAL',onConfirm:()=>void run(()=>adminRequest('/api/players/aureos-log/clear',{method:'POST',body:JSON.stringify({name:studentName,grade,date})}),'Transacciones eliminadas')})}/>}
           {activeTab==='conexion'&&<ConnectionsTab connections={connections} logs={logs} onKickPlayer={kickPlayer} onClearLogs={()=>void refreshAll()}/>}
           {activeTab==='ajustes'&&<SettingsTab crtActive={crtActive} onToggleCrt={()=>setCrtActive(!crtActive)} audioActive={audioActive} onToggleAudio={()=>{const next=!audioActive;setAudioActive(next);arcadeAudio.enabled=next;}} onLogout={()=>{sessionStorage.removeItem('maestroAuth');sessionStorage.removeItem('maestroPwd');setIsAuthenticated(false);}} onCredentialsChanged={(password)=>{sessionStorage.setItem('maestroPwd',password);notify('Credenciales actualizadas');}}/>}
         </div>
@@ -147,6 +183,7 @@ export default function App() {
     <BulkAureosModal isOpen={isBulkAureosOpen} onClose={()=>setIsBulkAureosOpen(false)} onConfirm={bulkAureos}/>
     <AnnouncementModal isOpen={isAnnounceOpen} onClose={()=>setIsAnnounceOpen(false)} onSend={sendAnnouncement}/>
     <AureosResetModal isOpen={isResetTotalOpen} onClose={()=>setIsResetTotalOpen(false)} onConfirmReset={resetAureos}/>
+    <ConfirmActionModal isOpen={!!confirmation} title={confirmation?.title||''} description={confirmation?.description||''} confirmLabel={confirmation?.confirmLabel||'CONFIRMAR'} onClose={closeConfirmation} onConfirm={()=>confirmation?.onConfirm()}/>
     <StudentHistoryModal isOpen={!!historyStudent} student={historyStudent} onClose={()=>setHistoryStudent(null)}/>
     <EditValueModal isOpen={editModal.isOpen} type={editModal.type} title={editModal.title} hint={editModal.hint} initialValue={editModal.initialValue} onClose={()=>setEditModal(prev=>({...prev,isOpen:false}))} onSave={editModal.onSave}/>
   </div>;

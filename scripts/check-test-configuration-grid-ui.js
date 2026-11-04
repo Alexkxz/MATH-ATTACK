@@ -9,7 +9,7 @@ const { createTestService } = require('../src/server/exams/testService');
 const { generateConfiguredQuestions } = require('../src/server/exams/studentTestFlowService');
 const { validateMatrix } = require('../src/client/maestro/tableRanges');
 
-const html = fs.readFileSync('maestro.html', 'utf8');
+const html = fs.readFileSync('maestro-legacy.html', 'utf8');
 const navOrder = [...html.matchAll(/data-pr-section-target="([^"]+)"/g)].map(match => match[1]);
 assert.deepStrictEqual(navOrder.slice(0, 3), ['summary', 'programming', 'supervision']);
 assert.match(html, /Array\.from\(\{length:13\}/, 'falta la matriz 13x13');
@@ -73,9 +73,9 @@ const cells = ['0x0', '0x12', '12x0', '12x12'];
 assert.doesNotThrow(() => validateMatrix(cells));
 assert.throws(() => validateMatrix(['13x1']), /matrix/);
 assert.throws(() => validateMatrix(['1x1', '1x1']), /matrix/);
-const questions = generateConfiguredQuestions({ opsConfig: { mult: { matrix: ['2x8', '5x8', '7x3'], manner: 'ordered' } } }, () => 0.1);
-assert.deepStrictEqual(questions.map(question => [question.a, question.b]), [[8, 2], [8, 5], [3, 7]], 'solo las celdas verdes deben generar preguntas');
-assert.deepStrictEqual(generateConfiguredQuestions({ opsConfig: { mult: { matrix: [] } } }, () => 0.1), [], 'una matriz vacía debe excluir todas las combinaciones');
+const questions = generateConfiguredQuestions({ enabledOperations: ['mult'], opsConfig: { mult: { mode: 'exact', tables: [3, 8], matrix: ['2x8', '5x8', '7x3'], expansionLimit: 1, manner: 'ordered' } } }, () => 0.1);
+assert.deepStrictEqual(questions.map(question => [question.a, question.b]), [[3, 7], [8, 2], [8, 5]], 'solo las celdas verdes deben generar preguntas');
+assert.throws(() => generateConfiguredQuestions({ enabledOperations: ['mult'], opsConfig: { mult: { mode: 'exact', tables: [], matrix: [], expansionLimit: 1 } } }, () => 0.1), /matriz|casilla|cantidad activa/i, 'una matriz vacía debe impedir iniciar la prueba');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-config-grid-'));
 try {

@@ -198,7 +198,7 @@ async function launch(dataDir) {
     }, ADMIN_PASSWORD);
     await page.goto(`${running.base}/maestro`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'PRUEBAS' }).click();
-    await page.getByRole('button', { name: 'Historial' }).click();
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
     await page.locator('article').filter({ hasText: 'Prueba ficticia: asignaciones históricas' }).getByRole('button', { name: 'Abrir' }).click();
 
     const recipients = page.locator('details').filter({ has: page.getByText(/^Destinatarios/) });
@@ -249,8 +249,11 @@ async function launch(dataDir) {
     assert.strictEqual(await longButton.getAttribute('aria-pressed'), 'true', 'fixture initial student assignment should load');
     await longButton.click();
     assert.strictEqual(await longButton.getAttribute('aria-pressed'), 'false', 'individual button click should deselect');
+    const stableButtonBox = async locator => locator.evaluate(node => { const rect=node.getBoundingClientRect(); return {width:rect.width,height:rect.height,transform:getComputedStyle(node).transform,badgeHeight:node.firstElementChild.getBoundingClientRect().height}; });
+    const unselectedBox = await stableButtonBox(longButton);
     await longButton.click();
     assert.strictEqual(await longButton.getAttribute('aria-pressed'), 'true', 'individual button click should select again');
+    assert.deepStrictEqual(await stableButtonBox(longButton), unselectedBox, 'selecting a recipient must not resize or shift its button');
 
     // The test's configured grade is deliberately different from the independent recipient filter.
     const configuredGrade = page.locator('label').filter({ hasText: /^Grado/ }).locator('select');
@@ -433,7 +436,7 @@ async function launch(dataDir) {
     assert.deepStrictEqual(savedGroups.map(item => ({ groupId: item.groupId, startsAt: item.startsAt, closesAt: item.closesAt })), [{ groupId: GROUP_ID, startsAt: '2030-01-02T09:00:00.000Z', closesAt: '2030-01-05T17:00:00.000Z' }], 'historical group assignment should be retained unchanged');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'PRUEBAS' }).click();
-    await page.getByRole('button', { name: 'Historial' }).click();
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
     await page.locator('article').filter({ hasText: 'Prueba ficticia: asignaciones históricas' }).getByRole('button', { name: 'Abrir' }).click();
     const reopened = page.locator('[data-recipient-grid][role="group"][aria-label="Alumnos destinatarios"]');
     await reopened.waitFor({ state: 'visible' });

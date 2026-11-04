@@ -72,6 +72,15 @@ assert.deepStrictEqual(
   {mult:1,varietyMult:1,magnetMult:1.3,baseReward:13,earnedAureos:26,earnedExperience:39},
   'el multiplicador del imán cambió',
 );
+const onlineLoser=calculateGameRewards({score:300,gameType:'timed',difficulty:'medium',gameMode:'online',mpGameMode:'race'});
+assert.equal(onlineLoser.baseEarnedAureos,6);
+assert.equal(onlineLoser.earnedAureos,9,'el jugador que pierde debe recibir x1.5 en enteros');
+assert.equal(Number.isInteger(onlineLoser.earnedAureos),true);
+const onlineWinner=calculateGameRewards({score:500,gameType:'timed',difficulty:'medium',gameMode:'online',mpGameMode:'bomb',isWinner:true});
+assert.equal(onlineWinner.baseEarnedAureos,10);
+assert.equal(onlineWinner.earnedAureos,30,'el ganador multijugador debe recibir x3');
+const onlineBet=calculateGameRewards({score:500,gameType:'timed',difficulty:'medium',gameMode:'online',mpGameMode:'apuestas',isWinner:true});
+assert.equal(onlineBet.earnedAureos,10,'Apuestas conserva la recompensa normal y liquida el pozo aparte');
 assert.strictEqual(
   reward({score:150,gameType:'timed',difficulty:'medium',gameMode:'duel',isWinner:true}).baseReward,
   2,

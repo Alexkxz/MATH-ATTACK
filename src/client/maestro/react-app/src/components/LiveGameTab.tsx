@@ -205,6 +205,24 @@ export const LiveGameTab: React.FC<LiveGameTabProps> = ({
           ) : (
             filtered.map(session => {
               const progressPct = session.totalQ > 0 ? Math.round((session.qIndex / session.totalQ) * 100) : 0;
+              const gameType = session.gameType || '';
+              const onlineSurvival = session.gameMode === 'online' && session.mpGameMode?.toLowerCase().includes('survival');
+              const modeLabel = session.isExam
+                ? 'PRUEBA'
+                : gameType === 'lives' ? 'VIDAS'
+                : gameType === 'timed' ? 'POR TIEMPO'
+                : gameType === 'countdown' ? 'CONTRARRELOJ'
+                : gameType === 'free' ? 'LIBRE'
+                : gameType === 'streak' ? 'RACHA'
+                : gameType === 'survival' || onlineSurvival ? 'SUPERVIVENCIA'
+                : gameType === 'bot' ? 'VS BOT'
+                : session.gameMode === 'duel' ? 'DUELO LOCAL'
+                : session.gameMode === 'online' ? (session.mpGameMode || 'MULTIJUGADOR').toUpperCase()
+                : 'PARTIDA';
+              const usesLives = gameType === 'lives' || gameType === 'survival' || onlineSurvival;
+              const showsTimer = gameType === 'timed' || gameType === 'countdown';
+              const remainingSeconds = Math.max(0, Math.floor(Number(session.timeLeft) || 0));
+              const remainingTime = `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`;
               const accuracy =
                 session.correct + session.wrong > 0
                   ? Math.round((session.correct / (session.correct + session.wrong)) * 100)
@@ -238,10 +256,30 @@ export const LiveGameTab: React.FC<LiveGameTabProps> = ({
                         </span>
                       )}
                     </div>
-                    <span className="px-1.5 py-0.5 rounded text-[7px] font-['Press_Start_2P'] bg-cyan-950/60 border border-cyan-500/30 text-cyan-300 shrink-0">
-                      {session.grade}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="px-1.5 py-0.5 rounded text-[7px] font-['Press_Start_2P'] bg-amber-950/60 border border-amber-500/30 text-amber-200">
+                        {modeLabel}
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded text-[7px] font-['Press_Start_2P'] bg-cyan-950/60 border border-cyan-500/30 text-cyan-300">
+                        {session.grade || 'SIN GRADO'}
+                      </span>
+                    </div>
                   </div>
+
+                  {(usesLives || (showsTimer && (session.timeLimit || session.timeLeft))) && (
+                    <div className="mx-3.5 mt-2 flex flex-wrap items-center gap-2 text-[8px] font-['Press_Start_2P']">
+                      {usesLives && Number(session.livesTotal) > 0 && (
+                        <span className="rounded border border-rose-400/30 bg-rose-950/40 px-2 py-1 text-rose-200">
+                          VIDAS {Math.max(0, Number(session.lives) || 0)}/{session.livesTotal}
+                        </span>
+                      )}
+                      {showsTimer && (Number(session.timeLimit) > 0 || Number(session.timeLeft) > 0) && (
+                        <span className="rounded border border-cyan-400/30 bg-cyan-950/40 px-2 py-1 text-cyan-200">
+                          {gameType === 'countdown' ? 'RELOJ' : 'TIEMPO'} {remainingTime}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Player Status & Radial Ring Avatar */}
                   <div className="p-3.5 flex items-center gap-3">
@@ -296,7 +334,7 @@ export const LiveGameTab: React.FC<LiveGameTabProps> = ({
                     <span className="block text-[7px] font-['Press_Start_2P'] text-purple-400/80 mb-1">
                       PREGUNTA ACTUAL
                     </span>
-                    <span className="text-xl sm:text-2xl font-['Press_Start_2P'] font-bold text-white tracking-wider neon-glow-cyan">
+                    <span className="text-2xl sm:text-3xl font-['Chakra_Petch'] font-bold text-white tracking-normal neon-glow-cyan">
                       {session.currentQuestion || 'En preparación...'}
                     </span>
 

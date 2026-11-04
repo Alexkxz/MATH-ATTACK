@@ -1,7 +1,7 @@
 'use strict';
 const { TEST_STATES, ATTEMPT_STATES } = require('./testStateMachine');
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_METADATA=16_384, MAX_CHECKPOINT=262_144, TEST_CONFIG_VERSION=1;
+const MAX_METADATA=16_384, MAX_CHECKPOINT=262_144, TEST_CONFIG_VERSION=1, MAX_QUESTIONS=180;
 const TEST_MULTIPLIER_MIN=1, TEST_MULTIPLIER_MAX=5;
 const REWARD_AMOUNT_MAX=100000;
 const {validateMathConfiguration}=require('./studentTestFlowService');
@@ -25,7 +25,7 @@ function validateTestConfiguration(configuration={}, {allowIncomplete=false}={})
   if(!Number.isInteger(version)||version!==TEST_CONFIG_VERSION) throw new Error('configuration version invalida');
   if(!allowIncomplete&&configuration.title!==undefined&&(typeof configuration.title!=='string'||configuration.title.length>200)) throw new Error('configuration title invalido');
   if(configuration.description!==undefined&&(typeof configuration.description!=='string'||configuration.description.length>2000)) throw new Error('configuration description invalida');
-  if(configuration.total!==undefined&&(!Number.isInteger(configuration.total)||configuration.total<1||configuration.total>100)) throw new Error('configuration total invalido');
+  if(configuration.total!==undefined&&(!Number.isInteger(configuration.total)||configuration.total<1||configuration.total>MAX_QUESTIONS)) throw new Error('configuration total invalido');
   if(configuration.allowedAttempts!==undefined&&(!Number.isInteger(configuration.allowedAttempts)||configuration.allowedAttempts<1||configuration.allowedAttempts>3)) throw new Error('configuration allowedAttempts invalido');
   if(configuration.answerMode!==undefined&&!['options','write','voice'].includes(configuration.answerMode)) throw new Error('configuration answerMode invalido');
   if(configuration.publicationPolicy!==undefined&&!['automatic','review'].includes(configuration.publicationPolicy))throw new Error('configuration publicationPolicy invalida');

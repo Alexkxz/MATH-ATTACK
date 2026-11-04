@@ -10,6 +10,11 @@ const WebSocket = require('ws');
 
 const projectRoot = path.resolve(__dirname, '..');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const roomConfig = {
+  mpGameMode: 'rounds', difficulty: 'easy', ansMode: 'options', qpt: 3,
+  qptPerTable: 3, ops: ['×'], tblSelMode: 'all',
+  tables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+};
 
 function httpReady(url, timeoutMs = 10000) {
   const started = Date.now();
@@ -151,18 +156,16 @@ async function main() {
     const restored = await maestro.next(message => message.type === 'panel_state' && message.sessions.some(session => session.name === 'Ana'));
     assert.equal(restored.sessions.filter(session => session.name === 'Ana').length, 1);
 
-    anaReconnected.send({ type: 'create_room', roomName: 'Integracion', maxPlayers: 2, playerName: 'Ana' });
+    anaReconnected.send({ type: 'create_room', roomName: 'Integracion', maxPlayers: 2, playerName: 'Ana', config: roomConfig });
     const created = await anaReconnected.next(message => message.type === 'room_created');
     assert.match(created.roomId, /^\d{4}$/);
     beto.send({ type: 'join_room', roomId: created.roomId, playerName: 'Beto' });
     const joined = await beto.next(message => message.type === 'joined');
     assert.equal(joined.roomId, created.roomId);
     await anaReconnected.next(message => message.type === 'player_joined');
-    anaReconnected.send({ type: 'room_start' });
-    assert.equal((await anaReconnected.next(message => message.type === 'room_start')).playerCount, 2);
-    await beto.next(message => message.type === 'room_start');
-
-    anaReconnected.send({ type: 'game_msg', data: { type: 'start', cfg: { mpGameMode: 'duel' } } });
+    const gameStarted = beto.next(message => message.type === 'game_msg' && message.data?.type === 'start');
+    anaReconnected.send({ type: 'game_msg', data: { type: 'start', cfg: { ...roomConfig, seed: 'ws-integration-game' } } });
+    assert.equal((await gameStarted).data.cfg.mpGameMode, 'rounds');
     anaReconnected.send({ type: 'game_msg', data: { type: 'steal', powerId: 'steal', targetIdx: 1 } });
     const stealForwarded = await beto.next(message => message.type === 'game_msg' && message.data?.powerId === 'steal');
     assert.equal(stealForwarded.data.targetIdx, 1);
@@ -178,21 +181,14 @@ async function main() {
     await wait(100);
 
     beto.send({ type: 'pot_deduct', amount: 3, id: 'deduct-integration' });
-    assert.equal((await beto.next(message => message.type === 'pot_deduct_result')).ok, true);
+    assert.equal((await beto.next(message => message.type === 'pot_deduct_result')).ok, false, 'Apuestas no debe descontarse en una sala de Rondas');
     beto.send({ type: 'pot_award', winnerName: 'Ana', amount: 5, gameId: 'pot-integration', betAmount: 3, losers: ['Beto'] });
-    assert.equal((await beto.next(message => message.type === 'pot_award_result')).ok, true);
+    assert.equal((await beto.next(message => message.type === 'pot_award_result')).ok, false, 'el cliente no liquida un bote ajeno a Apuestas');
     beto.send({ type: 'pot_draw', gameId: 'draw-integration', betAmount: 2, names: ['Ana', 'Beto'] });
-    assert.equal((await beto.next(message => message.type === 'pot_award_result')).draw, true);
-    const anaPending = new Client(playerUrl);
-    clients.push(anaPending);
-    await anaPending.open();
-    anaPending.send({ type: 'player_identify', name: 'Ana', grade: '3' });
-    assert.equal((await anaPending.next(message => message.type === 'pot_result')).result, 'win');
+    assert.equal((await beto.next(message => message.type === 'pot_award_result')).ok, false, 'un empate inventado no reembolsa monedas');
 
-    beto.send({ type: 'save_result', id: 'bonus-integration', name: 'Beto', accountPlayerId: 'acct-2', gameId: 'bonus-integration', gameMode: 'online', mpGameMode: 'duelo', score: 200, gameType: 'timed', difficulty: 'medium', wrong: 0, timeout: 0, tblResults: { 2: { total: 5 } } });
-    await wait(100);
     beto.send({ type: 'mp_winner_bonus', gameId: 'bonus-integration', winners: ['Beto'] });
-    await wait(100);
+    assert.equal((await beto.next(message => message.type === 'error' && message.code === 'mp_settlement_not_ready')).code, 'mp_settlement_not_ready');
     const betoReconnected = new Client(playerUrl);
     clients.push(betoReconnected);
     await betoReconnected.open();
@@ -203,8 +199,15 @@ async function main() {
     const betoSessionId = betoPanel.sessions.find(session => session.name === 'Beto' && session.score === 6).id;
     assert.ok(betoSessionId);
 
+    const anaAnnouncement = new Client(playerUrl);
+    clients.push(anaAnnouncement);
+    await anaAnnouncement.open();
+    anaAnnouncement.send({ type: 'player_identify', name: 'Ana', grade: '3' });
+    anaAnnouncement.send({ type: 'session_update', name: 'Ana', grade: '3', gameMode: 'solo', score: 10, status: 'playing' });
+    await maestro.next(message => message.type === 'panel_state' && message.sessions.some(session => session.name === 'Ana' && session.score === 10));
+
     maestro.send({ type: 'maestro_announcement', text: 'Aviso de integración', password: 'integration-secret' });
-    assert.deepEqual(await anaPending.next(message => message.type === 'announcement'), { type: 'announcement', text: 'Aviso de integración' });
+    assert.deepEqual(await anaAnnouncement.next(message => message.type === 'announcement'), { type: 'announcement', text: 'Aviso de integración' });
     await wait(100);
     carlos.send({ type: 'session_update', name: 'Carlos', grade: '3', gameMode: 'solo', score: 9, status: 'playing' });
     const latestCarlosPanel = await maestro.next(message => message.type === 'panel_state' && message.sessions.some(session => session.name === 'Carlos' && session.score === 9));

@@ -10,6 +10,17 @@ const { startTestServer } = require('./server-test-utils');
 
 const root = path.resolve(__dirname, '..');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const roomConfig = {
+  mpGameMode: 'rounds', difficulty: 'easy', ansMode: 'options', qpt: 3,
+  qptPerTable: 3, ops: ['×'], tblSelMode: 'all',
+  tables: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+};
+
+async function startRoom(host, guests, seed) {
+  const starts = guests.map(client => client.next(message => message.type === 'game_msg' && message.data?.type === 'start'));
+  host.send({ type: 'game_msg', data: { type: 'start', cfg: { ...roomConfig, seed } } });
+  await Promise.all(starts);
+}
 
 function copyRuntime(dir){
   fs.cpSync(path.join(root,'src'),path.join(dir,'src'),{recursive:true});
@@ -57,7 +68,7 @@ async function main(){
     const ana=new Client(url), beto=new Client(url), carlos=new Client(url);
     clients.push(ana,beto,carlos);
     await Promise.all(clients.map(client=>client.open()));
-    ana.send({type:'create_room',roomName:'Revancha',maxPlayers:3,playerName:'Ana'});
+    ana.send({type:'create_room',roomName:'Revancha',maxPlayers:3,playerName:'Ana',config:roomConfig});
     const created=await ana.next(message=>message.type==='room_created');
     beto.send({type:'join_room',roomId:created.roomId,playerName:'Beto'});
     await beto.next(message=>message.type==='joined');
@@ -65,13 +76,7 @@ async function main(){
     await carlos.next(message=>message.type==='joined');
     await ana.next(message=>message.type==='player_joined');
     await ana.next(message=>message.type==='player_joined');
-    ana.send({type:'room_start'});
-    await ana.next(message=>message.type==='room_start');
-    await beto.next(message=>message.type==='room_start');
-    await carlos.next(message=>message.type==='room_start');
-    const start={type:'game_msg',data:{type:'start',cfg:{mpGameMode:'rounds'}}};
-    ana.send(start);
-    await wait(50);
+    await startRoom(ana,[beto,carlos],'replay-quorum-1');
     ana.send({type:'game_msg',data:{type:'want_replay'}});
     beto.send({type:'game_msg',data:{type:'want_replay'}});
     const anaReady=await ana.next(message=>message.type==='replay_ready');
@@ -83,18 +88,34 @@ async function main(){
     console.log('[PASS] Quórum: anfitrión + 1 jugador inicia revancha con 2 participantes y excluye al no confirmado.');
 
     await Promise.all(clients.map(client=>client.close()));
+    const emptyHost=new Client(url), leavingGuest=new Client(url), replacement=new Client(url);
+    clients.push(emptyHost,leavingGuest,replacement);
+    await Promise.all([emptyHost.open(),leavingGuest.open(),replacement.open()]);
+    emptyHost.send({type:'create_room',roomName:'Salida antes de listo',maxPlayers:2,playerName:'Anfitrion',config:roomConfig});
+    const lobby=await emptyHost.next(message=>message.type==='room_created');
+    leavingGuest.send({type:'join_room',roomId:lobby.roomId,playerName:'Invitado'});
+    await leavingGuest.next(message=>message.type==='joined');
+    await emptyHost.next(message=>message.type==='player_joined');
+    leavingGuest.send({type:'leave_room'});
+    assert.equal((await leavingGuest.next(message=>message.type==='room_left')).ok,true);
+    const released=await emptyHost.next(message=>message.type==='player_left');
+    assert.equal(released.remaining,1);
+    replacement.send({type:'join_room',roomId:lobby.roomId,playerName:'Reemplazo'});
+    await replacement.next(message=>message.type==='joined');
+    await emptyHost.next(message=>message.type==='player_joined');
+    emptyHost.send({type:'cancel_room'});
+    assert.equal((await emptyHost.next(message=>message.type==='room_cancelled')).ok,true);
+    assert.equal((await replacement.next(message=>message.type==='host_left')).type,'host_left');
+    console.log('[PASS] Salida pre-listo libera el puesto; el anfitrión conserva la sala y puede cancelarla limpiamente.');
+
     const soloHost=new Client(url), soloGuest=new Client(url); clients.push(soloHost,soloGuest);
     await Promise.all([soloHost.open(),soloGuest.open()]);
-    soloHost.send({type:'create_room',roomName:'Salida',maxPlayers:2,playerName:'Host'});
+    soloHost.send({type:'create_room',roomName:'Salida',maxPlayers:2,playerName:'Host',config:roomConfig});
     const second=await soloHost.next(message=>message.type==='room_created');
     soloGuest.send({type:'join_room',roomId:second.roomId,playerName:'Guest'});
     await soloGuest.next(message=>message.type==='joined');
     await soloHost.next(message=>message.type==='player_joined');
-    soloHost.send({type:'room_start'});
-    await soloHost.next(message=>message.type==='room_start');
-    await soloGuest.next(message=>message.type==='room_start');
-    soloHost.send(start);
-    await wait(50);
+    await startRoom(soloHost,[soloGuest],'replay-quorum-2');
     soloGuest.send({type:'game_msg',data:{type:'want_replay'}});
     await wait(500);
     assert.equal(soloHost.messages.some(message=>message.type==='replay_ready'),false);

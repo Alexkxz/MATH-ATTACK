@@ -6,8 +6,6 @@ const {silenceTestAudio}=require('./test-browser-audio');
 
 const baseUrl=process.env.MATH_ATTACK_URL||'http://127.0.0.1:8080';
 const names=['Host Carrera','Jugador 2','Jugador 3','Jugador 4'];
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-
 async function openAgent(browser,name){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
   await page.goto(`${baseUrl}/math-attack.html`,{waitUntil:'domcontentloaded'});
@@ -18,6 +16,20 @@ async function openAgent(browser,name){
   return page;
 }
 
+async function configureAndPublish(host,mode,maxPlayers){
+  await host.locator('#lanCreateMaxPlayers').selectOption(String(maxPlayers));
+  await host.evaluate(()=>lanCreateRoom());
+  await host.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:5000});
+  await host.locator(`.mp-mode-btn[data-mpmode="${mode}"]`).click();
+  await host.locator('#mpStartModeBtn').click();
+  await host.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:5000});
+  await host.evaluate(()=>goS3aToS3bMP());
+  await host.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:5000});
+  await host.locator('#s3StartBtn').click();
+  await host.waitForFunction(()=>Boolean(lanRoomId)&&document.querySelector('#lanHosting')?.classList.contains('visible'),null,{timeout:5000});
+  return host.evaluate(()=>lanRoomId);
+}
+
 async function main(){
   const browser=await chromium.launch({headless:false});
   const pages=[]; const errors=[];
@@ -26,11 +38,7 @@ async function main(){
     pages.forEach((page,index)=>page.on('pageerror',error=>errors.push(`${names[index]}: ${error.message}`)));
 
     const host=pages[0];
-    await host.evaluate(()=>lanCreateRoom());
-    await host.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:5000});
-    await host.locator('#lanHosting .mp-maxp-btn[data-maxp="4"]').click();
-    await wait(150);
-    const roomId=await host.evaluate(()=>lanRoomId);
+    const roomId=await configureAndPublish(host,'race',4);
     for(const page of pages.slice(1)){
       await page.evaluate(id=>lanJoinRoom(id),roomId);
       await page.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:5000});
@@ -39,17 +47,6 @@ async function main(){
     console.log('[PASS] Sala LAN: cuatro participantes conectados.');
 
     await host.evaluate(()=>lanStartRoom());
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:5000})));
-    console.log('[PASS] Sala: todos recibieron el selector de modalidad.');
-
-    await host.locator('.mp-mode-btn[data-mpmode="race"]').click();
-    await host.locator('#mpStartModeBtn').click();
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:5000})));
-    console.log('[PASS] Carrera: todos recibieron el panel de configuración.');
-
-    await host.evaluate(()=>goS3aToS3bMP());
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:5000})));
-    await host.evaluate(()=>mpLaunchGame());
     await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#gameScreen')?.classList.contains('active'),null,{timeout:10000})));
     console.log('[PASS] Partida: cuatro participantes entraron a la pantalla de juego.');
 

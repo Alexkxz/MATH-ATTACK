@@ -42,6 +42,12 @@ function calculateGameRewards(result, options={}){
   const rewardScore=Math.max(0,Number(result.score)||0);
   let baseReward=Math.floor(rewardScore/100*mult*varietyMult*magnetMult);
   if(result.gameMode==='duel'&&result.isWinner) baseReward*=2;
+  const baseEarnedAureos=baseReward*GAME_AUREOS_MULT;
+  let multiplayerMultiplier=1;
+  if(result.gameMode==='online'&&result.mpGameMode&&result.mpGameMode!=='apuestas'){
+    multiplayerMultiplier=result.isWinner?3:1.5;
+  }
+  const earnedAureos=Math.round(baseEarnedAureos*multiplayerMultiplier);
 
   return {
     gameType,
@@ -50,7 +56,9 @@ function calculateGameRewards(result, options={}){
     varietyMult,
     magnetMult,
     baseReward,
-    earnedAureos:baseReward*GAME_AUREOS_MULT,
+    baseEarnedAureos,
+    multiplayerMultiplier,
+    earnedAureos,
     earnedExperience:baseReward*GAME_EXPERIENCE_MULT,
     playedTables,
     tableHistory,

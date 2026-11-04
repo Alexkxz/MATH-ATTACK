@@ -35,6 +35,7 @@ function buildCheckpointRecord(message, canonicalName, options={}){
     tblResults:message.tblResults||{},
     tableDetail:message.tableDetail||{},
     stepDetail:message.stepDetail||{},
+    stepErrors:Array.isArray(message.stepErrors)?message.stepErrors:[],
     date:now.toLocaleDateString('es-MX'),
     time:now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
     complete:false,

@@ -20,7 +20,7 @@ function buildPanelState({
     const room = roomId ? findRoom(roomId) : null;
     const roomPlayers = room?.players || [];
     return {
-      id: session.id, accountPlayerId: player?.accountPlayerId || player?.id || '', name: session.name, grade: session.grade,
+      id: session.id, accountPlayerId: player?.accountPlayerId || player?.id || '', name: session.name, grade: session.grade || player?.grade || '',
       avatar: player?.avatar || {}, themeColor: player?.themeColor || '',
       gameMode: session.gameMode || 'idle', mpGameMode: session.mpGameMode || '',
       gameType: session.gameType || '', difficulty: session.difficulty || '', isExam: session.isExam || false,

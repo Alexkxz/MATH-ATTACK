@@ -59,8 +59,8 @@ function generatePlayerId(options={}){
   return generator();
 }
 
-function createInitialPlayer({ name, pin, grade }, options={}){
-  return {
+function createInitialPlayer({ name, pin, grade, groupLabel }, options={}){
+  const player = {
     id:generatePlayerId(options),
     name,
     pin:String(pin),
@@ -74,6 +74,9 @@ function createInitialPlayer({ name, pin, grade }, options={}){
     dailyStreak:{current:0,best:0,lastDate:''},
     tableHistory:{},
   };
+  const normalizedGroupLabel=typeof groupLabel==='string'?groupLabel.trim().slice(0,40):'';
+  if(normalizedGroupLabel) player.groupLabel=normalizedGroupLabel;
+  return player;
 }
 
 // Prepara el alta sin modificar el arreglo recibido; HTTP y persistencia siguen en server.js.

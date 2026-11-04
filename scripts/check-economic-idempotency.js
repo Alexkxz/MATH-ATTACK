@@ -155,7 +155,7 @@ initial = snapshot(state);
 result = bonus.handleMpWinnerBonus(ws('room-bonus'), message);
 final = snapshot(state);
 assert.equal(result, true);
-assert.equal(state.players[0].aureos, 22);
+assert.equal(state.players[0].aureos, 24);
 assert.equal(state.mpEarnedByGame.has('room-bonus_bonus-before-save_ana'), false);
 assert(state.awardedBonusGames.has('room-bonus_bonus-before-save_bonus'));
 report('mp_winner_bonus reintento posterior a save_result', initial, message, final, 'procesado');
@@ -164,7 +164,7 @@ initial = snapshot(state);
 result = bonus.handleMpWinnerBonus(ws('room-bonus'), message);
 final = snapshot(state);
 assert.equal(result, false);
-assert.equal(state.players[0].aureos, 22);
+assert.equal(state.players[0].aureos, 24);
 report('mp_winner_bonus repetido tras liquidacion', initial, message, final, 'bloqueado');
 
 initial = snapshot(state);
@@ -182,7 +182,7 @@ initial = snapshot(state);
 result = bonus.handleMpWinnerBonus(ws('room-bonus2'), { gameId: 'bonus-missing', winners: ['Ana'] });
 final = snapshot(state);
 assert.equal(result, true);
-assert.equal(state.players[0].aureos, 28);
+assert.equal(state.players[0].aureos, 33);
 assert.equal(state.mpEarnedByGame.has('room-bonus2_bonus-missing_ana'), false);
 report('mp_winner_bonus reintento jugador valido', initial, message, final, 'procesado');
 
@@ -245,7 +245,7 @@ assert.equal(deductState.notifications.filter(item => item.message.type === 'pot
 report('pot_deduct mensaje repetido', initial, deductMessage, final, 'se procesa dos veces; sin deduplicacion');
 assert.notDeepEqual(afterFirstDeduct, final);
 
-const saveState = makeEconomyState([{ accountPlayerId: 'acct-1', name: 'Ana', aureos: 0, experiencia: 0, gamesPlayed: 0 }]);
+const saveState = makeEconomyState([{ id: 'legacy-ana', accountPlayerId: 'acct-1', name: 'Ana', aureos: 0, experiencia: 0, gamesPlayed: 0 }]);
 saveState.ranking = [];
 saveState.resultIdempotency = createResultIdempotency();
 const saveContext = {
@@ -264,6 +264,7 @@ const saveContext = {
     savePlayers: value => { saveState.savedPlayers.push(value.map(player => ({ ...player }))); },
   },
   getExamMode: () => null,
+  getExamModes: () => [],
 };
 const save = createSaveResultMessages({
   wsContext: saveContext,
@@ -282,7 +283,7 @@ const save = createSaveResultMessages({
   resultIdempotency: saveState.resultIdempotency,
 });
 const saveWs = { playerId: 'session-1', roomId: 'room-save', readyState: 1, playerName: 'Ana' };
-const saveMessage = { type: 'save_result', id: 'result-1', accountPlayerId: 'acct-1', name: 'Ana', gameId: 'game-save', gameMode: 'online', mpGameMode: 'duel', score: 10 };
+const saveMessage = { type: 'save_result', id: 'result-1', accountPlayerId: 'acct-1', name: 'Ana', gameId: 'game-save', gameMode: 'online', mpGameMode: 'race', score: 10 };
 initial = snapshot(saveState);
 assert.equal(save.handleSaveResult(saveWs, saveMessage), true);
 const afterFirstSave = snapshot(saveState);

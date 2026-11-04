@@ -1,5 +1,11 @@
 export interface AvatarConfig {
+  style?: string;
+  animal?: string;
+  extraterrestrial?: string;
+  robot?: string;
   skin?: string;
+  headShape?: string;
+  brows?: string;
   hairStyle?: string;
   hairColor?: string;
   eyeType?: string;
@@ -8,6 +14,13 @@ export interface AvatarConfig {
   accessory?: string;
   ears?: string;
   nose?: string;
+  furColor?: string;
+  furPattern?: string;
+  alienColor?: string;
+  antennaStyle?: string;
+  antennaColor?: string;
+  robotShell?: string;
+  robotScreen?: string;
 }
 
 export interface Player {
@@ -15,6 +28,7 @@ export interface Player {
   accountPlayerId?: string;
   name: string;
   grade: string;
+  groupLabel?: string;
   pin: string;
   aureos: number;
   experience: number;

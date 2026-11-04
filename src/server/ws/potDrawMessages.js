@@ -1,6 +1,6 @@
 'use strict';
 
-function createPotDrawMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L }) {
+function createPotDrawMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L, onReward }) {
   const economy = wsContext.economy;
   const { _awardedPotGames, persistence, sendOrQueueMsg, send } = economy;
   const { loadPlayers, savePlayers } = persistence;
@@ -31,7 +31,8 @@ function createPotDrawMessages({ wsContext, findPlayerByName, ensurePlayerExperi
     }
     refunds.forEach(({ name, player }) => {
       logAureosTx(player, betAmount, 'apuesta_empate');
-      sendOrQueueMsg(name, { type: 'pot_result', result: 'draw', amount: betAmount, total: player.aureos });
+      sendOrQueueMsg(name, { type: 'pot_result', result: 'draw', amount: betAmount, total: player.aureos, gameId: message.gameId || null });
+      onReward?.(ws,message,name,{betResult:'draw',amount:betAmount});
     });
     _awardedPotGames.add(gameKey);
     L.game(`Empate en pozo de apuestas â€” reembolsados ${betAmount} a [${names.join(', ')}]`);

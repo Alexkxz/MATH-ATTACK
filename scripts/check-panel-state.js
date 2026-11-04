@@ -18,18 +18,20 @@ const state = buildPanelState({
     startTime: 9_000, gameMode: 'online', score: 42, roomId: 'room-a', disconnected: false,
   }],
   examMode: { grade: '3A' },
+  examModes: [{ testId: 'exam-1', grade: '3A' }],
   opStats: { mult: { pct: 90, games: 1 } },
   examFinished: [{ name: 'Beto', finished: true }],
 });
-assert.deepStrictEqual(Object.keys(state), ['sessions', 'connectedNames', 'ts', 'examMode', 'opStats', 'examFinished']);
+assert.deepStrictEqual(Object.keys(state), ['sessions', 'connectedNames', 'ts', 'examMode', 'examModes', 'opStats', 'examFinished']);
+assert.deepStrictEqual(state.examModes, [{ testId: 'exam-1', grade: '3A' }]);
 assert.deepStrictEqual(state.connectedNames, ['ana']);
 assert.strictEqual(state.sessions[0].roomName, 'Sala Ana');
 assert.strictEqual(state.sessions[0].roomPlayers[1].disconnected, true);
 assert.strictEqual(state.sessions[0].elapsed, 1);
 assert.deepStrictEqual(Object.keys(state.sessions[0]), [
-  'id', 'name', 'grade', 'avatar', 'themeColor', 'gameMode', 'mpGameMode', 'gameType', 'difficulty', 'isExam',
+  'id', 'accountPlayerId', 'name', 'grade', 'avatar', 'themeColor', 'gameMode', 'mpGameMode', 'gameType', 'difficulty', 'isExam', 'examTestId', 'examStartedAt',
   'score', 'qIndex', 'totalQ', 'currentTable', 'currentQuestion', 'correct', 'wrong', 'tblSelMode', 'tables',
-  'paused', 'startTime', 'elapsed', 'status', 'inventory', 'lives', 'livesTotal', 'streak', 'timeLeft', 'timeLimit',
+  'paused', 'startTime', 'elapsed', 'status', 'inventory', 'lives', 'livesTotal', 'streak', 'timeLeft', 'timeLimit', 'questionElapsedMs',
   'lastResult', 'lastResultTs', 'tblResults', 'disconnected', 'roomId', 'roomName', 'roomHostName', 'roomStatus',
   'roomPlayerCount', 'roomMaxPlayers', 'roomPlayers', 'playerIdx', 'role',
 ]);

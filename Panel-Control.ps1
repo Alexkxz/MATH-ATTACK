@@ -1,6 +1,8 @@
 ﻿# Panel de control grafico para Math Attack -- sin terminal visible
 # Requiere: Windows PowerShell 5+ (incluido en Windows 10/11)
 
+param([switch]$StartWithHotspot)
+
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
@@ -64,6 +66,34 @@ $script:intentionalStop = $false  # distingue stop manual vs crash
 $script:hotspotActivo   = $false
 $script:hotspotSSID     = "MathAttack"
 $script:hotspotClave    = "matematicas"
+$script:lastNetworkHealthKey = $null
+$script:panelWork = @{}
+$script:closeAfterStop = $false
+
+# Los trabajadores nunca acceden a controles. El timer recoge sus resultados en UI.
+function Start-PanelWork($name, [scriptblock]$body, $arguments = @(), $functions = @()) {
+    if ($script:panelWork.ContainsKey($name)) { return }
+    $worker = [powershell]::Create()
+    $definitions = foreach ($functionName in $functions) {
+        "function $functionName { $((Get-Item "Function:\$functionName").Definition) }"
+    }
+    $source = "param(`$workArgs)`n" + ($definitions -join "`n") + "`n& { $body } @workArgs"
+    try {
+        [void]$worker.AddScript($source).AddArgument($arguments)
+        $script:panelWork[$name] = @{ Worker = $worker; Handle = $worker.BeginInvoke() }
+    } catch { $worker.Dispose(); throw }
+}
+
+function Receive-PanelWork($name) {
+    $work = $script:panelWork[$name]
+    if (-not $work -or -not $work.Handle.IsCompleted) { return $null }
+    try {
+        $values = @($work.Worker.EndInvoke($work.Handle))
+        if ($work.Worker.HadErrors) { throw ($work.Worker.Streams.Error | Out-String) }
+        return [pscustomobject]@{ Value = $values; Error = $null }
+    } catch { return [pscustomobject]@{ Value = @(); Error = $_.Exception.Message } }
+    finally { $work.Worker.Dispose(); $script:panelWork.Remove($name) }
+}
 
 # ---- Funciones utilitarias --------------------------------------
 
@@ -102,6 +132,20 @@ function Get-LocalIP {
         $selected = $candidates | Sort-Object Score -Descending | Select-Object -First 1
         if ($selected) { return $selected.Ip }
     } catch {}
+    return "127.0.0.1"
+}
+
+function Get-CachedLocalIP {
+    if ($script:hotspotActivo) { return "192.168.137.1" }
+    if (Test-Path $ipFile) {
+        try {
+            $cachedIP = (Get-Content -LiteralPath $ipFile -Raw -ErrorAction Stop).Trim()
+            $parsedIP = $null
+            if ([System.Net.IPAddress]::TryParse($cachedIP, [ref]$parsedIP) -and
+                $parsedIP.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork -and
+                -not [System.Net.IPAddress]::IsLoopback($parsedIP)) { return $parsedIP.ToString() }
+        } catch {}
+    }
     return "127.0.0.1"
 }
 
@@ -269,20 +313,27 @@ function Clear-Port8080 {
 }
 
 function Request-GracefulServerStop {
-    if ($null -eq $global:serverProcess -or $global:serverProcess.HasExited) { return $true }
-    if ([string]::IsNullOrWhiteSpace($script:serverShutdownToken)) { return $false }
-    try {
-        $headers = @{ 'X-Math-Attack-Shutdown' = $script:serverShutdownToken }
-        Invoke-WebRequest -Uri 'http://127.0.0.1:8080/api/local/shutdown' -Method Post -Headers $headers -TimeoutSec 3 -UseBasicParsing | Out-Null
-        if ($global:serverProcess.WaitForExit(4000)) {
-            Write-Log "Servidor confirmo cierre ordenado y guardo sus datos.`n" $C.GREEN
-            return $true
+    if ($script:panelWork.ContainsKey('stop')) { return }
+    if ($null -eq $global:serverProcess -or $global:serverProcess.HasExited) { return }
+    $script:intentionalStop = $true
+    $script:restartTimer.Stop()
+    $script:btnStop.Enabled = $false
+    $script:btnStop.BackColor = $C.PANEL
+    $script:btnStop.ForeColor = $C.DIM
+    $script:lblStatusDot.Text = '  DETENIENDO  '
+    Write-Log "Deteniendo servidor; esperando guardado de datos...`n" $C.YELLOW
+    Start-PanelWork 'stop' {
+        param($process, $token)
+        try {
+            $headers = @{ 'X-Math-Attack-Shutdown' = $token }
+            Invoke-WebRequest -Uri 'http://127.0.0.1:8080/api/local/shutdown' -Method Post -Headers $headers -TimeoutSec 3 -UseBasicParsing -ErrorAction Stop | Out-Null
+            if ($process.WaitForExit(4000)) { return 'Servidor confirmo cierre ordenado y guardo sus datos.' }
+        } catch {
+            if ($process.HasExited) { return 'El proceso del servidor ya termino.' }
         }
-        Write-Log "El servidor no termino a tiempo; se usara cierre forzado.`n" $C.YELLOW
-    } catch {
-        Write-Log "No se pudo solicitar cierre ordenado: $($_.Exception.Message)`n" $C.YELLOW
-    }
-    return $false
+        if (-not $process.HasExited) { $process.Kill() }
+        return 'El servidor no confirmo el cierre ordenado; se solicito cierre forzado.'
+    } @($global:serverProcess, $script:serverShutdownToken)
 }
 
 # ---- Verificaciones y bootstrap local para la copia portable ----
@@ -509,10 +560,11 @@ function Install-WsDependency {
 }
 
 # Dependencia de voz local eliminada; el modo voz queda a cargo del navegador.`r`n`r`n# Reabre este mismo panel elevado (para poder configurar el Firewall) y cierra la instancia actual.
-function Restart-AsAdmin {
+function Restart-AsAdmin([switch]$StartWithHotspot) {
     try {
+        $hotspotArgument = if ($StartWithHotspot) { ' -StartWithHotspot' } else { '' }
         Start-Process -FilePath "powershell.exe" `
-            -ArgumentList "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptPath`"" `
+            -ArgumentList "-WindowStyle Hidden -ExecutionPolicy Bypass -File `"$scriptPath`"$hotspotArgument" `
             -Verb RunAs | Out-Null
         return $true
     } catch { return $false }
@@ -527,6 +579,94 @@ function Update-ConnectionLabel {
         $script:lblIPLabel.Text = "Alumnos se conectan en:"
     }
     $script:lblIPValue.Text = $script:currentURL
+}
+
+# Comprueba por separado la red LAN y el puerto local del servidor. Esto permite
+# distinguir una caída de Node.js de una pérdida de WiFi o de un cambio de IP.
+function Test-LocalPort8080 {
+    $client = $null
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $task = $client.ConnectAsync('127.0.0.1', 8080)
+        if (-not $task.Wait(700)) { return $false }
+        return $client.Connected
+    } catch { return $false }
+    finally { if ($null -ne $client) { $client.Close() } }
+}
+
+function Test-LanGateway {
+    try {
+        $gateway = $null
+        foreach ($adapter in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            if ($adapter.OperationalStatus -ne 'Up') { continue }
+            $properties = $adapter.GetIPProperties()
+            if (-not ($properties.UnicastAddresses | Where-Object { $_.Address.ToString() -eq $localIP })) { continue }
+            $gateway = $properties.GatewayAddresses | Where-Object {
+                $_.Address.AddressFamily -eq 'InterNetwork' -and $_.Address.ToString() -ne '0.0.0.0'
+            } | Select-Object -First 1
+            break
+        }
+        if (-not $gateway) { return $null }
+        $ping = New-Object System.Net.NetworkInformation.Ping
+        try {
+            $reply = $ping.Send($gateway.Address, 700)
+            return [pscustomobject]@{ Address = $gateway.Address.ToString(); Reachable = ($reply.Status -eq 'Success') }
+        } finally { $ping.Dispose() }
+    } catch { return $null }
+}
+
+function Start-NetworkHealthCheck {
+    Start-PanelWork 'network' {
+        param($hotspot)
+        $script:hotspotActivo = $hotspot
+        $localIP = Get-LocalIP
+        [pscustomobject]@{ LocalIP = $localIP; PortOk = (Test-LocalPort8080); GatewayTest = (Test-LanGateway); Hotspot = $hotspot }
+    } @($script:hotspotActivo) @('Get-LocalIP', 'Test-LocalPort8080', 'Test-LanGateway')
+}
+
+function Update-NetworkHealth($result) {
+    if ($result.Hotspot -ne $script:hotspotActivo) { return }
+    $localIP = $result.LocalIP
+    $portOk = $result.PortOk
+    $gatewayTest = $result.GatewayTest
+    $state = ''
+    $color = $C.DIM
+
+    if ($localIP -eq '127.0.0.1') {
+        $state = 'SIN RED LAN'
+        $color = $C.RED
+    } elseif ($null -ne $gatewayTest -and -not $gatewayTest.Reachable) {
+        $state = "IP LOCAL · GATEWAY SIN RESPUESTA"
+        $color = $C.YELLOW
+    } elseif (-not $portOk) {
+        $state = 'SERVIDOR SIN RESPUESTA'
+        $color = $C.YELLOW
+    } else {
+        $state = "RED OK · IP $localIP"
+        $color = $C.GREEN
+    }
+
+    $healthKey = "$state|$portOk|$localIP"
+    if ($script:lastNetworkHealthKey -and $script:lastNetworkHealthKey -ne $healthKey) {
+        Write-Log "Diagnostico: $state.`n" $color
+    }
+    $script:lastNetworkHealthKey = $healthKey
+
+    if ($script:lblNetStatus) {
+        $script:lblNetStatus.Text = "Estado: $state"
+        $script:lblNetStatus.ForeColor = $color
+    }
+
+    # Si el adaptador recibió otra IP, actualiza el enlace que se debe compartir.
+    $newURL = "http://$($localIP):8080/"
+    if ($script:currentURL -and $script:currentURL -ne $newURL -and $localIP -ne '127.0.0.1') {
+        Write-Log "AVISO: la IP cambió. Nueva dirección: $newURL`n" $C.YELLOW
+    }
+    if ($localIP -ne '127.0.0.1' -and $script:currentURL -ne $newURL) {
+        $script:currentURL = $newURL
+        if ($script:lblIPValue) { $script:lblIPValue.Text = $newURL }
+        try { Set-Content -LiteralPath $ipFile -Value $localIP -Encoding UTF8 -ErrorAction Stop } catch {}
+    }
 }
 
 function Show-HotspotDialog {
@@ -629,9 +769,27 @@ function Set-HotspotButtonState {
         $script:btnHotspot.BackColor = $C.YELLOW
         $script:btnHotspot.ForeColor = $C.DARK
     } else {
-        $script:btnHotspot.Text = "  CREAR WIFI  "
+        $script:btnHotspot.Text = "  2  CONFIGURAR WIFI  "
         $script:btnHotspot.BackColor = $C.BLUE
         $script:btnHotspot.ForeColor = $C.DARK
+    }
+    Update-StartOptionButtons
+}
+
+function Update-StartOptionButtons {
+    if (-not $script:btnStart -or -not $script:btnHotspot) { return }
+    $serverRunning = ($null -ne $global:serverProcess -and -not $global:serverProcess.HasExited)
+    $workInProgress = $script:panelWork.ContainsKey('start') -or $script:panelWork.ContainsKey('stop')
+    $restartPending = ($null -ne $script:restartTimer -and $script:restartTimer.Enabled)
+    if ($serverRunning -or $workInProgress -or $restartPending) {
+        $script:btnStart.Enabled = $false
+        $script:btnHotspot.Enabled = $false
+    } elseif ($script:hotspotActivo) {
+        $script:btnStart.Enabled = $false
+        $script:btnHotspot.Enabled = $true
+    } else {
+        $script:btnStart.Enabled = $true
+        $script:btnHotspot.Enabled = $true
     }
 }
 
@@ -644,7 +802,7 @@ function Start-Hotspot {
             [System.Windows.Forms.MessageBoxButtons]::YesNo,
             [System.Windows.Forms.MessageBoxIcon]::Warning)
         if ($res -eq [System.Windows.Forms.DialogResult]::Yes) {
-            if (Restart-AsAdmin) { $form.Close() }
+            if (Restart-AsAdmin -StartWithHotspot) { $form.Close() }
         }
         return $false
     }
@@ -699,55 +857,46 @@ function Stop-Hotspot {
     Write-Log "Red WiFi apagada.`n" $C.YELLOW
 }
 
-function Start-Server {
+function Start-Server($preparation = $null) {
     if ($null -ne $global:serverProcess -and -not $global:serverProcess.HasExited) { return }
-
-    Write-Log ("-" * 54 + "`n") $C.DIM
-
-    # ── Node.js: si falta, el panel no puede instalarlo (eso lo hace Iniciar-Servidor.bat) ──
-    if (-not (Test-NodeInstalled)) {
-        Write-Log "Node.js no esta listo en esta copia.`n" $C.YELLOW
-        if (-not (Install-NodeIfMissing)) {
-            Write-Log "Arranque cancelado: hace falta completar la preparacion de Node.js.`n" $C.YELLOW
-            return
-        }
-    }
-
-    # ── Firewall: si falta la regla del puerto 8080, los alumnos no podran conectarse ──
-    if (-not (Set-Firewall8080Rule)) {
-        if (-not (Test-IsAdmin)) {
-            $res = [System.Windows.Forms.MessageBox]::Show(
-                "El Firewall no tiene abierto el puerto 8080 y este panel no se esta ejecutando como Administrador para configurarlo.`n`nSin esto, los alumnos podrian no poder conectarse desde otras PCs/celulares.`n`n¿Reabrir el panel como Administrador para configurarlo automaticamente?",
-                "El Firewall no tiene abierto el puerto 8080 y este panel no se esta ejecutando como Administrador para configurarlo.`n`nSin esto, los alumnos podrian no poder conectarse desde otras PCs/celulares.`n`n¿Reabrir el panel como Administrador para configurarlo automaticamente?",
-                [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning)
-            if ($res -eq [System.Windows.Forms.DialogResult]::Yes) {
-                if (Restart-AsAdmin) { $form.Close(); return }
-                Write-Log "No se pudo reabrir como Administrador.`n" $C.RED
+    if ($script:panelWork.ContainsKey('stop')) { return }
+    if ($null -eq $preparation) {
+        if ($script:panelWork.ContainsKey('start')) { return }
+        $script:btnStart.Enabled = $false
+        $script:btnHotspot.Enabled = $false
+        $script:btnStop.Enabled = $false
+        $script:btnStop.BackColor = $C.PANEL
+        $script:btnStop.ForeColor = $C.DIM
+        $script:lblStatusDot.Text = '  INICIANDO  '
+        Write-Log "Preparando servidor en segundo plano...`n" $C.BLUE
+        Start-PanelWork 'start' {
+            param($directory)
+            $scriptDir = $directory
+            $messages = New-Object 'System.Collections.Generic.List[string]'
+            function Write-Log($text, $color) { $messages.Add($text) }
+            if (-not (Test-NodeInstalled)) { throw 'Node.js no esta listo. Abre Abrir-Panel.bat para preparar los componentes.' }
+            if (-not (Test-Path (Join-Path $scriptDir 'node_modules\ws\package.json'))) {
+                throw 'Falta la dependencia ws. Abre Abrir-Panel.bat para instalarla.'
             }
-            Write-Log "Continuando sin configurar el Firewall (los alumnos podrian no conectarse).`n" $C.YELLOW
-        } else {
-            Write-Log "AVISO: no se pudo configurar el Firewall automaticamente.`n" $C.YELLOW
+            $firewallOk = Set-Firewall8080Rule
+            Clear-Port8080
+            [pscustomobject]@{ NodePath = (Get-PreferredNodePath); FirewallOk = $firewallOk; Messages = $messages.ToArray() }
+        } @($scriptDir) @('Test-IsAdmin', 'Test-NodeInstalled', 'Get-PortableNodeDir', 'Get-PreferredNodePath', 'Set-Firewall8080Rule', 'Clear-Port8080')
+        return
+    }
+    foreach ($message in $preparation.Messages) { Write-Log $message $C.DIM }
+    if (-not $preparation.FirewallOk) {
+        Write-Log "AVISO: no se pudo confirmar la regla del Firewall del puerto 8080.`n" $C.YELLOW
+        if (-not (Test-IsAdmin)) {
+            $answer = [System.Windows.Forms.MessageBox]::Show(
+                'Falta la regla de Firewall. ¿Reabrir el panel como Administrador para configurarla?',
+                'Firewall', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Warning)
+            if ($answer -eq [System.Windows.Forms.DialogResult]::Yes -and (Restart-AsAdmin)) { $form.Close(); return }
         }
-    } else {
-        Write-Log "Firewall: puerto 8080 OK.`n" $C.DIM
     }
-
-    # ── Dependencia 'ws': necesaria para que server.js arranque ──
-    if (-not (Install-WsDependency)) {
-        Write-Log "El servidor probablemente no arrancara sin la dependencia 'ws'.`n" $C.RED
-        Write-Log "Arranque cancelado para evitar un ciclo de reinicios innecesario.`n" $C.YELLOW
-        return
-    }
-
-    Write-Log "Liberando puerto 8080...`n" $C.DIM
-    Clear-Port8080
+    $nodePath = $preparation.NodePath
+    if (-not $nodePath) { throw 'No se encontro un ejecutable de Node utilizable.' }
     Write-Log "Iniciando servidor...`n" $C.BLUE
-
-    $nodePath = Get-PreferredNodePath
-    if (-not $nodePath) {
-        Write-Log "ERROR: no se encontro un ejecutable de Node utilizable.`n" $C.RED
-        return
-    }
     $psi = New-Object System.Diagnostics.ProcessStartInfo
     $psi.FileName               = $nodePath
     $psi.Arguments              = "server.js"
@@ -776,7 +925,10 @@ function Start-Server {
         $script:intentionalStop     = $false
 
         $script:btnStart.Enabled    = $false
+        $script:btnHotspot.Enabled  = $false
         $script:btnStop.Enabled     = $true
+        $script:btnStop.BackColor   = $C.RED
+        $script:btnStop.ForeColor   = $C.DARK
         $script:pnlStatus.BackColor = $C.GREEN
         $script:lblStatusDot.Text   = "  ACTIVO  "
         $script:lblUptime.Text      = "En vivo: 00:00:00"
@@ -787,6 +939,9 @@ function Start-Server {
     } catch {
         Write-Log "ERROR al iniciar: $_`n" $C.RED
         Write-Log "Asegurate de que la runtime local y las dependencias del servidor queden listas en esta copia.`n" $C.YELLOW
+        $script:btnStart.Enabled = $true
+        Update-StartOptionButtons
+        $script:lblStatusDot.Text = '  DETENIDO  '
     }
 }
 
@@ -804,30 +959,25 @@ function Set-ServerStopped {
     $script:stderrTask          = $null
     $script:serverStartTime     = $null
     $script:serverShutdownToken = $null
-    $script:btnStart.Enabled    = $true
+    $script:btnStart.Enabled    = -not $script:panelWork.ContainsKey('stop')
     $script:btnStop.Enabled     = $false
+    $script:btnStop.BackColor   = $C.PANEL
+    $script:btnStop.ForeColor   = $C.DIM
     $script:pnlStatus.BackColor = $C.RED
     $script:lblStatusDot.Text   = "  DETENIDO  "
     $script:lblUptime.Visible   = $false
+    Update-StartOptionButtons
 
     Write-Log "`nServidor detenido.`n" $C.YELLOW
 
-    # Liberar el puerto 8080 por si quedo alguna conexion colgada (igual que Iniciar-Servidor.bat)
-    Write-Log "Liberando puerto 8080...`n" $C.DIM
-    Clear-Port8080
-
-    # Confirmar que las estadisticas quedaron guardadas
+    # La existencia del archivo no demuestra que el ultimo guardado haya terminado.
     if (Test-Path (Join-Path $scriptDir "ranking.json")) {
-        Write-Log "[OK] Estadisticas guardadas correctamente en ranking.json`n" $C.GREEN
+        Write-Log "Archivo ranking.json disponible.`n" $C.DIM
     } else {
         Write-Log "[AVISO] No se encontro ranking.json - no habia estadisticas guardadas`n" $C.YELLOW
     }
 
-    # Limpiar carpeta temporal de instalacion de Node.js si quedo de una corrida anterior
-    $tempDir = Join-Path $scriptDir "temp"
-    if (Test-Path $tempDir) {
-        try { Remove-Item $tempDir -Recurse -Force -ErrorAction Stop; Write-Log "Carpeta temporal limpiada.`n" $C.DIM } catch {}
-    }
+    # No recorrer ni borrar temporales al detener: conservar logs y evitar bloquear UI.
 
     Write-Log ("-" * 54 + "`n") $C.DIM
 
@@ -842,6 +992,7 @@ function Set-ServerStopped {
             $script:restartCountdown = 3
         }
         $script:restartTimer.Start()
+        Update-StartOptionButtons
     }
 }
 
@@ -888,8 +1039,11 @@ function New-LinkButton($text) {
 # =================================================================
 $form = New-Object System.Windows.Forms.Form
 $form.Text          = "Math Attack - Panel de Control"
-$form.Size          = New-Object System.Drawing.Size(1080, 780)
-$form.MinimumSize   = New-Object System.Drawing.Size(960, 680)
+$workArea = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+$initialWidth = [Math]::Min(1080, [Math]::Max(680, $workArea.Width - 24))
+$initialHeight = [Math]::Min(780, [Math]::Max(520, $workArea.Height - 24))
+$form.Size          = New-Object System.Drawing.Size($initialWidth, $initialHeight)
+$form.MinimumSize   = New-Object System.Drawing.Size([Math]::Min(840, $initialWidth), [Math]::Min(600, $initialHeight))
 $form.BackColor     = $C.BG
 $form.ForeColor     = $C.TEXT
 $form.Font          = New-Object System.Drawing.Font("Segoe UI", 10)
@@ -924,7 +1078,7 @@ $pnlHeader.Controls.Add($lblSub)
 # Pastilla de estado
 $script:pnlStatus           = New-Object System.Windows.Forms.Panel
 $script:pnlStatus.Height    = 28
-$script:pnlStatus.Width     = 114
+$script:pnlStatus.Width     = 140
 $script:pnlStatus.BackColor = $C.RED
 $script:pnlStatus.Anchor    = [System.Windows.Forms.AnchorStyles]::Right -bor [System.Windows.Forms.AnchorStyles]::Top
 
@@ -949,10 +1103,10 @@ $pnlHeader.add_Resize({
 # ================================================================
 $pnlIP           = New-Object System.Windows.Forms.Panel
 $pnlIP.Dock      = [System.Windows.Forms.DockStyle]::Top
-$pnlIP.Height    = 60
+$pnlIP.Height    = 88
 $pnlIP.BackColor = $C.CARD
 
-$localIP = Get-LocalIP
+$localIP = Get-CachedLocalIP
 $script:currentURL = "http://$($localIP):8080/"
 
 $script:lblIPLabel           = New-Object System.Windows.Forms.Label
@@ -972,6 +1126,16 @@ $script:lblIPValue.BackColor = $C.CARD
 $script:lblIPValue.AutoSize  = $true
 $script:lblIPValue.Location  = New-Object System.Drawing.Point(18, 22)
 $pnlIP.Controls.Add($script:lblIPValue)
+
+# Diagnóstico visible: separa el estado de la red del estado del proceso Node.
+$script:lblNetStatus           = New-Object System.Windows.Forms.Label
+$script:lblNetStatus.Text      = "Estado: comprobando red..."
+$script:lblNetStatus.Font      = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold)
+$script:lblNetStatus.ForeColor = $C.DIM
+$script:lblNetStatus.BackColor = $C.CARD
+$script:lblNetStatus.AutoSize  = $true
+$script:lblNetStatus.Location  = New-Object System.Drawing.Point(20, 59)
+$pnlIP.Controls.Add($script:lblNetStatus)
 
 # Boton Copiar IP
 $btnCopiar           = New-Object System.Windows.Forms.Button
@@ -1009,7 +1173,7 @@ $pnlIP.add_Resize({
 # ================================================================
 $pnlActions           = New-Object System.Windows.Forms.Panel
 $pnlActions.Dock      = [System.Windows.Forms.DockStyle]::Top
-$pnlActions.Height    = 96
+$pnlActions.Height    = 132
 $pnlActions.BackColor = $C.BG2
 $pnlActions.Padding   = New-Object System.Windows.Forms.Padding(16, 11, 16, 11)
 
@@ -1020,10 +1184,22 @@ $flowActions.WrapContents = $true
 $flowActions.AutoScroll   = $true
 $pnlActions.Controls.Add($flowActions)
 
-$script:btnStart        = New-ActionButton "  INICIAR SERVIDOR  " $C.DARK $C.GREEN
+$lblOptionsHint = New-Object System.Windows.Forms.Label
+$lblOptionsHint.Text      = "Elige una ruta: 1 usa la red actual; 2 configura el WiFi y despues inicia el servidor."
+$lblOptionsHint.Dock      = [System.Windows.Forms.DockStyle]::Bottom
+$lblOptionsHint.Height    = 18
+$lblOptionsHint.AutoEllipsis = $true
+$lblOptionsHint.ForeColor = $C.DIM
+$lblOptionsHint.BackColor = $C.BG2
+$lblOptionsHint.Font      = New-Object System.Drawing.Font("Segoe UI", 8)
+$pnlActions.Controls.Add($lblOptionsHint)
+
+$script:btnStart        = New-ActionButton "  1  INICIAR EN RED ACTUAL  " $C.DARK $C.GREEN
 $script:btnStop         = New-ActionButton "  DETENER  "          $C.DARK $C.RED
 $script:btnStop.Enabled = $false
-$script:btnHotspot      = New-ActionButton "  CREAR WIFI  "       $C.DARK $C.BLUE
+$script:btnStop.BackColor = $C.PANEL
+$script:btnStop.ForeColor = $C.DIM
+$script:btnHotspot      = New-ActionButton "  2  CONFIGURAR WIFI  " $C.DARK $C.BLUE
 
 $sep           = New-Object System.Windows.Forms.Label
 $sep.Text      = "|"
@@ -1120,7 +1296,6 @@ $lblLogTitle.Height    = 22
 $lblLogTitle.ForeColor = $C.DIM
 $lblLogTitle.BackColor = $C.BG
 $lblLogTitle.Font      = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold)
-$script:pnlLog.Controls.Add($lblLogTitle)
 
 $script:rtbLog             = New-Object System.Windows.Forms.RichTextBox
 $script:rtbLog.Dock        = [System.Windows.Forms.DockStyle]::Fill
@@ -1132,6 +1307,7 @@ $script:rtbLog.BorderStyle = [System.Windows.Forms.BorderStyle]::FixedSingle
 $script:rtbLog.WordWrap    = $true
 $script:rtbLog.ScrollBars  = [System.Windows.Forms.RichTextBoxScrollBars]::Vertical
 $script:pnlLog.Controls.Add($script:rtbLog)
+$script:pnlLog.Controls.Add($lblLogTitle)
 
 # ---- Panel de DISPOSITIVOS ---------------------------------------
 $script:pnlDevices           = New-Object System.Windows.Forms.Panel
@@ -1147,7 +1323,6 @@ $lblDevTitle.Height    = 22
 $lblDevTitle.ForeColor = $C.DIM
 $lblDevTitle.BackColor = $C.BG
 $lblDevTitle.Font      = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold)
-$script:pnlDevices.Controls.Add($lblDevTitle)
 
 # Barra inferior de acciones
 $pnlDevActions           = New-Object System.Windows.Forms.Panel
@@ -1178,7 +1353,6 @@ $flowDevAct.Controls.Add($script:lblDevCount)
 $flowDevAct.Controls.Add($script:btnRename)
 $flowDevAct.Controls.Add($script:btnForget)
 $pnlDevActions.Controls.Add($flowDevAct)
-$script:pnlDevices.Controls.Add($pnlDevActions)
 
 # ListView de dispositivos
 $script:lvDevices                  = New-Object System.Windows.Forms.ListView
@@ -1198,7 +1372,11 @@ $script:lvDevices.Columns.Add("Nombre asignado",    190) | Out-Null
 $script:lvDevices.Columns.Add("Primera conexion",   140) | Out-Null
 $script:lvDevices.Columns.Add("Ultima conexion",    140) | Out-Null
 
+# WinForms organiza controles acoplados por orden Z: agrega primero Fill,
+# despues Bottom y al final Top para reservar correctamente cada franja.
 $script:pnlDevices.Controls.Add($script:lvDevices)
+$script:pnlDevices.Controls.Add($pnlDevActions)
+$script:pnlDevices.Controls.Add($lblDevTitle)
 
 # Agregar al contenedor principal (Fill primero, luego Top de abajo a arriba)
 $pnlMain.Controls.Add($script:pnlLog)
@@ -1217,6 +1395,35 @@ $form.Controls.Add($pnlHeader)
 $script:logTimer          = New-Object System.Windows.Forms.Timer
 $script:logTimer.Interval = 80
 $script:logTimer.add_Tick({
+    $networkResult = Receive-PanelWork 'network'
+    if ($networkResult -and -not $networkResult.Error -and $networkResult.Value.Count) {
+        Update-NetworkHealth $networkResult.Value[-1]
+    }
+    $startResult = Receive-PanelWork 'start'
+    if ($startResult) {
+        try {
+            if ($startResult.Error) { throw $startResult.Error }
+            Start-Server $startResult.Value[-1]
+        } catch {
+            Write-Log "ERROR preparando servidor: $_`n" $C.RED
+            Update-StartOptionButtons
+            $script:lblStatusDot.Text = '  DETENIDO  '
+        }
+    }
+    $stopResult = Receive-PanelWork 'stop'
+    if ($stopResult) {
+        if ($stopResult.Error) {
+            Write-Log "ERROR al detener: $($stopResult.Error)`n" $C.RED
+            $script:closeAfterStop = $false
+            $script:btnStop.Enabled = ($null -ne $global:serverProcess -and -not $global:serverProcess.HasExited)
+            if ($script:btnStop.Enabled) { $script:btnStop.BackColor = $C.RED; $script:btnStop.ForeColor = $C.DARK }
+            else { $script:btnStop.BackColor = $C.PANEL; $script:btnStop.ForeColor = $C.DIM }
+            Update-StartOptionButtons
+        } else {
+            foreach ($message in $stopResult.Value) { Write-Log ($message + "`n") $C.YELLOW }
+        }
+        if ($null -eq $global:serverProcess) { Update-StartOptionButtons }
+    }
     # Actualizar temporizador de actividad cada ~1s
     if ($null -ne $script:serverStartTime) {
         $elapsed = [datetime]::Now - $script:serverStartTime
@@ -1229,9 +1436,11 @@ $script:logTimer.add_Tick({
             $raw = $script:stdoutTask.Result
             if ($null -ne $raw) {
                 Write-Log ((Remove-AnsiCodes $raw) + "`n") (Get-LineColor $raw)
-                # Detectar IPs de dispositivos conectados
-                $ipHits = [System.Text.RegularExpressions.Regex]::Matches($raw, '\b(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\b')
-                foreach ($m in $ipHits) { Register-Device $m.Value }
+                # Solo registrar direcciones emitidas por el evento explícito de
+                # conexión de un cliente de juego; el banner del servidor contiene
+                # la IP local y no debe confundirse con un dispositivo conectado.
+                $deviceMatch = [System.Text.RegularExpressions.Regex]::Match($raw, '\[MATH_ATTACK_DEVICE_CONNECTED\]\s+((?:\d{1,3}\.){3}\d{1,3})')
+                if ($deviceMatch.Success) { Register-Device $deviceMatch.Groups[1].Value }
                 $script:stdoutTask = $script:stdoutReader.ReadLineAsync()
             } else {
                 $script:stdoutTask   = $null
@@ -1261,8 +1470,19 @@ $script:logTimer.add_Tick({
             $script:stderrReader = $null
         }
     }
+    if ($null -ne $global:serverProcess -and $global:serverProcess.HasExited) { Set-ServerStopped }
+    if ($script:closeAfterStop -and $null -eq $global:serverProcess -and -not $script:panelWork.ContainsKey('stop')) {
+        $form.Close()
+    }
 })
 $script:logTimer.Start()
+
+# Diagnostico en segundo plano cada 10 segundos, sin consultas superpuestas.
+# primero deja visible si la falla es de Node, de la IP o del WiFi.
+$script:networkTimer = New-Object System.Windows.Forms.Timer
+$script:networkTimer.Interval = 10000
+$script:networkTimer.add_Tick({ Start-NetworkHealthCheck })
+$script:networkTimer.Start()
 
 # ================================================================
 # TIMER DE AUTO-REINICIO (cuenta regresiva de 3s)
@@ -1285,24 +1505,13 @@ $script:restartTimer.add_Tick({
 # EVENTOS DE BOTONES
 # ================================================================
 $script:btnStart.add_Click({
-    if (-not (Test-NodeInstalled)) {
-        Write-Log "Node.js no esta instalado en esta PC.`n" $C.YELLOW
-        if (-not (Install-NodeIfMissing)) {
-            Write-Log "Arranque cancelado: hace falta completar la instalacion de Node.js.`n" $C.YELLOW
-            return
-        }
-    }
+    Write-Log "Opcion 1: iniciar el servidor usando la red actual.`n" $C.BLUE
     Start-Server
 })
 
 $script:btnStop.add_Click({
     if ($null -ne $global:serverProcess -and -not $global:serverProcess.HasExited) {
-        $script:intentionalStop = $true
-        $script:restartTimer.Stop()
-        Write-Log "Deteniendo servidor...`n" $C.YELLOW
-        if (-not (Request-GracefulServerStop)) {
-            try { $global:serverProcess.Kill() } catch {}
-        }
+        Request-GracefulServerStop
     }
 })
 
@@ -1310,7 +1519,11 @@ $script:btnHotspot.add_Click({
     if ($script:hotspotActivo) {
         Stop-Hotspot
     } else {
-        Start-Hotspot | Out-Null
+        $script:btnStart.Enabled = $false
+        $script:btnHotspot.Enabled = $false
+        Write-Log "Opcion 2: configurar WiFi y despues iniciar el servidor.`n" $C.BLUE
+        if (Start-Hotspot) { Start-Server }
+        else { Update-StartOptionButtons }
     }
 })
 
@@ -1331,9 +1544,9 @@ $btnCopiar.add_Click({
     } catch {}
 })
 
-$btnJuego.add_Click({   [System.Diagnostics.Process]::Start("http://localhost:8080/")        | Out-Null })
-$btnMaestro.add_Click({ [System.Diagnostics.Process]::Start("http://localhost:8080/maestro") | Out-Null })
-$btnRanking.add_Click({ [System.Diagnostics.Process]::Start("http://localhost:8080/ranking") | Out-Null })
+$btnJuego.add_Click({   [System.Diagnostics.Process]::Start($script:currentURL) | Out-Null })
+$btnMaestro.add_Click({ [System.Diagnostics.Process]::Start(($script:currentURL.TrimEnd('/') + '/maestro')) | Out-Null })
+$btnRanking.add_Click({ [System.Diagnostics.Process]::Start(($script:currentURL.TrimEnd('/') + '/ranking')) | Out-Null })
 $btnLimpiar.add_Click({ $script:rtbLog.Clear() })
 
 # ---- Cambio de pestañas -----------------------------------------
@@ -1381,22 +1594,29 @@ $script:btnForget.add_Click({
 # ================================================================
 # INICIO Y CIERRE
 # ================================================================
-$localIP = Sync-IpFile
-Write-Log "IP del servidor: $localIP`n" $C.BLUE
 Set-HotspotButtonState
-Update-ConnectionLabel
+$localIP = Get-CachedLocalIP
+$script:currentURL = "http://$($localIP):8080/"
+$script:lblIPLabel.Text = if ($script:hotspotActivo) { "Alumnos se conectan en (WiFi propia):" } else { "Alumnos se conectan en:" }
+$script:lblIPValue.Text = $script:currentURL
 
-if (-not (Test-NodeInstalled)) {
-    Write-Log "AVISO: Node.js no esta instalado en esta PC; se solicitara prepararlo para iniciar el servidor.`n" $C.YELLOW
-}
+# La validacion de Node se hace en el trabajador de arranque, no al mostrar UI.
 
-Write-Log "Iniciando servidor automaticamente para publicar el sitio...`n`n" $C.BLUE
 Update-DeviceList
 # Pestaña activa inicial: Registro
 $script:btnTabLog.ForeColor = $C.BLUE
 
 $form.add_FormClosing({
-    $script:restartTimer.Stop()
+    if ($script:panelWork.ContainsKey('start')) {
+        $_.Cancel = $true
+        Write-Log "Espera a que termine la preparacion antes de cerrar el panel.`n" $C.YELLOW
+        return
+    }
+    if ($script:panelWork.ContainsKey('stop')) {
+        $_.Cancel = $true
+        $script:closeAfterStop = $true
+        return
+    }
     if ($null -ne $global:serverProcess -and -not $global:serverProcess.HasExited) {
         $res = [System.Windows.Forms.MessageBox]::Show(
             "El servidor sigue corriendo.`nDetenerlo y cerrar el panel?",
@@ -1404,24 +1624,39 @@ $form.add_FormClosing({
             [System.Windows.Forms.MessageBoxButtons]::YesNo,
             [System.Windows.Forms.MessageBoxIcon]::Warning)
         if ($res -eq [System.Windows.Forms.DialogResult]::Yes) {
-            $script:intentionalStop = $true
-            if (-not (Request-GracefulServerStop)) {
-                try { $global:serverProcess.Kill() } catch {}
-            }
+            $_.Cancel = $true
+            $script:closeAfterStop = $true
+            Request-GracefulServerStop
+            return
         } else {
             $_.Cancel = $true
             return
         }
     }
+    $script:restartTimer.Stop()
+    $script:networkTimer.Stop()
     $script:logTimer.Stop()
     if ($script:hotspotActivo) {
         Stop-Hotspot
     }
 })
 
-# El acceso al panel no debe dejar la URL publicada con el servidor detenido.
-# Arrancar despues de registrar los eventos permite ver cualquier error en el log.
-Start-Server
+# Mostrar primero el panel. El diagnóstico inicial se ejecutará en el temporizador
+# de red cuando el bucle de Windows Forms ya esté atendiendo la ventana.
+$form.add_Shown({
+    Start-NetworkHealthCheck
+    if ($StartWithHotspot) {
+        Write-Log "Continuando opcion 2 tras abrir el panel como Administrador.`n" $C.BLUE
+        if (Start-Hotspot) { Start-Server }
+    }
+})
 
 [System.Windows.Forms.Application]::Run($form)
+
+# La ventana ya cerro; liberar los trabajadores pendientes sin tocar controles.
+foreach ($work in @($script:panelWork.Values)) {
+    try { $work.Worker.Stop() } catch {}
+    $work.Worker.Dispose()
+}
+$script:panelWork.Clear()
 

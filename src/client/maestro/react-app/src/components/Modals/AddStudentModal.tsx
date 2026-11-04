@@ -4,12 +4,13 @@ import { arcadeAudio } from '../../utils/arcadeAudio';
 interface AddStudentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (name: string, grade: string, pin: string) => void;
+  onAdd: (name: string, grade: string, pin: string, groupLabel: string) => void;
 }
 
 export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClose, onAdd }) => {
   const [name, setName] = useState('');
   const [grade, setGrade] = useState('4° Grado');
+  const [group, setGroup] = useState('');
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
 
@@ -30,16 +31,17 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
     }
 
     arcadeAudio.playCoin();
-    onAdd(name.trim(), grade, cleanPin);
+    onAdd(name.trim(), grade, cleanPin, group.trim().slice(0, 40));
     setName('');
+    setGroup('');
     setPin('');
     setErr('');
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-md bg-[#0e0922] border-2 border-[#a78bfa] rounded-xl shadow-[0_0_30px_rgba(167,139,250,0.35)] p-6 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm">
+      <div className="relative my-auto max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-xl border-2 border-[#a78bfa] bg-[#0e0922] p-5 shadow-[0_0_30px_rgba(167,139,250,0.35)] sm:p-6">
         {/* Arcade Cabinet Header Corner Accents */}
         <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-[#00e5ff]" />
         <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-[#00e5ff]" />
@@ -92,6 +94,20 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
               <option value="5° Grado">5° Grado</option>
               <option value="6° Grado">6° Grado</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-['Press_Start_2P'] text-purple-300 uppercase tracking-wider mb-2">
+              Grupo (opcional)
+            </label>
+            <input
+              type="text"
+              maxLength={40}
+              value={group}
+              onChange={e => setGroup(e.target.value)}
+              placeholder="Ej. A, 3A o turno matutino"
+              className="w-full bg-black/60 border border-purple-500/40 rounded px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-[#00e5ff] focus:ring-1 focus:ring-[#00e5ff]"
+            />
           </div>
 
           <div>

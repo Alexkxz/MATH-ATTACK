@@ -15,7 +15,6 @@ const modes=[
   {id:'race',label:'carrera',players:4},
   {id:'rounds',label:'rondas',players:4},
   {id:'steal',label:'robo',players:4},
-  {id:'apuestas',label:'apuestas',players:4},
   {id:'bomb',label:'bomba',players:2},
   {id:'survival',label:'supervivencia',players:2},
 ];
@@ -36,6 +35,20 @@ async function openAgent(browser,baseUrl,name,inventory={}){
   return page;
 }
 
+async function configureAndPublish(host,mode){
+  await host.locator('#lanCreateMaxPlayers').selectOption(String(mode.players));
+  await host.evaluate(()=>lanCreateRoom());
+  await host.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:6000});
+  await host.locator(`.mp-mode-btn[data-mpmode="${mode.id}"]`).click();
+  await host.locator('#mpStartModeBtn').click();
+  await host.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:6000});
+  await host.evaluate(()=>goS3aToS3bMP());
+  await host.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:6000});
+  await host.locator('#s3StartBtn').click();
+  await host.waitForFunction(()=>Boolean(lanRoomId)&&document.querySelector('#lanHosting')?.classList.contains('visible'),null,{timeout:6000});
+  return host.evaluate(()=>lanRoomId);
+}
+
 async function captureScenario(browser,baseUrl,viewport,mode,index){
   const pages=[];
   let phase='abrir agentes';
@@ -43,27 +56,15 @@ async function captureScenario(browser,baseUrl,viewport,mode,index){
     for(let i=0;i<mode.players;i++) pages.push(await openAgent(browser,baseUrl,`Vista-${viewport.label}-${mode.label}-${i+1}`,
       i===0?{shield:2,freeze:1,doublepts:1}:{}));
     const host=pages[0];
-    await host.evaluate(()=>lanCreateRoom());
-    phase='crear sala';
-    await host.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:6000});
-    const roomId=await host.evaluate(()=>lanRoomId);
-    if(mode.players===4){await host.locator('#lanHosting .mp-maxp-btn[data-maxp="4"]').click();await wait(120);}
+    phase='configurar y publicar sala';
+    const roomId=await configureAndPublish(host,mode);
+    phase='unir jugadores a sala publicada';
     for(const page of pages.slice(1)){
       await page.evaluate(id=>lanJoinRoom(id),roomId);
       await page.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:6000});
     }
     await host.waitForFunction(()=>mpPlayers.length===mpPlayerCount,null,{timeout:6000});
     await host.evaluate(()=>lanStartRoom());
-    phase='esperar selección modalidad';
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:6000})));
-    await host.locator(`.mp-mode-btn[data-mpmode="${mode.id}"]`).click();
-    await host.locator('#mpStartModeBtn').click();
-    phase='pasar a configuración';
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:6000})));
-    await host.evaluate(()=>goS3aToS3bMP());
-    phase='avanzar configuración';
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:6000})));
-    await host.evaluate(()=>mpLaunchGame());
     phase='esperar pantalla de juego';
     await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#gameScreen')?.classList.contains('active'),null,{timeout:10000})));
     await host.setViewportSize({width:viewport.width,height:viewport.height});
@@ -189,6 +190,7 @@ async function main(){
     for(const viewport of selectedViewports){
       for(let i=0;i<selectedModes.length;i++) await captureScenario(browser,baseUrl,viewport,selectedModes[i],i);
     }
+    console.log('Nota: Apuestas se excluye de estas capturas sin sesión; se prueba con cuentas autenticadas en check:multiplayer-room-validation.');
     console.log(`\nCapturas y mediciones: ${outputDir}`);
   }finally{
     await browser.close();

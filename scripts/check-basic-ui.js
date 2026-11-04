@@ -94,16 +94,18 @@ async function main() {
       {
         const creds = getAdminCredentials();
         const { page, pageErrors, consoleErrors } = await openCheckedPage(browser, '/maestro');
-        await page.fill('#loginUser', creds.username);
-        await page.fill('#loginPass', creds.password);
-        await page.click('.login-btn');
-        await page.waitForFunction(() => document.getElementById('loginOverlay')?.classList.contains('hidden'), null, { timeout: 5000 });
+        await page.locator('input[type="text"]').first().fill(creds.username);
+        await page.locator('input[type="password"]').first().fill(creds.password);
+        await page.getByRole('button', { name: /entrar/i }).click();
+        await page.getByRole('button', { name: 'PRUEBAS' }).waitFor({ state: 'visible', timeout: 5000 });
+        await page.getByRole('button', { name: 'PRUEBAS' }).click();
+        await page.getByText('CENTRO DE PRUEBAS', { exact: true }).waitFor({ state: 'visible', timeout: 5000 });
         const ok = await page.evaluate(() => !!(
-          document.querySelector('.tab-panel') &&
-          document.querySelector('.students-header') &&
-          document.getElementById('panel-transacciones')
+          document.querySelector('#root')?.textContent?.includes('Diseña, aplica y revisa evaluaciones') &&
+          document.querySelector('#root')?.textContent?.includes('PANEL DE CONTROL DEL MAESTRO') &&
+          sessionStorage.getItem('maestroAuth') === '1'
         ));
-        if (!ok) throw new Error('Maestro: no aparecieron controles principales tras autenticar');
+        if (!ok) throw new Error('Maestro: React no mostró el panel y el centro de pruebas tras autenticar');
         assertNoCriticalErrors('Maestro', pageErrors, consoleErrors);
         await page.close();
         console.log('OK: maestro autentica y muestra controles principales sin errores criticos.');
@@ -111,13 +113,18 @@ async function main() {
 
       {
         const { page, pageErrors, consoleErrors } = await openCheckedPage(browser, '/ranking');
-        await page.waitForSelector('#mainContent, #topCards, .tabs', { timeout: 5000 });
+        await page.waitForSelector('#root > *', { timeout: 5000 });
+        await page.getByRole('button', { name: /Individual/ }).waitFor({ state: 'visible', timeout: 5000 });
         const rankingStatus = await page.evaluate(async () => {
           const res = await fetch('/api/ranking');
           const data = await res.json();
           return { ok: res.ok, isArray: Array.isArray(data) };
         });
         if (!rankingStatus.ok || !rankingStatus.isArray) throw new Error('Ranking: no pudo consultar /api/ranking');
+        const testsTab = page.getByRole('button', { name: /Pruebas/ });
+        await testsTab.click();
+        const activeTestsTab = await testsTab.getAttribute('class');
+        if (!activeTestsTab || !activeTestsTab.includes('cyan-300')) throw new Error('Ranking: la pestaña de pruebas no se activó');
         assertNoCriticalErrors('Ranking', pageErrors, consoleErrors);
         await page.close();
         console.log('OK: ranking carga, consulta API publica y renderiza elementos principales.');

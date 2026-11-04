@@ -1,6 +1,6 @@
 'use strict';
 
-function createPotDeductMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L }) {
+function createPotDeductMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L, onDeduct }) {
   const economy = wsContext.economy;
   const { loadPlayers, savePlayers } = economy.persistence;
   const idempotency = economy.idempotency;
@@ -32,6 +32,7 @@ function createPotDeductMessages({ wsContext, findPlayerByName, ensurePlayerExpe
     }
     logAureosTx(player, -cost, 'apuesta_jugada');
     if (message.id && idempotency?.markPotDeductId) idempotency.markPotDeductId(message.id);
+    onDeduct?.(ws, message, player, cost);
     L.game(`${playerName} apostó ${cost} Áureos (pot_deduct) — quedan ${player.aureos}`);
     economy.send(ws, { type: 'pot_deduct_result', ok: true, aureos: player.aureos, amount: cost });
     return true;

@@ -21,12 +21,18 @@ async function json(response) { return { status: response.status, body: await re
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-summary-states-'));
+  const studentId = randomUUID();
+  fs.writeFileSync(path.join(dir, 'players.json'), JSON.stringify([
+    { id: studentId, name: 'Alumno de estados', grade: '5A', pin: '4816' },
+  ]), 'utf8');
   let server;
   const auth = { 'Content-Type': 'application/json', 'X-Admin-Password': 'admin' };
   try {
     server = await start(dir);
-    const create = await json(await fetch(`${server.base}/api/exams`, { method: 'POST', headers: auth, body: JSON.stringify({ title: 'Regresión de estados', description: 'Historial estable', creator: randomUUID(), configuration: { total: 4, opsConfig: { mult: { tables: [2], qty: 4 } } } }) }));
+    const create = await json(await fetch(`${server.base}/api/exams`, { method: 'POST', headers: auth, body: JSON.stringify({ title: 'Regresión de estados', description: 'Historial estable', creator: randomUUID(), configuration: { grade: '5A', total: 4, opsConfig: { mult: { tables: [2], qty: 4 } } } }) }));
     assert.equal(create.status, 201); const testId = create.body.test.testId; assert.match(testId, /^[0-9a-f-]{36}$/i);
+    const assigned = await json(await fetch(`${server.base}/api/exams/${testId}/assignments`, { method: 'PUT', headers: auth, body: JSON.stringify({ assignments: [{ targetType: 'student', accountPlayerId: studentId }] }) }));
+    assert.equal(assigned.status, 200, 'la prueba con estados debe tener un alumno elegible para programarse');
     const cancelledCreate = await json(await fetch(`${server.base}/api/exams`, { method: 'POST', headers: auth, body: JSON.stringify({ title: 'Prueba cancelada', creator: randomUUID(), configuration: {} }) }));
     assert.equal(cancelledCreate.status, 201); const cancelledId = cancelledCreate.body.test.testId;
     const browser = await chromium.launch({ headless: true });
@@ -39,7 +45,7 @@ async function json(response) { return { status: response.status, body: await re
         await page.click('#tab-pruebas'); await page.waitForFunction(() => typeof window.prLoadTestLibrary === 'function'); await page.evaluate(() => window.prLoadTestLibrary());
         await page.waitForFunction(() => document.querySelectorAll('.pr-summary-card').length > 0);
         const cards = page.locator(`.pr-summary-card[data-summary-test-id="${expectedId}"]`); assert.equal(await cards.count(), 1, `la prueba ${expectedId} debe aparecer una sola vez`);
-        const cardText = await cards.first().textContent(); assert(cardText.includes('Folio')); assert(cardText.includes({ draft: 'Borrador', scheduled: 'Programada', active: 'Activa', paused: 'Pausada', closed: 'Cerrada', finished: 'Finalizada', cancelled: 'Cancelada' }[expectedStatus]));
+        const cardText = await cards.first().textContent(); assert(cardText.includes('Folio')); assert(cardText.includes({ draft: 'Borrador', scheduled: 'Programada', active: 'En vivo', paused: 'Pausada', closed: 'Cerrada', finished: 'Finalizada', cancelled: 'Cancelada' }[expectedStatus]));
         assert.equal(await page.locator('.pr-summary-card').count() <= 5, true);
         await cards.first().click(); await page.waitForFunction(() => document.getElementById('prTestSummaryModal')?.getAttribute('aria-hidden') === 'false');
         assert.equal(await page.locator('#prSummaryModalContent .pr-test-edit').count(), 0); assert.equal(await page.locator('#prSummaryModalContent .pr-test-create').count(), 0);
@@ -48,7 +54,7 @@ async function json(response) { return { status: response.status, body: await re
         const result = await json(await fetch(`${server.base}${url}`, { method: 'POST', headers: auth, body: JSON.stringify(body) }));
         assert.equal(result.status, 200); assert.equal(result.body.test.status, expectedStatus); assert.equal(result.body.test.testId, expectedId); return result.body.test;
       }
-      await page.goto(`${server.base}/maestro`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${server.base}/maestro-clasico?tab=pruebas`, { waitUntil: 'domcontentloaded' });
       let current = create.body.test;
       await visibleState(testId, 'draft');
       current = await transition(`/api/exams/${testId}/schedule`, { revision: current.revision + 1, startsAt: '2030-01-01T10:00:00.000Z' }, 'scheduled'); await visibleState(testId, 'scheduled');

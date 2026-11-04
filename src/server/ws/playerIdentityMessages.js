@@ -30,11 +30,17 @@ function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliv
   }
 
   function handlePlayerIdentify(ws, message) {
+    const authenticated=ws._studentAccountPlayerId?resolveAccountPlayer(loadPlayers(),{accountPlayerId:ws._studentAccountPlayerId}):null;
+    const claimedName=String(message?.name||'').trim().toLocaleLowerCase();
+    const authenticatedName=String(authenticated?.name||'').trim().toLocaleLowerCase();
+    if(authenticatedName&&claimedName&&authenticatedName!==claimedName){
+      try{ws.close(4003,'student identity mismatch');}catch(_){}
+      return;
+    }
     if(ws._studentAccountPlayerId){const priorEntry=activeStudentSockets.get(ws._studentAccountPlayerId),prior=priorEntry?.ws;if(prior&&prior!==ws&&Number(ws._studentAuthIssuedAt||0)<Number(priorEntry.issuedAt||0)){try{ws.close(4002,'student session superseded');}catch(_){}return;}activeStudentSockets.set(ws._studentAccountPlayerId,{ws,issuedAt:Number(ws._studentAuthIssuedAt)||0});if(prior&&prior!==ws&&prior.readyState===1){if(prior._examAttemptBinding&&testService){try{testService.disconnectStudentAttempt(prior._examAttemptBinding);prior._examAttemptBinding=null;}catch(_){activeStudentSockets.set(ws._studentAccountPlayerId,priorEntry);try{ws.close(1011,'could not freeze exam before recovery');}catch(__){}return;}}try{prior.close(4001,'student session recovered elsewhere');}catch(_){}}if(!ws._studentSocketCleanupAttached){ws._studentSocketCleanupAttached=true;ws.on('close',()=>{const active=activeStudentSockets.get(ws._studentAccountPlayerId);if(active?.ws===ws)activeStudentSockets.delete(ws._studentAccountPlayerId);});}}
     const session = getOrCreateSession(ws, message);
     session.ws = ws;
     session.id = ws.playerId;
-    const authenticated=ws._studentAccountPlayerId?resolveAccountPlayer(loadPlayers(),{accountPlayerId:ws._studentAccountPlayerId}):null;
     session.accountPlayerId=ws._studentAccountPlayerId||session.accountPlayerId||null;
     session.name = authenticated?.name || message.name || session.name || '?';
     session.grade = authenticated?.grade || message.grade || session.grade || '';
@@ -54,7 +60,7 @@ function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliv
     session.id = getSessionId(ws);
     session.accountPlayerId=ws._studentAccountPlayerId||session.accountPlayerId||null;
     session.name = authenticated?.name || message.name || ws.playerName || '?';
-    session.grade = authenticated?.grade || message.grade || '';
+    session.grade = authenticated?.grade || message.grade || session.grade || '';
     ws.playerName = session.name;
     ws.grade = session.grade;
     checkExamNotify(ws, session.grade);

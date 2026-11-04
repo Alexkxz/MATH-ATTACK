@@ -54,4 +54,24 @@ assert.strictEqual(sessions.getSession('LEGACY-2').name, '?');
 assert.strictEqual(messages.handle(legacyWs, { type: 'other_message' }), false);
 assert.ok(examNotices.length >= 3);
 assert.ok(pending.length >= 3);
+
+const accountSessions=createSessionStore();
+const accountMessages=createPlayerIdentityMessages({
+  wsContext:{gameSessions:accountSessions,persistence:{loadPlayers:()=>[{id:'account-a',name:'Cuenta A'}]},identity:{
+    getSessionId:ws=>ws.playerId||null,
+    findActiveSession:(store,id)=>store.getSession(id),
+    resolveAccountPlayer:(players,{accountPlayerId})=>players.find(player=>player.id===accountPlayerId)||null,
+  }},
+  genId:()=> 'AUTH-SESSION',
+  checkExamNotify:()=>{},
+  deliverPendingPotMsg:()=>{},
+  schedulePanelBroadcast:()=>{},
+});
+const activeAccountSocket={playerId:'socket-a',_studentAccountPlayerId:'account-a',_studentAuthIssuedAt:10,readyState:1,close(){this.closed=true;},on(){}};
+accountMessages.handle(activeAccountSocket,{type:'player_identify',name:'Cuenta A'});
+const staleProfileSocket={playerId:'socket-b',_studentAccountPlayerId:'account-a',_studentAuthIssuedAt:20,readyState:1,close(code,reason){this.closed={code,reason};},on(){}};
+accountMessages.handle(staleProfileSocket,{type:'player_identify',name:'Cuenta B'});
+assert.deepStrictEqual(staleProfileSocket.closed,{code:4003,reason:'student identity mismatch'});
+assert.strictEqual(activeAccountSocket.closed,undefined,'a stale profile must not disconnect the authenticated account already online');
+assert.strictEqual(accountSessions.getSession('socket-b'),undefined,'a mismatched profile must not create a player session');
 console.log('OK: player_identify y session_update conservan sesiones, legado, reconexion y broadcast.');

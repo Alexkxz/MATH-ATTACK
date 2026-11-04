@@ -12,7 +12,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const PERSISTENT = ['pruebas.json', 'players.json', 'ranking.json', 'groups.json', 'config.json', 'devices.json', 'aureosLog.json'];
-const EXCLUDED_DIRS = new Set(['.git', 'node_modules', 'evidence', '.runtime', 'temp', 'ranking-ui-build', 'panel del maestro']);
+const EXCLUDED_DIRS = new Set(['.git', 'node_modules', 'evidence', '.runtime', 'temp', 'ranking-ui-build']);
 const FAKE_PLAYER = { id: 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1', accountPlayerId: 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1', name: 'Alumna ficticia regresión', pin: '2468', grade: '5A', aureos: 0, experiencia: 0 };
 const CHECKS = [
   ['configuración matemática', 'check-math-test-configurations.js'],
@@ -25,6 +25,8 @@ const CHECKS = [
   ['configuradores React de suma y resta', 'check-test-add-sub-ui.js'],
   ['configurador React de división', 'check-test-division-react-ui.js'],
   ['recorrido React maestro–alumno', 'check-pruebas-react-student-e2e.js'],
+  ['estadísticas personales del alumno', 'check-student-test-stats.js'],
+  ['tarjetas React de supervisión PRUEBAS.8', 'check-pruebas8-supervision-ui.js'],
   ['recuperación tras reinicio', 'check-test-restart-recovery.js'],
   ['Verificar en vivo', 'check-test-verify-live-e2e.js'],
   ['latido WebSocket de prueba', 'check-exam-websocket-heartbeat.js'],

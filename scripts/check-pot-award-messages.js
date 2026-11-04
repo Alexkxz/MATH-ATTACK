@@ -28,8 +28,8 @@ assert.strictEqual(messages.handlePotAward(ws, { winnerName: 'ana', amount: 7.9,
 assert.strictEqual(players[0].aureos, 17);
 assert.strictEqual(saved.length, 1);
 assert.deepStrictEqual(queued, [
-  { name: 'ana', message: { type: 'pot_result', result: 'win', amount: 7, total: 17 } },
-  { name: 'Beto', message: { type: 'pot_result', result: 'lose', amount: 3 } },
+  { name: 'ana', message: { type: 'pot_result', result: 'win', amount: 7, total: 17, gameId: 'g1' } },
+  { name: 'Beto', message: { type: 'pot_result', result: 'lose', amount: 3, gameId: 'g1' } },
 ]);
 assert.deepStrictEqual(sent[0].message, { type: 'pot_award_result', ok: true, winnerName: 'ana', amount: 7, total: 17 });
 assert.strictEqual(awarded.has('room-1_g1'), true);

@@ -25,7 +25,7 @@ function createHttpAdminRoutes(context) {
   function matches(req) {
     const url = req.url.split('?')[0];
     if (/^\/api\/maestro\/groups(?:\/[0-9a-f-]+(?:\/members(?:\/[0-9a-f-]+)?)?)?$/i.test(url)) return true;
-    if (req.method === 'GET' && (url === '/api/ranking' || url === '/api/ranking/export' ||
+    if (req.method === 'GET' && (url === '/api/ranking' || url === '/api/ranking/avatars' || url === '/api/ranking/students' || url === '/api/ranking/export' ||
       url === '/api/maestro/config' || url === '/api/players' ||
       url.startsWith('/api/players/get-pin') || url === '/api/players/export' ||
       url.startsWith('/api/students/history') || url.startsWith('/api/players/aureos-log'))) return true;
@@ -85,6 +85,29 @@ function createHttpAdminRoutes(context) {
   }
   // ── Ranking data API ──
   // ── Export CSV ──
+  if(req.method==='GET'&&url==='/api/ranking/students'){
+    const adminName=String(adminState.username||'admin').trim().toLocaleLowerCase();
+    const avatarFields=['style','animal','extraterrestrial','robot','skin','headShape','brows','hairStyle','hairColor','eyeType','eyeColor','mouth','accessory','ears','nose','furColor','furPattern','alienColor','antennaStyle','antennaColor','robotShell','robotScreen'];
+    const students=loadPlayers().filter(player=>String(player?.name||'').trim()&&String(player.name).trim().toLocaleLowerCase()!==adminName).map(player=>{
+      const avatar={};
+      if(player.avatar&&typeof player.avatar==='object')for(const field of avatarFields)if(typeof player.avatar[field]==='string')avatar[field]=player.avatar[field];
+      return {name:String(player.name).trim(),grade:String(player.grade||''),avatar};
+    });
+    return sendJson(res,200,{students});
+  }
+  if(req.method==='GET'&&url==='/api/ranking/avatars'){
+    const rankedNames=new Set(loadRanking().map(row=>String(row?.name||'').trim().toLocaleLowerCase()).filter(Boolean));
+    const avatarFields=['style','animal','extraterrestrial','robot','skin','headShape','brows','hairStyle','hairColor','eyeType','eyeColor','mouth','accessory','ears','nose','furColor','furPattern','alienColor','antennaStyle','antennaColor','robotShell','robotScreen'];
+    const avatars=[];
+    for(const player of loadPlayers()){
+      const name=String(player?.name||'').trim();
+      if(!name||!rankedNames.has(name.toLocaleLowerCase())||!player.avatar||typeof player.avatar!=='object')continue;
+      const avatar={};
+      for(const field of avatarFields)if(typeof player.avatar[field]==='string')avatar[field]=player.avatar[field];
+      if(Object.keys(avatar).length)avatars.push({name,avatar});
+    }
+    return sendJson(res,200,{avatars});
+  }
   if(req.method==='GET'&&url==='/api/ranking/export'){
     if(!requireAdmin(req,res)) return;
     res.writeHead(200,{
@@ -399,7 +422,7 @@ function createHttpAdminRoutes(context) {
         L.game(`Jugador registrado: ${name} (PIN:${pin})`);
         maestroClients.forEach(mc=>{ if(mc.readyState===WebSocket.OPEN) mc.send(JSON.stringify({type:'students_updated',newUser:name})); });
         res.writeHead(200,{'Content-Type':'application/json'});
-        res.end(JSON.stringify({ok:true,player:{id:newPlayer.id,name:newPlayer.name,aureos:0,experiencia:0,inventory:{}}}));
+        res.end(JSON.stringify({ok:true,player:{id:newPlayer.id,name:newPlayer.name,grade:newPlayer.grade||'',groupLabel:newPlayer.groupLabel||'',aureos:0,experiencia:0,inventory:{}}}));
       }catch(e){ res.writeHead(400); res.end('{}'); }
     }); return;
   }
@@ -441,13 +464,13 @@ function createHttpAdminRoutes(context) {
       try{
         // Catálogo de precios en el servidor — el cliente nunca dicta el costo
         const POWER_COSTS={
-          shield:55, magnifier:150, extratime:100, fifty:60, secondchance:60,
-          streaksafe:50, doublepts:130, skip:85, blind:95, chaos:110,
-          freeze:85, steal:140, mirror:150, hardq:45,
-          drainlife:140, timethief:70, sabotage:105, fog:55, curse:60, inversion:170,
-          bounce:110, doubleornothing:55, coinrob:90,
-          aureosmagnet:30, streakbreak:50, aura:130, sticker:20,
-          hint:35, antidote:35, mirrorchallenge:55,
+          shield:30, magnifier:75, extratime:50, fifty:30, secondchance:30,
+          streaksafe:25, doublepts:65, skip:45, blind:50, chaos:55,
+          freeze:45, steal:70, mirror:75, hardq:25,
+          drainlife:70, timethief:35, sabotage:55, fog:30, curse:30, inversion:85,
+          bounce:55, doubleornothing:30, coinrob:45,
+          aureosmagnet:15, streakbreak:25, aura:65, sticker:10,
+          hint:20, antidote:20, mirrorchallenge:30,
         };
         const {id,powerId}=JSON.parse(body);
         const cost=POWER_COSTS[powerId];
@@ -745,7 +768,19 @@ function createHttpAdminRoutes(context) {
     readBody(req, res, body=>{
       try{
         const COSMETIC_PRICES={
+          animal_cat:45,animal_fox:55,animal_rabbit:45,animal_bear:65,animal_panda:75,
+          alien_type_bluey:45,alien_type_purply:50,alien_type_crystal:55,alien_type_slime:50,alien_type_cosmic:60,alien_type_sunny:50,alien_type_nebula:65,alien_type_lava:60,alien_type_ice:55,
+          robot_type_android:60,robot_type_droid:55,robot_type_mecha:75,robot_type_retro:60,robot_type_cyber:70,robot_type_sentinel:70,robot_type_stealth:65,robot_type_quantum:80,robot_type_worker:55,robot_type_hologram:80,
           mask:40,headband:60,catears:80,monocle:90,cap:100,horns:120,wizard:150,halo:180,crown:250,
+          head_round:30,head_soft_square:30,head_long:30,
+          brow_straight:25,brow_arched:25,brow_thick:25,brow_worried:25,
+          fur_cream:45,fur_chocolate:45,fur_gray:45,fur_golden:45,
+          antenna_straight:50,antenna_central:50,antenna_triple:50,
+          antenna_cyan:40,antenna_pink:40,antenna_gold:40,antenna_violet:40,
+          shell_silver:50,shell_blue:50,shell_red:50,shell_gold:50,shell_violet:50,
+          screen_cyan:40,screen_green:40,screen_pink:40,screen_amber:40,screen_violet:40,
+          furpattern_blaze:55,furpattern_spots:55,furpattern_stripes:55,furpattern_freckles:55,furpattern_mask:55,
+          alien_aqua:45,alien_blue:45,alien_violet:45,alien_coral:45,alien_amber:45,alien_lime:45,
           stars:40,wink:30,unamused:35,angry:45,hearts:60,spiral:80,
           surprised:25,cat:30,grin:35,whistle:25,grumpy:30,laugh:40,drool:55,cool:45,
           crying:40,sparkle:55,robot:75,heterochromia:110,
@@ -783,6 +818,20 @@ function createHttpAdminRoutes(context) {
         const players=loadPlayers();
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end('{}'); return; }
+        const speciesUnlocks={
+          animal:{field:'animal',ids:{cat:'animal_cat',fox:'animal_fox',rabbit:'animal_rabbit',bear:'animal_bear',panda:'animal_panda'}},
+          extraterrestrial:{field:'extraterrestrial',ids:{bluey:'alien_type_bluey',purply:'alien_type_purply',crystal:'alien_type_crystal',slime:'alien_type_slime',cosmic:'alien_type_cosmic',sunny:'alien_type_sunny',nebula:'alien_type_nebula',lava:'alien_type_lava',ice:'alien_type_ice'}},
+          robot:{field:'robot',ids:{android:'robot_type_android',droid:'robot_type_droid',mecha:'robot_type_mecha',retro:'robot_type_retro',cyber:'robot_type_cyber',sentinel:'robot_type_sentinel',stealth:'robot_type_stealth',quantum:'robot_type_quantum',worker:'robot_type_worker',hologram:'robot_type_hologram'}}
+        };
+        const speciesConfig=speciesUnlocks[avatar?.style];
+        const speciesId=speciesConfig?avatar?.[speciesConfig.field]:null;
+        const speciesUnlockId=speciesConfig?.ids[speciesId];
+        const previouslyEquippedSpecies=!!speciesConfig&&player.avatar?.style===avatar?.style&&player.avatar?.[speciesConfig.field]===speciesId;
+        if(speciesUnlockId&&!player.cosmetics?.[speciesUnlockId]&&!previouslyEquippedSpecies){
+          res.writeHead(403,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
+          res.end(JSON.stringify({ok:false,error:'Debes comprar esta especie antes de guardarla'}));
+          return;
+        }
         updatePlayerAvatar(player,avatar);
         savePlayers(players);
         res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});

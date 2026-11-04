@@ -195,34 +195,37 @@ async function auditMultiplayer(browser, baseUrl, width, height) {
   }
   await inspect(host, 'multijugador-salas', '#studentWorkspace', true);
   await host.evaluate(() => lanCreateRoom());
-  await host.waitForFunction(() => !!lanRoomId);
-  await inspect(host, 'multijugador-crear-sala', '#studentWorkspace', true);
-  await guest.evaluate(room => lanJoinRoom(room), await host.evaluate(() => lanRoomId));
-  await guest.waitForFunction(() => !!lanRoomId);
-  await inspect(guest, 'multijugador-invitado-color', '#studentWorkspace', true);
-  await host.waitForFunction(() => mpPlayers.length === 2);
-  await host.evaluate(() => lanStartRoom());
   await host.waitForFunction(() => document.querySelector('#mpModeSelect')?.classList.contains('visible'));
   for (const mode of ['race','rounds','steal','apuestas','bomb','survival']) {
     await host.locator(`.mp-mode-btn[data-mpmode="${mode}"]`).click();
     await inspect(host, `multijugador-${mode}-descripcion`, '#studentWorkspace', true);
   }
-  await host.locator('.mp-mode-btn[data-mpmode="apuestas"]').click();
+  await host.locator('.mp-mode-btn[data-mpmode="rounds"]').click();
   await host.locator('#mpStartModeBtn').click();
   await host.waitForFunction(() => document.querySelector('#step3Screen')?.classList.contains('active'));
   if (!(await host.locator('#s3DiffGrid [data-diff="free"]').count())) throw new Error('Falta la opción Sin tiempo en la configuración multijugador');
   await host.locator('#s3DiffGrid [data-diff="free"]').click();
-  await guest.waitForFunction(() => gameType === 'free' && timeLimit === 0);
   await inspect(host, 'multijugador-configuracion-sin-tiempo', '#studentWorkspace', true);
   await host.locator('#s3DiffGrid [data-diff="easy"]').click();
-  await guest.waitForFunction(() => gameType === 'timed' && timeLimit > 0);
   await host.evaluate(() => { selectedOps=['+','−','×','÷']; updateS3Sections(); });
   await inspect(host, 'multijugador-configuracion', '#studentWorkspace', true);
-  await inspect(guest, 'multijugador-configuracion-invitado', '#studentWorkspace', true);
   await host.evaluate(() => goS3aToS3bMP());
   await host.evaluate(() => { tblSelMode='custom'; selectedTbls=[2,3,4,5,6,7,8,9]; selectedCifras=6; updateS3Sections(); });
   await inspect(host, 'multijugador-tablas-cifras', '#studentWorkspace', true);
-  await inspect(guest, 'multijugador-tablas-cifras-invitado', '#studentWorkspace', true);
+  await host.locator('#s3StartBtn').click();
+  await host.waitForFunction(() => Boolean(lanRoomId) && document.querySelector('#lanHosting')?.classList.contains('visible'));
+  await inspect(host, 'multijugador-configuracion-publicada', '#studentWorkspace', true);
+  await guest.evaluate(room => lanJoinRoom(room), await host.evaluate(() => lanRoomId));
+  await guest.waitForFunction(() => Boolean(lanRoomId) && document.querySelector('#lanGuestWait')?.classList.contains('visible'));
+  await inspect(guest, 'multijugador-invitado-color-y-config-publicada', '#studentWorkspace', true);
+  await host.waitForFunction(() => mpPlayers.length === 2);
+  const guestGameStarted = guest.waitForFunction(() => document.querySelector('#gameScreen')?.classList.contains('active'), null, { timeout: 15000 });
+  await host.evaluate(() => lanStartRoom());
+  await Promise.all([
+    host.waitForFunction(() => document.querySelector('#gameScreen')?.classList.contains('active'), null, { timeout: 15000 }),
+    guestGameStarted,
+  ]);
+  await inspect(host, 'multijugador-partida-iniciada', '#gameScreen', true);
   await finishPage(guest); await finishPage(host);
 }
 

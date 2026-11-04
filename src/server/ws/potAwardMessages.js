@@ -1,6 +1,6 @@
 'use strict';
 
-function createPotAwardMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L }) {
+function createPotAwardMessages({ wsContext, findPlayerByName, ensurePlayerExperience, logAureosTx, L, onReward }) {
   const economy = wsContext.economy;
   const { _awardedPotGames, persistence, sendOrQueueMsg, send } = economy;
   const { loadPlayers, savePlayers } = persistence;
@@ -27,12 +27,14 @@ function createPotAwardMessages({ wsContext, findPlayerByName, ensurePlayerExper
     logAureosTx(winner, prize, 'apuesta_ganada');
     _awardedPotGames.add(gameKey);
     L.game(`${winnerName} ganÃ³ ${prize} Ãureos (pot_award) â€” total ${winner ? winner.aureos : '?'}`);
-    sendOrQueueMsg(winnerName, { type: 'pot_result', result: 'win', amount: prize, total: winner.aureos });
+    sendOrQueueMsg(winnerName, { type: 'pot_result', result: 'win', amount: prize, total: winner.aureos, gameId: message.gameId || null });
+    onReward?.(ws,message,winnerName,{betResult:'win',amount:prize});
     const betAmount = Math.max(0, Math.floor(message.betAmount || 0));
     const losers = Array.isArray(message.losers) ? message.losers : [];
     losers.forEach(name => {
       if (!name || name.toLowerCase() === winnerName.toLowerCase()) return;
-      sendOrQueueMsg(name, { type: 'pot_result', result: 'lose', amount: betAmount });
+      sendOrQueueMsg(name, { type: 'pot_result', result: 'lose', amount: betAmount, gameId: message.gameId || null });
+      onReward?.(ws,message,name,{betResult:'lose',amount:betAmount});
     });
     send(ws, { type: 'pot_award_result', ok: true, winnerName, amount: prize, total: winner.aureos });
     return true;

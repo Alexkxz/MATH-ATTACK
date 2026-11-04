@@ -11,7 +11,6 @@ const modes=[
   {id:'race',label:'carrera',players:4},
   {id:'rounds',label:'rondas',players:4},
   {id:'steal',label:'robo',players:4},
-  {id:'apuestas',label:'apuestas',players:4},
   {id:'bomb',label:'bomba',players:2},
   {id:'survival',label:'supervivencia',players:2},
 ];
@@ -27,31 +26,32 @@ async function openAgent(browser,name){
   return page;
 }
 
+async function configureAndPublish(host,mode){
+  await host.locator('#lanCreateMaxPlayers').selectOption(String(mode.players));
+  await host.evaluate(()=>lanCreateRoom());
+  await host.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:5000});
+  await host.locator(`.mp-mode-btn[data-mpmode="${mode.id}"]`).click();
+  await host.locator('#mpStartModeBtn').click();
+  await host.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:5000});
+  await host.evaluate(()=>goS3aToS3bMP());
+  await host.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:5000});
+  await host.locator('#s3StartBtn').click();
+  await host.waitForFunction(()=>Boolean(lanRoomId)&&document.querySelector('#lanHosting')?.classList.contains('visible'),null,{timeout:5000});
+  return host.evaluate(()=>lanRoomId);
+}
+
 async function captureMode(browser,mode,index){
   const pages=[];
   try{
     for(let i=0;i<mode.players;i++) pages.push(await openAgent(browser,`Galeria-${mode.label}-${i+1}`));
     const host=pages[0];
-    await host.evaluate(()=>lanCreateRoom());
-    await host.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:5000});
-    const roomId=await host.evaluate(()=>lanRoomId);
-    if(mode.players===4){
-      await host.locator('#lanHosting .mp-maxp-btn[data-maxp="4"]').click();
-      await wait(120);
-    }
+    const roomId=await configureAndPublish(host,mode);
     for(const page of pages.slice(1)){
       await page.evaluate(id=>lanJoinRoom(id),roomId);
       await page.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:5000});
     }
-    await host.waitForFunction(()=>mpPlayers.length===mpPlayerCount&&mpPlayers.length===Number(document.querySelector('.mp-maxp-btn.selected')?.dataset.maxp||mpPlayers.length),null,{timeout:5000});
+    await host.waitForFunction(()=>mpPlayers.length===mpPlayerCount,null,{timeout:5000});
     await host.evaluate(()=>lanStartRoom());
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#mpModeSelect')?.classList.contains('visible'),null,{timeout:5000})));
-    await host.locator(`.mp-mode-btn[data-mpmode="${mode.id}"]`).click();
-    await host.locator('#mpStartModeBtn').click();
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3Screen')?.classList.contains('active'),null,{timeout:5000})));
-    await host.evaluate(()=>goS3aToS3bMP());
-    await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#step3bScreen')?.classList.contains('active'),null,{timeout:5000})));
-    await host.evaluate(()=>mpLaunchGame());
     await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#gameScreen')?.classList.contains('active'),null,{timeout:10000})));
     await wait(500);
     if(index===0){
