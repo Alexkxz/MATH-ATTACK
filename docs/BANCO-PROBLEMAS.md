@@ -1,0 +1,18 @@
+# Banco de problemas matemáticos
+
+El Panel Maestro permite consultar, buscar, agregar, editar y eliminar problemas agrupados por operación. Cada ficha muestra la operación vertical calculada, el nivel del juego (1–5) y las cifras reales de ambos operandos. Las altas y ediciones conservan el identificador al editar; las partidas y pruebas ya iniciadas mantienen su copia guardada.
+
+Antes de guardar, el servidor valida operandos enteros, resta no negativa, división exacta, nivel, presencia de operandos y palabra clave en la redacción. También presenta advertencias heurísticas cuando detecta pistas de otra operación, puntuación o redacción que revisar. Estas reglas no comprenden el significado completo ni hacen una revisión ortográfica; el docente confirma el sentido del texto.
+
+El banco es compartido por el juego clásico y por el Modo Problemas de las pruebas. Los niveles numéricos 1–5 siguen siendo los que usa la cola del juego; no equivalen directamente al número de cifras. El formulario muestra ambas cosas por separado. Las divisiones con residuo no se admiten porque el juego actual solo genera divisiones exactas.
+
+Verificación dirigida: `npm run check:problem-bank-management`, `npm --prefix src/client/maestro/react-app run lint` y build React de producción. El check de administración usa una fixture temporal y abre `math-attack.html` contra un banco ficticio. La inspección visual automatizada del componente se capturó en móvil de 360 px y escritorio de 1366 px; no sustituye una revisión con la base real ni una revisión humana del sentido de cada problema. Las capturas ficticias están en `evidence/problem-bank-management-2026-11-11/` y no se incluyen automáticamente en Git.
+
+## Problemas concretos en pruebas
+
+En Modo Problemas se puede conservar la selección automática por cantidad y operaciones, o elegir problemas concretos del banco. El borrador guarda los identificadores seleccionados; se permite guardar la selección vacía para volver después al banco, pero no iniciar ni programar sin completar la selección. Al activar (también al abrir una programación) el servidor copia el contenido elegido en la configuración fija: editar o eliminar después el registro del banco no cambia los enunciados de esa prueba. Si falta algún registro antes de activarla, la activación se bloquea y se indica revisar la selección. La copia con respuestas correctas no se entrega al navegador del alumno.
+
+Check dirigido: `npm run check:test-problem-selection`. Usa banco y persistencia temporales. La selección automática conserva el filtro por operaciones y la cantidad configurada; los problemas concretos conservan su orden de selección antes de aplicar el orden general de la prueba.
+La respuesta pública de un intento ya no contiene `frozenProblems` ni recompensas dentro de `configurationSnapshot`. Límite actual: el juego calcula la retroalimentación local de Problemas, por lo que la pregunta enviada aún contiene campos `op` y `keywords`; esto permite inspeccionar la respuesta desde el navegador y no es una protección anti-trampas. Ocultarlos requiere que el juego consulte al servidor para corregir cada respuesta, cambio separado que no se incluyo en esta integracion.
+
+Check visual del selector: `npm run check:test-problem-selection-ui`; usa el React real con APIs y problemas ficticios, guarda capturas en `evidence/problem-selection-ui/` y verifica móvil 360 px y escritorio 1366 px.

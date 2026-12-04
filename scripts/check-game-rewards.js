@@ -45,6 +45,17 @@ assert.deepStrictEqual(
   'el resultado medio timed/medium cambió',
 );
 
+const operationsReward=calculateGameRewards({score:1000,correct:4,setupMode:'operations',gameType:'timed',difficulty:'medium'});
+assert.strictEqual(operationsReward.operationBonusAureos,20,'Operaciones debe dar 5 Aureos por respuesta correcta');
+assert.strictEqual(operationsReward.earnedAureos,40,'el bono de Operaciones debe sumarse a la recompensa normal');
+assert.strictEqual(calculateGameRewards({score:1000,correct:4,setupMode:'solo',gameType:'timed',difficulty:'medium'}).operationBonusAureos,0,'otros modos no reciben el bono de Operaciones');
+const problemReward=calculateGameRewards({score:999,correct:3,setupMode:'problems',gameType:'free',problemResults:{modality:'operation'}});
+assert.strictEqual(problemReward.problemRewardAureos,9,'Palabras clave y Operaciones deben dar 3 Aureos por acierto');
+assert.strictEqual(problemReward.earnedAureos,9,'Problemas debe pagar por aciertos y no por puntaje');
+const completeProblemReward=calculateGameRewards({score:999,correct:3,setupMode:'problems',gameType:'free',problemResults:{modality:'complete'}});
+assert.strictEqual(completeProblemReward.problemRewardAureos,18,'Completa debe dar 6 Aureos por problema correcto');
+assert.strictEqual(completeProblemReward.earnedAureos,18,'Completa debe pagar solo por problemas resueltos correctamente');
+
 const perfect = reward({score:5000,pct:100,gameType:'timed',difficulty:'expert'});
 assert.deepStrictEqual(
   perfect,

@@ -1,0 +1,99 @@
+{
+  "players": {
+    "b64af2a1-c558-41ab-ad00-59f4ea4d7061": {
+      "number-writing": {
+        "unlockedDigits": 3,
+        "bestByLevel": {
+          "1": 100,
+          "2": 95
+        }
+      }
+    },
+    "4afaf2a0-1e0a-5a2e-abf8-c22cda9b5b2e": {
+      "number-writing": {
+        "unlockedDigits": 3,
+        "bestByLevel": {
+          "1": 100,
+          "2": 95,
+          "3": 90
+        }
+      }
+    },
+    "5fcc4b25-5798-56c0-bf5c-221b623860d2": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100,
+          "2": 90
+        }
+      }
+    },
+    "51e29bf4-dffa-5925-a90b-2adeee2be53d": {
+      "number-reading": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      },
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      }
+    },
+    "b019cc16-f54b-4da9-bed8-47eea2121c5d": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      }
+    },
+    "450c3187-fd46-5aff-a9a8-c4dfa3929438": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      },
+      "number-reading": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      }
+    },
+    "49d3ece2-8d1a-5899-99ac-8cee5ea802a7": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100,
+          "2": 85
+        }
+      }
+    },
+    "4ba2be16-9e3a-547d-89b4-cbf8906c70af": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      },
+      "number-reading": {
+        "unlockedDigits": 1,
+        "bestByLevel": {
+          "1": 50
+        }
+      }
+    },
+    "9ea78f33-950f-4d1c-82a4-f60ca07707fc": {
+      "number-writing": {
+        "unlockedDigits": 2,
+        "bestByLevel": {
+          "1": 100
+        }
+      }
+    }
+  }
+}

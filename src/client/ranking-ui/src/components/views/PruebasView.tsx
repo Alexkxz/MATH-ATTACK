@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { RankingRow } from '../../types/ranking';
+import { OperationType, QuestionDetailItem, RankingRow } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
-import { Printer, Download, ChevronLeft, Calendar, FileText, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Printer, Download, ChevronLeft, Calendar, FileText, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
+import { OPERATION_STEP_META } from './ModoOperacionesView';
 
 function rankingTimestamp(row: RankingRow): number | null {
   const exact = Date.parse(row.publishedAt || row.createdAt || '');
@@ -43,9 +44,12 @@ function compareResults(a: RankingRow, b: RankingRow): number {
 }
 
 const OPERATION_ORDER = ['mult', 'add', 'sub', 'div'];
+const RESULT_OPERATIONS: OperationType[] = ['\u00d7', '+', '\u2212', '\u00f7'];
+const RESULT_OPERATION_NAMES: Record<OperationType, string> = { '\u00d7': 'Multiplicación', '+': 'Suma', '\u2212': 'Resta', '\u00f7': 'División' };
 
 function operationRank(operation: string): number {
   const normalized = operation.trim().toLocaleLowerCase();
+  if (normalized === 'n') return 4;
   if (['×', 'Ã—', 'mult', 'multiplication', 'multiplicación'].includes(normalized)) return 0;
   if (['+', 'add', 'suma'].includes(normalized)) return 1;
   if (['−', '-', 'âˆ’', 'sub', 'subtract', 'resta'].includes(normalized)) return 2;
@@ -92,10 +96,19 @@ interface ExerciseBarGroup {
   wrong: number;
   timeout: number;
   total: number;
-  exercises: Record<'correct' | 'wrong' | 'timeout', string[]>;
+  exercises: Record<'correct' | 'wrong' | 'timeout', QuestionDetailItem[]>;
+}
+
+function describeBarExercises(exercises: QuestionDetailItem[]): string {
+  return exercises.map((exercise) => [
+    exercise.question,
+    exercise.studentAnswer !== undefined && exercise.studentAnswer !== null ? `Respuesta del alumno: ${displayAnswer(exercise.studentAnswer)}` : '',
+    exercise.expectedAnswer !== undefined && exercise.expectedAnswer !== null ? `Respuesta esperada: ${displayAnswer(exercise.expectedAnswer)}` : '',
+  ].filter(Boolean).join(' · ')).join('; ');
 }
 
 function operationLabel(operation: string): string {
+  if (operation === 'N') return 'Sentido numérico';
   return ['Multiplicación', 'Suma', 'Resta', 'División'][operationRank(operation)] || `Operación ${operation}`;
 }
 
@@ -103,7 +116,11 @@ function numbersInQuestion(question: string): string[] {
   return question.match(/\d+/g) || [];
 }
 
-function getExerciseBarGroups(row: RankingRow): ExerciseBarGroup[] {
+function numberSenseActivityLabel(activityMode?: string | null): string {
+  return activityMode === 'number-writing' ? 'Escritura de números' : activityMode === 'number-reading' ? 'Lectura de números' : 'Sentido numérico';
+}
+
+function getExerciseBarGroups(row: RankingRow, mode?: string): ExerciseBarGroup[] {
   const detail = Object.entries(row.questionDetail || {}).filter(([, questions]) => questions.length > 0).sort(([a], [b]) => compareOperations(a, b));
   const bars: ExerciseBarGroup[] = [];
   for (const [operation, questions] of detail) {
@@ -116,12 +133,55 @@ function getExerciseBarGroups(row: RankingRow): ExerciseBarGroup[] {
       timeout: items.filter((item) => item.status === 'timeout').length,
       total: items.length,
       exercises: {
-        correct: items.filter((item) => item.status === 'correct').map((item) => item.question),
-        wrong: items.filter((item) => item.status === 'wrong').map((item) => item.question),
-        timeout: items.filter((item) => item.status === 'timeout').map((item) => item.question),
+        correct: items.filter((item) => item.status === 'correct'),
+        wrong: items.filter((item) => item.status === 'wrong'),
+        timeout: items.filter((item) => item.status === 'timeout'),
       },
     });
-    if (isMultiplicationOperation(operation)) {
+    if (mode === 'operations') {
+      const byDigits = new Map<string, typeof questions>();
+      for (const question of questions) {
+        const nums = numbersInQuestion(question.question);
+        const first = question.dividend ?? question.a ?? Number(nums[0] || 0);
+        const second = question.b ?? Number(nums[1] || 0);
+        const firstDigits = String(Math.abs(Number(first))).length;
+        const secondDigits = String(Math.abs(Number(second))).length;
+        const category = operationRank(operation) === 0
+          ? `Multiplicando ${firstDigits} ${firstDigits === 1 ? 'cifra' : 'cifras'} \u00d7 multiplicador ${secondDigits} ${secondDigits === 1 ? 'cifra' : 'cifras'}`
+          : operationRank(operation) === 1
+          ? `Sumando arriba ${firstDigits} ${firstDigits === 1 ? 'cifra' : 'cifras'} / abajo ${secondDigits} ${secondDigits === 1 ? 'cifra' : 'cifras'}`
+          : operationRank(operation) === 2
+          ? `Minuendo ${firstDigits} ${firstDigits === 1 ? 'cifra' : 'cifras'} / sustraendo ${secondDigits} ${secondDigits === 1 ? 'cifra' : 'cifras'}`
+          : `Dividendo ${firstDigits} ${firstDigits === 1 ? 'cifra' : 'cifras'} / divisor ${secondDigits} ${secondDigits === 1 ? 'cifra' : 'cifras'}`;
+        if (!byDigits.has(category)) byDigits.set(category, []);
+        byDigits.get(category)!.push(question);
+      }
+      for (const [category, items] of byDigits) addGroup(category, items);
+    } else if (mode === 'problems') {
+      const byKind = new Map<string, typeof questions>();
+      for (const question of questions) {
+        const category = problemKindLabel(question.problemKind);
+        if (!byKind.has(category)) byKind.set(category, []);
+        byKind.get(category)!.push(question);
+      }
+      for (const [kind, items] of byKind) addGroup(kind, items);
+    } else if (operation === 'N') {
+      const byDigitLevel = new Map<string, typeof questions>();
+      for (const question of questions) {
+        const inferredDigits = numbersInQuestion(question.question)[0];
+        const digitLevel = Number(question.digitLevel) || (inferredDigits ? inferredDigits.length : 0);
+        const activity = numberSenseActivityLabel(question.activityMode).replace(' de números', '');
+        const category = digitLevel ? `${activity} · ${digitLevel} ${digitLevel === 1 ? 'cifra' : 'cifras'}` : `${activity} · cifras sin dato`;
+        if (!byDigitLevel.has(category)) byDigitLevel.set(category, []);
+        byDigitLevel.get(category)!.push(question);
+      }
+      const sortedDigitLevels = [...byDigitLevel.entries()].sort(([a], [b]) => {
+        const digitsIn = (label: string) => Number(label.match(/·\s*(\d+)\s+cifra/)?.[1]) || Number.MAX_SAFE_INTEGER;
+        const digitDifference = digitsIn(a) - digitsIn(b);
+        return digitDifference || a.localeCompare(b, 'es');
+      });
+      for (const [category, items] of sortedDigitLevels) addGroup(category, items);
+    } else if (isMultiplicationOperation(operation)) {
       for (const [table, items] of groupMultiplicationQuestions(questions)) addGroup(`Tabla ${table}`, items);
     } else if (operationRank(operation) === 1 || operationRank(operation) === 2) {
       const byDigits = new Map(['1', '2', '3', '4'].map((digits) => [digits, [] as typeof questions]));
@@ -144,19 +204,14 @@ function getExerciseBarGroups(row: RankingRow): ExerciseBarGroup[] {
   }
   return bars;
 }
-const ExerciseBars: React.FC<{ row: RankingRow; heading?: string }> = ({ row, heading }) => {
-  const groups = getExerciseBarGroups(row);
+const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string; scopeKey?: string }> = ({ row, heading, mode, scopeKey }) => {
+  const groups = getExerciseBarGroups(row, mode);
   const [activeBarDetail, setActiveBarDetail] = useState<{ groupKey: string; status: 'correct' | 'wrong' | 'timeout'; left: number; top: number } | null>(null);
   const hideBarDetailTimer = useRef<number | null>(null);
   if (!groups.length) return <div className="py-6 text-center text-xs text-slate-500">Este registro no guarda el detalle necesario para agrupar por tablas, cifras y dividendos.</div>;
   const operationGroups = [...new Set(groups.map((group) => group.operation))].sort((a, b) => compareOperations(a, b));
-  const maxTotal = Math.max(1, ...groups.map((group) => group.total));
-  const scaleStep = maxTotal <= 5 ? 1 : maxTotal <= 20 ? 5 : Math.ceil((maxTotal / 4) / 5) * 5;
-  const scaleMax = Math.ceil(maxTotal / scaleStep) * scaleStep;
-  const ticks: number[] = [];
-  for (let value = 0; value <= scaleMax; value += scaleStep) ticks.push(value);
   const plotHeight = 160;
-  const id = `exercise-bar-details-${row.id}`;
+  const id = `exercise-bar-details-${row.id}${scopeKey ? `-${scopeKey}` : ''}`;
   const segments = [
     { label: 'Correctas', key: 'correct' as const, color: 'bg-emerald-400' },
     { label: 'Errores', key: 'wrong' as const, color: 'bg-rose-400' },
@@ -179,16 +234,21 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string }> = ({ row, he
   const showBarDetail = (groupKey: string, status: 'correct' | 'wrong' | 'timeout', x: number, y: number, exerciseCount: number) => {
     cancelHideBarDetail();
     const tooltipWidth = Math.min(320, window.innerWidth - 16);
-    const tooltipHeight = Math.min(112 + Math.ceil(exerciseCount / 2) * 30, window.innerHeight - 16);
+    const tooltipHeight = Math.min(112 + Math.min(exerciseCount, 8) * 58, window.innerHeight - 16);
     const left = x + 14 + tooltipWidth > window.innerWidth - 8 ? Math.max(8, x - tooltipWidth - 14) : x + 14;
     const top = y + 14 + tooltipHeight > window.innerHeight - 8 ? Math.max(8, y - tooltipHeight - 14) : y + 14;
     setActiveBarDetail({ groupKey, status, left, top });
   };
   return (
-    <div className="space-y-5" aria-label="Gráfica vertical por operación">
+    <div data-testid="exercise-bars" className="space-y-5" aria-label="Gráfica vertical por operación">
       {heading && <h4 className="text-sm font-extrabold text-slate-100">{heading}</h4>}
       {operationGroups.map((operation) => {
         const operationBars = groups.filter((group) => group.operation === operation);
+        const maxTotal = Math.max(1, ...operationBars.map((group) => group.total));
+        const scaleStep = maxTotal <= 5 ? 1 : maxTotal <= 20 ? 5 : Math.ceil((maxTotal / 4) / 5) * 5;
+        const scaleMax = Math.max(scaleStep, Math.ceil(maxTotal / scaleStep) * scaleStep);
+        const ticks: number[] = [];
+        for (let value = 0; value <= scaleMax; value += scaleStep) ticks.push(value);
         const columnsStyle = {
           gridTemplateColumns: `36px repeat(${operationBars.length}, minmax(48px, 1fr))`,
           width: '100%',
@@ -216,9 +276,9 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string }> = ({ row, he
                             key={segment.key}
                             role="img"
                             tabIndex={0}
-                            aria-label={`${group.operation}, ${group.category}, ${segment.label}: ${group[segment.key]} ejercicios. ${group.exercises[segment.key].join(', ')}`}
+                            aria-label={`${group.operation}, ${group.category}, ${segment.label}: ${group[segment.key]} ejercicios. ${describeBarExercises(group.exercises[segment.key])}`}
                             aria-describedby={id}
-                            title={`${group.category} · ${segment.label}: ${group.exercises[segment.key].join(', ')}`}
+                            title={`${group.category} · ${segment.label}: ${describeBarExercises(group.exercises[segment.key])}`}
                             onMouseEnter={(event) => showBarDetail(group.key, segment.key, event.clientX, event.clientY, group.exercises[segment.key].length)}
                             onMouseLeave={scheduleHideBarDetail}
                             onFocus={(event) => {
@@ -226,7 +286,7 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string }> = ({ row, he
                               showBarDetail(group.key, segment.key, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, group.exercises[segment.key].length);
                             }}
                             onBlur={scheduleHideBarDetail}
-                            className={`block w-9 shrink-0 cursor-help outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-cyan-200 ${segment.color}`}
+                            className={`block w-full max-w-12 shrink-0 cursor-help outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-cyan-200 ${segment.color}`}
                             style={{ height: `${(group[segment.key] / group.total) * 100}%` }}
                           />
                         ))}
@@ -260,25 +320,319 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string }> = ({ row, he
         <div id={id} role="tooltip" tabIndex={0} aria-live="polite" onMouseEnter={cancelHideBarDetail} onMouseLeave={scheduleHideBarDetail} onFocus={cancelHideBarDetail} onBlur={scheduleHideBarDetail} className="fixed z-[100] max-h-[80vh] overflow-y-auto rounded-xl border border-cyan-400/50 bg-slate-950/95 p-3 text-xs text-slate-300 shadow-2xl backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300" style={{ left: activeBarDetail.left, top: activeBarDetail.top, width: Math.min(320, window.innerWidth - 16) }}>
           <strong className="text-slate-100">{activeGroup.operation} · {activeGroup.category}</strong>
           <p className="mt-1 font-semibold text-cyan-200">{activeSegment.label} · {activeExercises.length} {activeExercises.length === 1 ? 'ejercicio' : 'ejercicios'}</p>
-          {activeExercises.length > 0 && <ul className="mt-2 grid grid-cols-2 gap-1 select-text">{activeExercises.map((exercise, index) => <li key={`${exercise}-${index}`} className="rounded-md bg-slate-900 px-2 py-1 font-mono text-slate-100">{exercise}</li>)}</ul>}
+          {activeExercises.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-1 select-text">{activeExercises.map((exercise, index) => <li key={`${exercise.question}-${index}`} className="min-w-0 break-words rounded-md bg-slate-900 px-2 py-1.5"><div className="font-mono text-slate-100">{exercise.question}</div>{exercise.studentAnswer !== undefined && exercise.studentAnswer !== null && <div className="mt-0.5 text-cyan-200">Respuesta del alumno: {displayAnswer(exercise.studentAnswer)}</div>}{exercise.expectedAnswer !== undefined && exercise.expectedAnswer !== null && <div className="mt-0.5 text-emerald-200">Respuesta esperada: {displayAnswer(exercise.expectedAnswer)}</div>}</li>)}</ul>}
         </div>,
         document.body
       )}
     </div>
   );
 };
+type ResultMode = 'individual' | 'operations' | 'problems' | 'unclassified';
+const RESULT_MODE_ORDER: ResultMode[] = ['individual', 'operations', 'problems', 'unclassified'];
+const RESULT_MODE_LABELS: Record<ResultMode, string> = { individual: 'Modo Cálculo Mental', operations: 'Modo Operaciones', problems: 'Modo Problemas', unclassified: 'Modo sin clasificar' };
+const RESULT_MODE_ICONS: Record<ResultMode, string> = { individual: '🧠', operations: '⚙️', problems: '🧩', unclassified: '📋' };
+const PROBLEM_KIND_LABELS: Record<string, string> = { keywords: 'Palabras clave', operation: 'Elegir operación', complete: 'Completar operación', word: 'Problema contextual' };
+
+function problemKindLabel(kind?: string | null): string {
+  return kind ? PROBLEM_KIND_LABELS[kind] || kind : 'Problema contextual';
+}
+
+function normalizeResultMode(mode?: string): ResultMode {
+  if (mode === 'individual' || mode === 'solo') return 'individual';
+  if (mode === 'operations') return 'operations';
+  if (mode === 'problems') return 'problems';
+  // El servidor marcó como "unclassified" los registros anteriores a los modos combinables.
+  // En ese periodo, las pruebas correspondían al modo clásico de cálculo mental.
+  if (mode === 'unclassified') return 'individual';
+  return 'unclassified';
+}
+
+function getModeQuestionGroups(row: RankingRow): Array<[ResultMode, QuestionDetailItem[]]> {
+  const grouped = new Map<ResultMode, QuestionDetailItem[]>();
+  Object.values(row.questionDetail || {}).flat().forEach((question) => {
+    const mode = normalizeResultMode(question.mode);
+    if (!grouped.has(mode)) grouped.set(mode, []);
+    grouped.get(mode)!.push(question);
+  });
+  return RESULT_MODE_ORDER.filter((mode) => grouped.has(mode)).map((mode) => [mode, grouped.get(mode)!]);
+}
+
+function statusTotals(questions: QuestionDetailItem[]) {
+  const correct = questions.filter((question) => question.status === 'correct').length;
+  const wrong = questions.filter((question) => question.status === 'wrong').length;
+  const timeout = questions.filter((question) => question.status === 'timeout').length;
+  const total = correct + wrong + timeout;
+  return { correct, wrong, timeout, total, pct: total ? Math.round(correct / total * 100) : null };
+}
+
+function operationQuestions(questions: QuestionDetailItem[], operation: string): QuestionDetailItem[] {
+  const rank = operationRank(operation);
+  return questions.filter((question) => {
+    if (question.operation) return operationRank(question.operation) === rank;
+    const symbol = question.question.match(/(\u00d7|\+|\u2212|\u00f7)/)?.[0];
+    return symbol ? operationRank(symbol) === rank : false;
+  });
+}
+
+const ModeOperationCards: React.FC<{
+  questions: QuestionDetailItem[];
+  mode: ResultMode;
+  activeOperation: string | null;
+  onSelectOperation: (operation: string) => void;
+}> = ({ questions, mode, activeOperation, onSelectOperation }) => {
+  const numberSenseQuestions = questions.filter(question => question.operation === 'N');
+  const numberSenseActivities = [...new Set(numberSenseQuestions.map(question => question.activityMode).filter(activity => activity === 'number-writing' || activity === 'number-reading'))];
+  const hasUncategorizedNumberSense = numberSenseQuestions.some(question => question.activityMode !== 'number-writing' && question.activityMode !== 'number-reading');
+  const operations: string[] = mode === 'problems'
+    ? [...new Set(questions.map((question) => problemKindLabel(question.problemKind)))]
+    : [...RESULT_OPERATIONS, ...(mode === 'individual' ? numberSenseActivities.map(activity => `N:${activity}`) : []), ...(hasUncategorizedNumberSense || (mode !== 'individual' && numberSenseQuestions.length > 0) ? ['N'] : [])];
+  return <div className="mt-4">
+    <h5 className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-300">{mode === 'problems' ? 'Precisión por tipo de problema' : mode === 'individual' && numberSenseQuestions.length ? 'Precisión por operación y actividad' : 'Precisión por operación'}</h5>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      {operations.map((operation) => {
+        const activityFilter = operation.startsWith('N:') ? operation.slice(2) : null;
+        const subset = mode === 'problems' ? questions.filter((question) => problemKindLabel(question.problemKind) === operation) : activityFilter ? questions.filter(question => question.operation === 'N' && question.activityMode === activityFilter) : operationQuestions(questions, operation);
+        const totals = statusTotals(subset);
+        const selected = activeOperation === operation;
+        const label = mode === 'problems' ? operation : activityFilter ? `Sentido numérico · ${numberSenseActivityLabel(activityFilter).replace(' de números', '')}` : operation === 'N' ? 'Sentido numérico' : (RESULT_OPERATION_NAMES[operation as OperationType] || operation);
+        return <button key={operation} type="button" disabled={!totals.total} aria-pressed={selected} onClick={() => onSelectOperation(operation)} className={`precision-card min-w-0 rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${selected ? 'border-cyan-400/70 bg-cyan-950/40' : 'border-slate-700 bg-slate-950/70 hover:border-slate-500'} disabled:cursor-default disabled:opacity-70`}>
+          <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-extrabold text-slate-100">{label}</span><strong className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-sm ${totals.pct === null ? 'bg-slate-800 text-slate-400' : totals.pct >= 80 ? 'bg-emerald-500/15 text-emerald-300' : totals.pct >= 50 ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300'}`}>{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div>
+          <div className="mt-1 text-[10px] text-slate-400">{totals.total ? `${totals.total} ${totals.total === 1 ? 'pregunta' : 'preguntas'}` : 'Sin ejercicios'}</div>
+          <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-800" role="img" aria-label={`${label}: ${totals.correct} correctas, ${totals.wrong} incorrectas y ${totals.timeout} sin tiempo`}>
+            {totals.total > 0 && <><span className="bg-emerald-400" style={{ width: `${totals.correct / totals.total * 100}%` }} /><span className="bg-rose-400" style={{ width: `${totals.wrong / totals.total * 100}%` }} /><span className="bg-slate-500" style={{ width: `${totals.timeout / totals.total * 100}%` }} /></>}
+          </div>
+          <div className="mt-1 flex flex-wrap gap-x-2 text-[9px] text-slate-400"><span className="text-emerald-300">{totals.correct} correctas</span><span className="text-rose-300">{totals.wrong} incorrectas</span><span>{totals.timeout} sin tiempo</span></div>
+        </button>;
+      })}
+    </div>
+    {activeOperation && <button type="button" onClick={() => onSelectOperation(activeOperation)} className="mt-2 text-[11px] font-semibold text-cyan-300 underline decoration-cyan-500/40 underline-offset-2">Mostrar todas las operaciones</button>}
+  </div>;
+};
+
+function displayAnswer(value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'Sin respuesta registrada';
+  if (typeof value === 'object') {
+    const answer = value as { operation?: unknown; value?: unknown };
+    if (answer.operation !== undefined && answer.value !== undefined) {
+      const operation = String(answer.operation);
+      const operationName: Record<string, string> = {
+        '+': 'Suma',
+        '\u2212': 'Resta',
+        '\u00d7': 'Multiplicaci\u00f3n',
+        '\u00f7': 'Divisi\u00f3n',
+      };
+      return `${operationName[operation] || operation}: ${displayAnswer(answer.value)}`;
+    }
+    return JSON.stringify(value);
+  }
+  return String(value);
+}
+
+function formatQuestionElapsed(elapsedMs?: number): string | null {
+  if (typeof elapsedMs !== 'number' || !Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
+  return elapsedMs < 1000 ? `${Math.round(elapsedMs)} ms` : `${(elapsedMs / 1000).toFixed(1)} s`;
+}
+
+const ModeExerciseMatrix: React.FC<{ row: RankingRow; mode: ResultMode; operationFilter: string | null }> = ({ row, mode, operationFilter }) => {
+  const senseActivityFilter = mode === 'individual' && operationFilter?.startsWith('N:') ? operationFilter.slice(2) : null;
+  const entries = Object.entries(row.questionDetail || {})
+    .map(([operation, questions]) => [operation, questions.filter(question => normalizeResultMode(question.mode) === mode && (!operationFilter || (senseActivityFilter ? operation === 'N' && question.activityMode === senseActivityFilter : mode === 'problems' ? problemKindLabel(question.problemKind) === operationFilter : operation === operationFilter)))] as [string, QuestionDetailItem[]])
+    .filter(([, questions]) => questions.length > 0)
+    .sort(([a], [b]) => compareOperations(a, b));
+  if (!entries.length) return <div className="py-5 text-center text-xs text-slate-500">No hay ejercicios para mostrar en esta selección.</div>;
+  return <div className="mt-4 space-y-4">
+    {entries.map(([operation, questions]) => {
+      const grouped = mode === 'individual' && isMultiplicationOperation(operation) ? groupMultiplicationQuestions(questions) : mode === 'individual' && operation === 'N' ? (['number-writing','number-reading'] as const).map(activity => [activity === 'number-writing' ? 'Escritura de números' : 'Lectura de números', questions.filter(question => question.activityMode === activity)] as [string, QuestionDetailItem[]]).filter(([, rows]) => rows.length > 0) : [['', questions] as [string, QuestionDetailItem[]]];
+      const totals = statusTotals(questions);
+      return <section key={operation} className="rounded-xl border border-slate-700/80 bg-slate-950/40 p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-extrabold uppercase tracking-wide text-slate-200">{mode === 'problems' ? `Problemas · ${RESULT_OPERATION_NAMES[operation as OperationType] || operation}` : `Operación · ${operation === 'N' ? 'Sentido numérico' : RESULT_OPERATION_NAMES[operation as OperationType] || operation}`}</h5><span className="text-[10px] text-slate-400">{totals.correct} correctas · {totals.wrong} incorrectas · {totals.timeout} sin tiempo · {totals.pct ?? '—'}%</span></div>
+        {grouped.map(([table, rowQuestions]) => <div key={`${operation}-${table || 'questions'}`} className="mb-3 last:mb-0">{table && <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">{operation === 'N' ? table : `Tabla ${table}`}</div>}<div className={`grid gap-1.5 ${mode === 'individual' && isMultiplicationOperation(operation) ? 'grid-flow-col auto-cols-[minmax(100px,1fr)] overflow-x-auto pb-1' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'}`}>
+          {rowQuestions.map((question, index) => {
+            const color = question.status === 'correct' ? 'border-emerald-500/30 bg-emerald-500/10' : question.status === 'wrong' ? 'border-rose-500/30 bg-rose-500/10' : 'border-slate-700 bg-slate-800/80';
+            const hasStudentAnswer = question.studentAnswer !== undefined && question.studentAnswer !== null;
+            const hasExpectedAnswer = question.expectedAnswer !== undefined && question.expectedAnswer !== null;
+            const elapsedMs = (question as QuestionDetailItem & { elapsedMs?: number }).elapsedMs;
+            const elapsedLabel = formatQuestionElapsed(elapsedMs);
+            return <article key={`${question.question}-${index}`} className={`min-w-0 rounded-lg border p-3 text-center ${color}`}>
+              <div className="break-words font-mono text-sm font-bold text-slate-100">{question.question || `Tabla ${question.table ?? '?'}`}</div>
+              <div className="mt-1 text-xs font-semibold text-slate-300">{question.status === 'correct' ? 'Correcto' : question.status === 'wrong' ? 'Incorrecto' : 'Sin tiempo'}</div>
+              {question.operation === 'N' && typeof question.digitLevel === 'number' && <div className="mt-1 text-[10px] font-bold text-cyan-200">Nivel {question.digitLevel} · {question.activityMode === 'number-writing' ? 'Escritura' : question.activityMode === 'number-reading' ? 'Lectura' : 'Sentido numérico'}</div>}
+              {(hasStudentAnswer || hasExpectedAnswer || elapsedLabel) && <div className="mt-2 space-y-0.5 border-t border-white/10 pt-2 text-[10px] text-slate-300">
+                {hasStudentAnswer && <div>Respuesta del alumno: {displayAnswer(question.studentAnswer)}</div>}
+                {hasExpectedAnswer && <div>Respuesta esperada: {displayAnswer(question.expectedAnswer)}</div>}
+                {elapsedLabel && <div>Tiempo de respuesta: {elapsedLabel}</div>}
+              </div>}
+            </article>;
+          })}
+        </div></div>)}
+      </section>;
+    })}
+  </div>;
+};
+
+const PROBLEM_STAGE_LABELS: Record<string, string> = {
+  keyword: 'Escritura de palabras clave',
+  operation: 'Elección o escritura de la operación',
+  solve: 'Resolución de la operación',
+};
+
+const VERTICAL_STEP_SUBJECTS: Record<string, string> = {
+  carry: 'La llevada que anotó',
+  result: 'El resultado que escribió',
+  borrow: 'El préstamo que marcó',
+  partial: 'El producto parcial que escribió',
+  final_sum: 'La suma final que escribió',
+  quotient: 'La cifra del cociente que eligió',
+  product: 'El producto que colocó debajo',
+  remainder: 'La resta intermedia que escribió',
+  bring_down: 'La cifra que bajó',
+};
+
+function normalizeProblemQuestion(value?: string | null): string {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+}
+
+const VerticalStepErrors: React.FC<{ errors: NonNullable<RankingRow['stepErrors']>; mode: ResultMode }> = ({ errors, mode }) => <details className="mt-3 rounded-xl border border-rose-500/20 bg-rose-950/20 p-3">
+  <summary className="cursor-pointer text-xs font-bold text-rose-200">{mode === 'problems' ? 'Errores en pasos de operación vertical' : 'Errores de procedimiento'} · {errors.length}</summary>
+  <ul className="mt-2 grid gap-1.5 text-[11px] text-slate-300 sm:grid-cols-2">{errors.map((error, index) => {
+    const meta = OPERATION_STEP_META[error.operation]?.[error.stepType];
+    const operation = RESULT_OPERATION_NAMES[error.operation] || error.operation;
+    const label = meta?.label || error.stepNote || error.stepType;
+    const subject = VERTICAL_STEP_SUBJECTS[error.stepType] || 'Lo que escribió en este paso';
+    return <li key={`${error.questionNumber}-${error.stepNumber}-${index}`} className="rounded-md bg-slate-950/60 px-2.5 py-2">
+      <strong>{mode === 'problems' ? `Problema ${error.questionNumber}` : `Pregunta ${error.questionNumber}`} · {operation} · {label}</strong>
+      <div className="mt-1 text-slate-400">{meta?.help || error.stepNote || 'Revise este paso del procedimiento.'}</div>
+      <div className="mt-1">{error.placeLabel ? `En ${error.placeLabel}, ` : ''}{subject}: <strong className="text-rose-200">{error.entered}</strong>; se esperaba <strong className="text-emerald-200">{error.expected}</strong>.</div>
+      {mode === 'problems' && error.question && <div className="mt-1 text-slate-500">{error.question}</div>}
+    </li>;
+  })}</ul>
+</details>;
+
+const ProblemProcessDetails: React.FC<{ row: RankingRow; questions: QuestionDetailItem[]; operationFilter: string | null }> = ({ row, questions, operationFilter }) => {
+  const summary = row.problemResults;
+  if (!summary?.items?.length) return <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs text-amber-200">Esta prueba no guardó el detalle de los intentos por etapa.</p>;
+  const modalityKind = summary.modality === 'keywords' ? 'Palabras clave' : summary.modality === 'operation' ? 'Elegir operación' : summary.modality === 'complete' ? 'Completar operación' : 'Problema contextual';
+  const items = summary.items.filter((item) => {
+    if (!operationFilter) return true;
+    const matchedQuestion = questions.find((question) => normalizeProblemQuestion(question.question) === normalizeProblemQuestion(item.problem));
+    return matchedQuestion ? problemKindLabel(matchedQuestion.problemKind) === operationFilter : modalityKind === operationFilter;
+  });
+  if (!items.length) return null;
+  const identification = operationFilter
+    ? { attempted: items.length, correct: items.filter(item => item.identificationCorrect).length }
+    : summary.identification;
+  const solving = operationFilter
+    ? { attempted: items.filter(item => item.solvingAttempted).length, correct: items.filter(item => item.solvingCorrect).length }
+    : summary.solving;
+  return <section className="mt-3 rounded-xl border border-cyan-500/20 bg-cyan-950/10 p-3">
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-extrabold text-cyan-100">En qué parte del proceso se equivocó</h5><span className="text-[10px] text-slate-400">{identification.correct}/{identification.attempted} identificaciones correctas · {solving.correct}/{solving.attempted} resoluciones correctas</span></div>
+    <div className="space-y-2">{items.map((item, index) => <article key={`${item.problemId}-${index}`} className="rounded-lg border border-slate-700 bg-slate-950/60 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2"><p className="min-w-0 flex-1 text-xs font-semibold leading-relaxed text-slate-100">{item.problem || 'Enunciado no guardado'}</p><span className={item.completed ? 'text-[10px] font-bold text-emerald-300' : 'text-[10px] font-bold text-rose-300'}>{item.completed ? 'Completado' : 'Sin completar'}</span></div>
+      {item.attempts?.length ? <ol className="mt-2 space-y-1.5">{item.attempts.map((attempt, attemptIndex) => <li key={`${attempt.stage}-${attemptIndex}`} className={`rounded-md px-2.5 py-2 text-[11px] ${attempt.correct ? 'bg-emerald-500/[0.07] text-emerald-100' : 'bg-rose-500/[0.08] text-rose-100'}`}><div className="flex flex-wrap justify-between gap-1"><strong>{PROBLEM_STAGE_LABELS[attempt.stage] || attempt.stage}</strong><span>{attempt.correct ? 'Correcto' : 'Aquí hubo un error'}</span></div><div className="mt-1 break-words">Escribió o eligió: {attempt.response || 'Sin respuesta'}{!attempt.correct && <span> · Se esperaba: {attempt.expected || 'No registrado'}</span>}</div></li>)}</ol> : <p className="mt-2 text-[10px] text-amber-200">Se registró el resultado del problema, pero no las respuestas de cada etapa.</p>}
+    </article>)}</div>
+  </section>;
+};
+
+const ModeResultsSection: React.FC<{
+  row: RankingRow;
+  mode: ResultMode;
+  questions: QuestionDetailItem[];
+  visualization: 'matrix' | 'bars';
+  operationFilter: string | null;
+  onSelectOperation: (operation: string) => void;
+}> = ({ row, mode, questions, visualization, operationFilter, onSelectOperation }) => {
+  const totals = statusTotals(questions);
+  const detail: NonNullable<RankingRow['questionDetail']> = {};
+  questions.forEach((question) => {
+    const operation = Object.entries(row.questionDetail || {}).find(([, rows]) => rows.includes(question))?.[0] || 'other';
+    if (!detail[operation]) detail[operation] = [];
+    detail[operation].push(question);
+  });
+  const filteredDetail: NonNullable<RankingRow['questionDetail']> = {};
+  Object.entries(detail).forEach(([operation, rows]) => {
+    const senseActivityFilter = mode === 'individual' && operationFilter?.startsWith('N:') ? operationFilter.slice(2) : null;
+    const selected = rows.filter((question) => !operationFilter || (senseActivityFilter ? operation === 'N' && question.activityMode === senseActivityFilter : mode === 'problems' ? problemKindLabel(question.problemKind) === operationFilter : operation === operationFilter));
+    if (selected.length) filteredDetail[operation] = selected;
+  });
+  const operationCount = Object.keys(detail).length;
+  const stepErrors = (row.stepErrors || []).filter((error) => {
+    if (normalizeResultMode(error.questionMode) !== mode) return false;
+    if (mode !== 'problems') return !operationFilter || (!operationFilter.startsWith('N:') && error.operation === operationFilter);
+    if (!operationFilter) return true;
+    return questions.some((question) => problemKindLabel(question.problemKind) === operationFilter && normalizeProblemQuestion(question.question) === normalizeProblemQuestion(error.question));
+  });
+  return <section className="rounded-2xl border border-slate-700 bg-slate-900/80 p-4 sm:p-5" data-result-mode={mode}>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-3"><div className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-950 text-lg">{RESULT_MODE_ICONS[mode]}</span><div><h4 className="font-extrabold text-base text-slate-100">{RESULT_MODE_LABELS[mode]}</h4><p className="text-[11px] text-slate-400">{mode === 'unclassified' ? 'Registro anterior: el modo no quedó guardado' : `${totals.total} ${totals.total === 1 ? 'pregunta' : 'preguntas'} · ${operationCount} ${operationCount === 1 ? 'operación' : 'operaciones'}`}</p></div></div><div className="flex items-center gap-3 text-[11px]"><span className="text-emerald-300">{totals.correct} correctas</span><span className="text-rose-300">{totals.wrong} incorrectas</span><span className="text-slate-400">{totals.timeout} sin tiempo</span><strong className="rounded-lg bg-cyan-950 px-2.5 py-1 font-mono text-sm text-cyan-200">{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div></div>
+    <ModeOperationCards questions={questions} mode={mode} activeOperation={operationFilter} onSelectOperation={onSelectOperation} />
+    {mode === 'problems' && <ProblemProcessDetails row={row} questions={questions} operationFilter={operationFilter} />}
+    {stepErrors.length > 0 && <VerticalStepErrors errors={stepErrors} mode={mode} />}
+    {visualization === 'bars' ? <ExerciseBars row={{ ...row, questionDetail: filteredDetail }} mode={mode} scopeKey={mode} /> : <ModeExerciseMatrix row={row} mode={mode} operationFilter={operationFilter} />}
+  </section>;
+};
+
+function printSelectedStudentDetails(
+  student: RankingRow,
+  testName: string,
+  testDate: string,
+  visualization: 'matrix' | 'bars'
+): void {
+  const selectedPanel = document.querySelector<HTMLElement>('[data-print-student-details]');
+  if (!selectedPanel) return;
+  const originalTitle = document.title;
+  const safeName = student.name.trim().replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '');
+  const printRoot = selectedPanel.cloneNode(true) as HTMLElement;
+  printRoot.classList.add('pdf-student-print-root');
+  printRoot.querySelectorAll('details').forEach((details) => { details.open = true; });
+  const reportHeader = document.createElement('header');
+  reportHeader.className = 'pdf-report-banner';
+  reportHeader.innerHTML = `
+    <div class="pdf-report-brand">MATH-ATTACK <span>·</span> REPORTE DE EVALUACIÓN</div>
+    <div class="pdf-report-heading">
+      <div><h1>Desempeño del alumno</h1><p>${visualization === 'matrix' ? 'Detalle de respuestas por modo y operación' : 'Resultados visuales por modo y operación'}</p></div>
+      <div class="pdf-report-grade"><span>GRADO</span><strong></strong></div>
+    </div>
+    <div class="pdf-report-meta">
+      <div><span>ALUMNO</span><strong class="pdf-report-student"></strong></div>
+      <div><span>EVALUACIÓN</span><strong class="pdf-report-test"></strong></div>
+      <div><span>FECHA</span><strong class="pdf-report-date"></strong></div>
+      <div><span>PUNTAJE</span><strong class="pdf-report-score"></strong></div>
+    </div>`;
+  reportHeader.querySelector('.pdf-report-grade strong')!.textContent = student.grade || 'Sin grado';
+  reportHeader.querySelector('.pdf-report-student')!.textContent = student.name;
+  reportHeader.querySelector('.pdf-report-test')!.textContent = testName;
+  reportHeader.querySelector('.pdf-report-date')!.textContent = testDate;
+  reportHeader.querySelector('.pdf-report-score')!.textContent = `${student.score} pts · ${student.pct}%`;
+  printRoot.prepend(reportHeader);
+  document.body.appendChild(printRoot);
+  document.title = `Evaluacion_${safeName}_${visualization === 'matrix' ? 'Matriz' : 'Grafica'}`;
+  document.body.classList.add('print-selected-student-details');
+  const cleanup = () => {
+    document.body.classList.remove('print-selected-student-details');
+    printRoot.remove();
+    document.title = originalTitle;
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  window.print();
+}
+
 interface PruebasViewProps {
   rows: RankingRow[];
   onSelectStudent: (name: string) => void;
+  onDeleteResult: (id: number) => void;
   playerAvatarMap: Map<string, any>;
 }
 
 export const PruebasView: React.FC<PruebasViewProps> = ({
   rows,
   onSelectStudent,
+  onDeleteResult,
   playerAvatarMap
 }) => {
   const examRows = rows.filter((r) => r.isExam);
+  const getStudentGrade = (row: RankingRow) =>
+    String(row.grade || '').trim() ||
+    String(playerAvatarMap.get(row.name.trim().toLocaleLowerCase())?.grade || '').trim() ||
+    '—';
 
   // Group by Date
   const dateGroups = React.useMemo(() => {
@@ -301,6 +655,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
   const [selectedStudentId, setSelectedStudentId] = useState<number | null>(null);
   const [exerciseVisualization, setExerciseVisualization] = useState<'matrix' | 'bars'>('matrix');
   const [groupGraphOpen, setGroupGraphOpen] = useState(false);
+  const [detailOperationFilters, setDetailOperationFilters] = useState<Partial<Record<ResultMode, string>>>({});
 
   if (!examRows.length) {
     return (
@@ -431,6 +786,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                 onClick={() => {
                   setSelectedTestId(title);
                   setSelectedStudentId(sorted[0]?.id || null);
+                  setDetailOperationFilters({});
                 }}
                 className="p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-cyan-400/40 text-left transition-all shadow-md group"
               >
@@ -469,6 +825,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
   const top3 = currentTestResults.slice(0, 3);
   const selectedStudentRow =
     currentTestResults.find((r) => r.id === selectedStudentId) || currentTestResults[0];
+  const selectedStudentModeGroups = selectedStudentRow ? getModeQuestionGroups(selectedStudentRow) : [];
   const groupSummaryRow = (() => {
     if (!currentTestResults.length) return null;
     const questionDetail: NonNullable<RankingRow['questionDetail']> = {};
@@ -517,7 +874,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
           return (
             <div
               key={r.id}
-              onClick={() => setSelectedStudentId(r.id)}
+              onClick={() => { setSelectedStudentId(r.id); setDetailOperationFilters({}); }}
               className={`p-3.5 rounded-2xl border text-center transition-all cursor-pointer ${
                 selectedStudentRow?.id === r.id
                   ? 'bg-slate-900 border-cyan-400 shadow-md ring-1 ring-cyan-400/50'
@@ -526,7 +883,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
             >
               <div className="text-2xl mb-1">{medal}</div>
               <div className="font-bold text-sm text-slate-100">{r.name}</div>
-              <div className="text-xs text-slate-400">{r.grade || 'Sin grado'}</div>
+              <div className="text-xs text-slate-400">{getStudentGrade(r) === '—' ? 'Sin grado' : getStudentGrade(r)}</div>
               {r.group && <div className="text-[11px] text-slate-500">{r.group}</div>}
               <div className="mt-2 text-base font-extrabold font-mono text-amber-300">
                 {(r.score || 0).toLocaleString()} pts
@@ -592,7 +949,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                   <tr
                     key={r.id}
                     aria-selected={isSelected}
-                    onClick={() => setSelectedStudentId(r.id)}
+                    onClick={() => { setSelectedStudentId(r.id); setDetailOperationFilters({}); }}
                     className={`cursor-pointer transition-colors ${
                       isSelected ? 'bg-cyan-400/20 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.35)]' : 'hover:bg-slate-800/40'
                     }`}
@@ -608,8 +965,8 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-400">{r.grade || playerAvatarMap.get(r.name.trim().toLocaleLowerCase())?.grade || '—'}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{r.group || '—'}</td>
+                    <td className="py-2.5 px-3 text-slate-400">{getStudentGrade(r)}</td>
+                    <td className="py-2.5 px-3 text-slate-400">{r.group || r.groups?.map(item => item.name).filter(Boolean).join(', ') || playerAvatarMap.get(r.name.trim().toLocaleLowerCase())?.groupLabel || '—'}</td>
                     <td className="py-2.5 px-4 text-right font-bold font-mono text-amber-300">
                       {(r.score || 0).toLocaleString()}
                     </td>
@@ -628,13 +985,20 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                     </td>
                     <td className="py-2.5 px-3 text-slate-400 font-mono">{r.time}</td>
                     <td className="py-2.5 px-3 text-center">
-                      <span
-                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                          isSelected ? 'bg-cyan-500/30 text-cyan-200' : 'text-slate-400'
-                        }`}
-                      >
-                        {isSelected ? 'Mostrando' : 'Ver ejercicios'}
-                      </span>
+                      {isSelected ? (
+                        <button
+                          type="button"
+                          onClick={event => { event.stopPropagation(); onDeleteResult(r.id); }}
+                          aria-label={`Eliminar resultado publicado de ${r.name}`}
+                          title={`Eliminar resultado de ${r.name}`}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-bold text-rose-200 transition-colors hover:border-rose-300/60 hover:bg-rose-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-300"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Borrar
+                        </button>
+                      ) : (
+                        <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-400">Ver ejercicios</span>
+                      )}
                     </td>
                   </tr>
                 );
@@ -646,7 +1010,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
 
       {/* Exercise Matrix Grid Panel for Selected Student */}
       {selectedStudentRow && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg">
+        <div data-print-student-details className="p-4 sm:p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-lg">
           <div className="flex flex-col gap-3 pb-3 mb-4 border-b border-white/5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
               <StudentAvatar name={selectedStudentRow.name} avatarConfig={playerAvatarMap.get(selectedStudentRow.name.toLowerCase())?.avatar} size={42} />
@@ -666,6 +1030,9 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                 <button type="button" aria-pressed={exerciseVisualization === 'matrix'} onClick={() => setExerciseVisualization('matrix')} className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${exerciseVisualization === 'matrix' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-100'}`}>Matriz</button>
                 <button type="button" aria-pressed={exerciseVisualization === 'bars'} onClick={() => setExerciseVisualization('bars')} className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${exerciseVisualization === 'bars' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-100'}`}>Gráfica</button>
               </div>
+              <button type="button" title="En impresión, selecciona Guardar como PDF" onClick={() => printSelectedStudentDetails(selectedStudentRow, selectedTestId, selectedDate || '', exerciseVisualization)} aria-label={`Generar PDF de ${exerciseVisualization === 'matrix' ? 'matriz' : 'gráfica'} de ${selectedStudentRow.name}`} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-xs font-bold text-indigo-200 transition-colors hover:bg-indigo-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300">
+                <Printer className="h-3.5 w-3.5" /><span>Generar PDF</span>
+              </button>
               {exerciseVisualization === 'matrix' && <div className="flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1 text-emerald-400 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -679,95 +1046,44 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
             </div>
           </div>
 
-          {/* If questionDetail exists */}
-          {exerciseVisualization === 'bars' ? (
-            <ExerciseBars row={selectedStudentRow} />
-          ) : selectedStudentRow.questionDetail && Object.values(selectedStudentRow.questionDetail).some((items) => items.length > 0) ? (
-            <div className="space-y-4">
-              {Object.entries(selectedStudentRow.questionDetail).filter(([, questions]) => questions.length > 0).sort(([a], [b]) => compareOperations(a, b)).map(([op, questions]) => (
-                <div key={op}>
-                  <div className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                    Operación {op}
-                  </div>
-                  <div className="space-y-2">
-                  {(isMultiplicationOperation(op)
-                    ? groupMultiplicationQuestions(questions).map(([table, tableQuestions]) => [table, tableQuestions.sort((a, b) => compareTableNumbers(String(a.b ?? ''), String(b.b ?? '')) || a.question.localeCompare(b.question, 'es', { numeric: true }))] as [string, typeof questions])
-                    : [['', [...questions].sort((a, b) => a.question.localeCompare(b.question, 'es', { numeric: true }))] as [string, typeof questions]]
-                  ).map(([table, rowQuestions]) => (
-                    <div key={`${op}-${table || 'questions'}`} className={isMultiplicationOperation(op) ? 'overflow-x-auto pb-1' : 'overflow-x-auto pb-1'}>
-                      {isMultiplicationOperation(op) && <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Tabla {table}</div>}
-                      <div className={`grid gap-1.5 ${isMultiplicationOperation(op) ? 'grid-flow-col auto-cols-[minmax(82px,1fr)]' : 'min-w-[680px] grid-cols-8'}`}>
-                    {rowQuestions.map((q, idx) => {
-                      const isOk = q.status === 'correct';
-                      const isWrong = q.status === 'wrong';
-
-                      return (
-                        <div
-                          key={idx}
-                          className={`flex flex-col justify-center rounded-lg border text-center font-mono ${rowQuestions.length <= 4 ? 'min-h-[104px] gap-2 px-3 py-4' : 'min-h-[76px] gap-1 px-1 py-2'} ${
-                            isOk
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                              : isWrong
-                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                              : 'bg-slate-800 border-slate-700 text-slate-400'
-                          }`}
-                        >
-                          <div className={`break-words font-bold leading-tight text-slate-100 ${rowQuestions.length <= 4 ? 'text-base sm:text-lg' : 'text-[11px]'}`}>{q.question || `Tabla ${q.table ?? '—'}`}</div>
-                          <div className={`opacity-80 ${rowQuestions.length <= 4 ? 'text-sm sm:text-base' : 'text-[10px]'}`}>
-                            {isOk ? '✓ Correcto' : isWrong ? '✗ Incorrecto' : 'Sin tiempo'}
-                          </div>
-                        </div>
-                      );
-                    })}
-                      </div>
-                    </div>
-                  ))}
-                  </div>
-                </div>
+          {selectedStudentModeGroups.length > 0 ? (
+            <div className="space-y-5" data-testid="student-mode-details">
+              {selectedStudentModeGroups.map(([mode, questions]) => (
+                <ModeResultsSection
+                  key={mode}
+                  row={selectedStudentRow}
+                  mode={mode}
+                  questions={questions}
+                  visualization={exerciseVisualization}
+                  operationFilter={detailOperationFilters[mode] || null}
+                  onSelectOperation={(operation) => setDetailOperationFilters(current => {
+                    const next = { ...current };
+                    if (next[mode] === operation) delete next[mode];
+                    else next[mode] = operation;
+                    return next;
+                  })}
+                />
               ))}
             </div>
           ) : selectedStudentRow.tableDetail && Object.values(selectedStudentRow.tableDetail).some((tables) => Object.keys(tables).length > 0) ? (
-            /* Fallback to tableDetail */
-            <div className="space-y-4">
+            <div className="space-y-4" data-testid="legacy-exercise-details">
+              <div className="rounded-xl border border-cyan-500/20 bg-cyan-950/20 p-3 text-xs text-cyan-100"><strong>Modo Cálculo Mental.</strong> Este registro anterior conserva el resumen por operación y tabla, pero no el detalle de cada pregunta.</div>
               {Object.entries(selectedStudentRow.tableDetail).filter(([, tables]) => Object.keys(tables).length > 0).sort(([a], [b]) => compareOperations(a, b)).map(([op, tables]) => (
-                <div key={op}>
-                  <div className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                    Operación {op}
-                  </div>
-                  <div className="overflow-x-auto pb-2">
-                  <div className="grid min-w-[680px] grid-cols-8 gap-1.5">
+                <section key={op} className="rounded-xl border border-slate-700 bg-slate-950/40 p-3">
+                  <div className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-300">Operación {op}</div>
+                  <div className="overflow-x-auto pb-2"><div className="grid min-w-[680px] grid-cols-8 gap-1.5">
                     {Object.entries(tables).sort(([a], [b]) => compareTableNumbers(a, b)).map(([tbl, stats]) => {
                       const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
-                      return (
-                        <div
-                          key={tbl}
-                          className={`min-h-[76px] rounded-lg border px-1 py-2 text-center ${
-                            stats.timeout > 0
-                              ? 'bg-slate-800/80 border-slate-700 text-slate-300'
-                              : stats.wrong > 0
-                              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                              : pct >= 80
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                              : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                          }`}
-                        >
-                          <div className="text-xs font-bold font-mono">Tabla {tbl}</div>
-                          <div className="text-sm font-extrabold font-mono mt-0.5">{pct}%</div>
-                          <div className="text-[10px] opacity-75 font-mono">
-                            {stats.correct}/{stats.total}
-                          </div>
-                        </div>
-                      );
+                      return <div key={tbl} className={`min-h-[76px] rounded-lg border px-1 py-2 text-center ${stats.timeout > 0 ? 'bg-slate-800/80 border-slate-700 text-slate-300' : stats.wrong > 0 ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : pct >= 80 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'}`}>
+                        <div className="text-xs font-bold font-mono">Tabla {tbl}</div><div className="mt-0.5 font-mono text-sm font-extrabold">{pct}%</div><div className="font-mono text-[10px] opacity-75">{stats.correct}/{stats.total}</div>
+                      </div>;
                     })}
-                  </div>
-                  </div>
-                </div>
+                  </div></div>
+                </section>
               ))}
             </div>
           ) : (
-            <div className="text-center py-6 text-xs text-slate-500">
-              No hay desglose por pregunta individual guardado para este registro anterior.
-            </div>
+            <div className="py-6 text-center text-xs text-slate-500">No hay desglose por pregunta de Cálculo Mental guardado para este registro anterior.</div>
           )}
         </div>
       )}

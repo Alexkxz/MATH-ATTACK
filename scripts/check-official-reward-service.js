@@ -29,7 +29,7 @@ function resultFor(idAttempt, complete = true) {
 const record = resultFor(attemptId);
 record.rankingPublicationId = publicationId;
 const root = {
-  schemaVersion: 1, tests: [{ testId: validTest, status: 'published' }], assignments: [], checkpoints: [], events: [],
+  schemaVersion: 1, tests: [{ testId: validTest, status: 'finished' }], assignments: [], checkpoints: [], events: [],
   attempts: [{ attemptId, testId: validTest, accountPlayerId: playerId, status: 'finished' }],
   results: [record], officialAttempts: [{
     officialAttemptId, testId: validTest, attemptId, accountPlayerId: playerId,
@@ -65,6 +65,10 @@ rejected(() => createOfficialRewardService({ ...serviceOptions(), root: invalidR
 }), 'publicacion oficial no encontrada');
 
 const service = createOfficialRewardService(serviceOptions());
+const activeRoot = JSON.parse(JSON.stringify(root)); activeRoot.tests[0].status = 'active';
+const activeService = createOfficialRewardService({ ...serviceOptions(), root: activeRoot });
+rejected(() => activeService.preview({ testId: validTest, attemptId }), 'la prueba debe detenerse antes de aprobar recompensas');
+rejected(() => activeService.settle({ testId: validTest, attemptId, officialAttemptId, rankingPublicationId: publicationId, eventId: id(), actor: 'admin', reason: 'intento antes de detener' }), 'la prueba debe detenerse antes de aprobar recompensas');
 const before = JSON.stringify(players);
 rejected(() => service.settle({
   testId: validTest, attemptId, officialAttemptId, rankingPublicationId: id(),

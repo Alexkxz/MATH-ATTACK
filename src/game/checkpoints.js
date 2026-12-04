@@ -45,6 +45,8 @@ function buildCheckpointRecord(message, canonicalName, options={}){
 function upsertCheckpoint(records, message, canonicalName, options={}){
   const source=Array.isArray(records)?records:[];
   if(!shouldPersistCheckpoint(message)) return {ranking:source,saved:false,reason:'empty'};
+  // Práctica de Problemas: solo se registran las partidas terminadas (cubre también páginas sin recargar).
+  if(message.setupMode==='problems'&&!message.isExam) return {ranking:source,saved:false,reason:'problems-practice'};
   const index=source.findIndex(record=>record.id===message.id);
   // Conserva la protección histórica exacta: solo `complete:true` bloquea el checkpoint.
   if(index>=0&&source[index]?.complete) return {ranking:source,saved:false,reason:'completed'};

@@ -17,7 +17,7 @@ const { buildPanelState } = require('../src/server/panelState');
 
 // All persistence is an isolated in-memory fixture; no project JSON is opened.
 let ranking = [];
-const players = [{ id: 'acct-1', name: 'Ana Canonica', grade: '3', aureos: 10, experiencia: 0, dailyStreak: {} }];
+const players = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Ana Canonica', grade: '3', aureos: 10, experiencia: 0, dailyStreak: {} }];
 const savedRanking = [];
 const savedPlayers = [];
 const sent = [];
@@ -25,7 +25,7 @@ const aureosLog = [];
 const examFinished = new Map();
 const rooms = new Map();
 const gameSessions = createSessionStore();
-const ws = { readyState: 1, _uid: 'session-1', playerId: 'session-1', playerName: 'Ana Canonica', roomId: null };
+const ws = { readyState: 1, _uid: 'session-1', playerId: 'session-1', _studentAccountPlayerId: '11111111-1111-4111-8111-111111111111', playerName: 'Ana Canonica', roomId: null };
 const wsContext = createWsContext({
   gameSessions,
   rooms,
@@ -50,7 +50,7 @@ const persistCheckpoint = (message, canonicalName) => {
   }
   return result;
 };
-const checkpoint = { type: 'game_checkpoint', id: 'flow-1', name: 'ana canonica', accountPlayerId: 'acct-1', grade: '3', score: 100, correct: 5, total: 5, pct: 100, tblResults: { 2: { total: 5 } } };
+const checkpoint = { type: 'game_checkpoint', id: 'flow-1', name: 'ana canonica', accountPlayerId: '11111111-1111-4111-8111-111111111111', grade: '3', score: 100, correct: 5, total: 5, pct: 100, tblResults: { 2: { total: 5 } } };
 handleGameCheckpoint({
   ws, message: checkpoint, wsContext, sessionStore: gameSessions,
   identity: { getAccountPlayerId, resolveAccountPlayer },

@@ -1,0 +1,3567 @@
+[
+  {
+    "id": "s1",
+    "op": "+",
+    "a": 3,
+    "b": 2,
+    "problem": "Ana tenía 3 manzanas y su mamá le dio 2 más. ¿Cuántas manzanas tiene ahora?",
+    "keywords": [
+      "dio",
+      "más"
+    ],
+    "choices": [
+      "dio",
+      "más",
+      "manzanas",
+      "mamá"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s2",
+    "op": "+",
+    "a": 4,
+    "b": 3,
+    "problem": "Luis juntó 4 estampas rojas y 3 azules. ¿Cuántas estampas juntó en total?",
+    "keywords": [
+      "juntó",
+      "en total"
+    ],
+    "choices": [
+      "juntó",
+      "en total",
+      "rojas",
+      "azules"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s3",
+    "op": "+",
+    "a": 5,
+    "b": 2,
+    "problem": "En una caja hay 5 lápices y agregan 2 más. ¿Cuántos lápices hay ahora?",
+    "keywords": [
+      "agregan",
+      "más"
+    ],
+    "choices": [
+      "agregan",
+      "más",
+      "caja",
+      "lápices"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s4",
+    "op": "+",
+    "a": 6,
+    "b": 3,
+    "problem": "Sofía leyó 6 páginas por la mañana y añadió 3 por la tarde. ¿Cuántas leyó en total?",
+    "keywords": [
+      "añadió",
+      "en total"
+    ],
+    "choices": [
+      "añadió",
+      "en total",
+      "mañana",
+      "tarde"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s5",
+    "op": "+",
+    "a": 7,
+    "b": 2,
+    "problem": "Había 7 pájaros en un árbol y se unieron 2 más. ¿Cuántos pájaros hay ahora?",
+    "keywords": [
+      "unieron",
+      "más"
+    ],
+    "choices": [
+      "unieron",
+      "más",
+      "árbol",
+      "pájaros"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s6",
+    "op": "+",
+    "a": 4,
+    "b": 5,
+    "problem": "Diego tiene 4 canicas y ganó 5 en un juego. ¿Cuántas canicas tiene ahora?",
+    "keywords": [
+      "ganó"
+    ],
+    "choices": [
+      "ganó",
+      "canicas",
+      "juego",
+      "tiene"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s7",
+    "op": "+",
+    "a": 8,
+    "b": 7,
+    "problem": "En el salón hay 8 niñas y 7 niños. ¿Cuántos alumnos hay al sumar ambos grupos?",
+    "keywords": [
+      "sumar",
+      "grupos"
+    ],
+    "choices": [
+      "sumar",
+      "grupos",
+      "niñas",
+      "salón"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s8",
+    "op": "+",
+    "a": 2,
+    "b": 4,
+    "problem": "Marta compró 2 panes y luego compró 4 más. ¿Cuántos panes compró?",
+    "keywords": [
+      "más"
+    ],
+    "choices": [
+      "más",
+      "panes",
+      "Marta",
+      "luego"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s9",
+    "op": "+",
+    "a": 9,
+    "b": 3,
+    "problem": "Un autobús llevaba 9 pasajeros y subieron 3. ¿Cuántos pasajeros lleva ahora?",
+    "keywords": [
+      "subieron"
+    ],
+    "choices": [
+      "subieron",
+      "autobús",
+      "pasajeros",
+      "llevaba"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s10",
+    "op": "+",
+    "a": 5,
+    "b": 4,
+    "problem": "Pablo ahorró 5 pesos el lunes y 4 pesos el martes. ¿Cuánto ahorró en total?",
+    "keywords": [
+      "ahorró",
+      "en total"
+    ],
+    "choices": [
+      "ahorró",
+      "en total",
+      "lunes",
+      "martes"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r1",
+    "op": "−",
+    "a": 40,
+    "b": 32,
+    "problem": "Pancho fue a la tienda con 40 pesos y compró un jugo de 32 pesos. ¿Cuánto dinero le sobró?",
+    "keywords": [
+      "compró",
+      "sobró"
+    ],
+    "choices": [
+      "compró",
+      "sobró",
+      "tienda",
+      "jugo"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r2",
+    "op": "−",
+    "a": 9,
+    "b": 3,
+    "problem": "Julia tenía 9 globos y regaló 3. ¿Cuántos globos le quedan?",
+    "keywords": [
+      "regaló",
+      "quedan"
+    ],
+    "choices": [
+      "regaló",
+      "quedan",
+      "globos",
+      "Julia"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r3",
+    "op": "−",
+    "a": 8,
+    "b": 2,
+    "problem": "Había 8 galletas y se comieron 2. ¿Cuántas galletas quedan?",
+    "keywords": [
+      "comieron",
+      "quedan"
+    ],
+    "choices": [
+      "comieron",
+      "quedan",
+      "galletas",
+      "había"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r4",
+    "op": "−",
+    "a": 10,
+    "b": 4,
+    "problem": "Tomás tenía 10 canicas y le quitaron 4. ¿Cuántas canicas le quedan?",
+    "keywords": [
+      "quitaron",
+      "quedan"
+    ],
+    "choices": [
+      "quitaron",
+      "quedan",
+      "Tomás",
+      "canicas"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r5",
+    "op": "−",
+    "a": 7,
+    "b": 2,
+    "problem": "En una rama había 7 pájaros y volaron 2. ¿Cuántos pájaros quedaron?",
+    "keywords": [
+      "volaron",
+      "quedaron"
+    ],
+    "choices": [
+      "volaron",
+      "quedaron",
+      "rama",
+      "pájaros"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r6",
+    "op": "−",
+    "a": 12,
+    "b": 5,
+    "problem": "Carla tenía 12 pesos y gastó 5. ¿Cuánto dinero le queda?",
+    "keywords": [
+      "gastó",
+      "queda"
+    ],
+    "choices": [
+      "gastó",
+      "queda",
+      "Carla",
+      "dinero"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r7",
+    "op": "−",
+    "a": 9,
+    "b": 3,
+    "problem": "Hay 9 flores y se marchitaron 3. ¿Cuántas flores menos quedan bonitas?",
+    "keywords": [
+      "menos",
+      "quedan"
+    ],
+    "choices": [
+      "menos",
+      "quedan",
+      "flores",
+      "bonitas"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r8",
+    "op": "−",
+    "a": 8,
+    "b": 2,
+    "problem": "Mario tenía 8 lápices y prestó 2. ¿Cuántos lápices conserva?",
+    "keywords": [
+      "prestó",
+      "conserva"
+    ],
+    "choices": [
+      "prestó",
+      "conserva",
+      "Mario",
+      "lápices"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r9",
+    "op": "−",
+    "a": 10,
+    "b": 6,
+    "problem": "Una caja tenía 10 juguetes y sacaron 6. ¿Cuántos juguetes quedaron?",
+    "keywords": [
+      "sacaron",
+      "quedaron"
+    ],
+    "choices": [
+      "sacaron",
+      "quedaron",
+      "caja",
+      "juguetes"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "r10",
+    "op": "−",
+    "a": 7,
+    "b": 1,
+    "problem": "Elena tenía 7 dulces y se comió 1. ¿Cuántos dulces le quedan?",
+    "keywords": [
+      "comió",
+      "quedan"
+    ],
+    "choices": [
+      "comió",
+      "quedan",
+      "Elena",
+      "dulces"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m1",
+    "op": "×",
+    "a": 3,
+    "b": 2,
+    "problem": "Cada bolsa tiene 2 naranjas. Si hay 3 bolsas, ¿cuántas naranjas hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "bolsa",
+      "naranjas",
+      "tres"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m2",
+    "op": "×",
+    "a": 4,
+    "b": 3,
+    "problem": "Cada plato tiene 3 galletas. ¿Cuántas galletas hay en 4 platos?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "plato",
+      "galletas",
+      "cuatro"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m3",
+    "op": "×",
+    "a": 2,
+    "b": 8,
+    "problem": "Una araña tiene 8 patas. ¿Cuántas patas tienen 2 arañas, es decir, el doble?",
+    "keywords": [
+      "doble",
+      "2 arañas"
+    ],
+    "choices": [
+      "doble",
+      "2 arañas",
+      "patas",
+      "araña"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m4",
+    "op": "×",
+    "a": 5,
+    "b": 2,
+    "problem": "Cada caja tiene 2 lápices. ¿Cuántos lápices hay en 5 cajas?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "lápices",
+      "cinco"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m5",
+    "op": "×",
+    "a": 3,
+    "b": 4,
+    "problem": "Sofía lee 3 páginas cada día durante 4 días. ¿Cuántas páginas lee?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "páginas",
+      "Sofía",
+      "días"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m6",
+    "op": "×",
+    "a": 4,
+    "b": 3,
+    "problem": "Cada fila tiene 4 sillas. Si hay 3 filas, ¿cuántas sillas hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "fila",
+      "sillas",
+      "tres"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m7",
+    "op": "×",
+    "a": 5,
+    "b": 2,
+    "problem": "Hay 2 grupos de estampas con 5 estampas en cada grupo. ¿Cuántas estampas hay?",
+    "keywords": [
+      "grupos",
+      "cada grupo"
+    ],
+    "choices": [
+      "grupos",
+      "cada grupo",
+      "estampas",
+      "hay"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m8",
+    "op": "×",
+    "a": 3,
+    "b": 4,
+    "problem": "Cada lápiz cuesta 3 pesos. ¿Cuánto cuestan 4 lápices?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "lápiz",
+      "pesos",
+      "cuestan"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m9",
+    "op": "×",
+    "a": 2,
+    "b": 6,
+    "problem": "Cada equipo tiene 6 jugadores. ¿Cuántos jugadores hay en 2 equipos?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "equipo",
+      "jugadores",
+      "dos"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "m10",
+    "op": "×",
+    "a": 4,
+    "b": 3,
+    "problem": "Pedro ahorra 4 pesos por semana durante 3 semanas. ¿Cuánto ahorra en total?",
+    "keywords": [
+      "por semana",
+      "3 semanas"
+    ],
+    "choices": [
+      "por semana",
+      "3 semanas",
+      "Pedro",
+      "pesos"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d1",
+    "op": "÷",
+    "a": 8,
+    "b": 2,
+    "problem": "Hay 8 galletas para repartir por igual entre 2 niños. ¿Cuántas recibe cada niño?",
+    "keywords": [
+      "repartir por igual",
+      "cada niño"
+    ],
+    "choices": [
+      "repartir por igual",
+      "cada niño",
+      "galletas",
+      "niños"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d2",
+    "op": "÷",
+    "a": 12,
+    "b": 3,
+    "problem": "Se distribuyen 12 lápices por igual entre 3 alumnos. ¿Cuántos recibe cada alumno?",
+    "keywords": [
+      "distribuyen",
+      "entre"
+    ],
+    "choices": [
+      "distribuyen",
+      "entre",
+      "lápices",
+      "alumnos"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d3",
+    "op": "÷",
+    "a": 10,
+    "b": 2,
+    "problem": "Hay 10 naranjas y se ponen 2 en cada bolsa. ¿Cuántas bolsas se llenan?",
+    "keywords": [
+      "cada bolsa"
+    ],
+    "choices": [
+      "cada bolsa",
+      "naranjas",
+      "bolsas",
+      "ponen"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d4",
+    "op": "÷",
+    "a": 12,
+    "b": 3,
+    "problem": "Se acomodan 12 sillas en 3 filas iguales. ¿Cuántas sillas hay en cada fila?",
+    "keywords": [
+      "filas iguales",
+      "cada fila"
+    ],
+    "choices": [
+      "filas iguales",
+      "cada fila",
+      "sillas",
+      "acomodan"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d5",
+    "op": "÷",
+    "a": 6,
+    "b": 2,
+    "problem": "Hay 6 globos para repartir por igual entre 2 amigos. ¿Cuántos recibe cada uno?",
+    "keywords": [
+      "repartir por igual",
+      "cada uno"
+    ],
+    "choices": [
+      "repartir por igual",
+      "cada uno",
+      "globos",
+      "amigos"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d6",
+    "op": "÷",
+    "a": 15,
+    "b": 5,
+    "problem": "Una maestra reparte 15 hojas por igual entre 5 estudiantes. ¿Cuántas recibe cada estudiante?",
+    "keywords": [
+      "por igual",
+      "cada estudiante"
+    ],
+    "choices": [
+      "por igual",
+      "cada estudiante",
+      "maestra",
+      "hojas"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d7",
+    "op": "÷",
+    "a": 8,
+    "b": 4,
+    "problem": "Hay 8 juguetes y se agrupan de 4 en cada caja. ¿Cuántas cajas se necesitan?",
+    "keywords": [
+      "agrupan",
+      "cada caja"
+    ],
+    "choices": [
+      "agrupan",
+      "cada caja",
+      "juguetes",
+      "necesitan"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d8",
+    "op": "÷",
+    "a": 9,
+    "b": 3,
+    "problem": "Hay 9 fresas para partir en partes iguales entre 3 niños. ¿Cuántas recibe cada niño?",
+    "keywords": [
+      "partes iguales",
+      "entre"
+    ],
+    "choices": [
+      "partes iguales",
+      "entre",
+      "fresas",
+      "niños"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d9",
+    "op": "÷",
+    "a": 12,
+    "b": 6,
+    "problem": "Hay 12 huevos y se colocan 6 en cada cartón. ¿Cuántos cartones se llenan?",
+    "keywords": [
+      "cada cartón"
+    ],
+    "choices": [
+      "cada cartón",
+      "huevos",
+      "cartones",
+      "colocan"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "d10",
+    "op": "÷",
+    "a": 10,
+    "b": 2,
+    "problem": "Se comparten 10 pesos por igual entre 2 hermanos. ¿Cuánto recibe cada uno?",
+    "keywords": [
+      "por igual",
+      "cada uno"
+    ],
+    "choices": [
+      "por igual",
+      "cada uno",
+      "pesos",
+      "hermanos"
+    ],
+    "difficulty": 1
+  },
+  {
+    "id": "s11",
+    "op": "+",
+    "a": 18,
+    "b": 23,
+    "difficulty": 2,
+    "problem": "Marina tenía 18 estampas y consiguió 23 más para su álbum. ¿Cuántas estampas tiene ahora?",
+    "keywords": [
+      "consiguió",
+      "más"
+    ],
+    "choices": [
+      "consiguió",
+      "más",
+      "álbum",
+      "Marina"
+    ]
+  },
+  {
+    "id": "s12",
+    "op": "+",
+    "a": 26,
+    "b": 31,
+    "difficulty": 2,
+    "problem": "En la biblioteca acomodaron 26 novelas y 31 cuentos nuevos. ¿Cuántos libros acomodaron en total?",
+    "keywords": [
+      "acomodaron",
+      "en total"
+    ],
+    "choices": [
+      "acomodaron",
+      "en total",
+      "biblioteca",
+      "cuentos"
+    ]
+  },
+  {
+    "id": "s13",
+    "op": "+",
+    "a": 34,
+    "b": 25,
+    "difficulty": 2,
+    "problem": "Un equipo anotó 34 puntos en la primera ronda y 25 en la segunda. ¿Cuántos puntos anotó en total?",
+    "keywords": [
+      "anotó",
+      "en total"
+    ],
+    "choices": [
+      "anotó",
+      "en total",
+      "equipo",
+      "ronda"
+    ]
+  },
+  {
+    "id": "s14",
+    "op": "+",
+    "a": 42,
+    "b": 16,
+    "difficulty": 2,
+    "problem": "La granja recogió 42 huevos por la mañana y 16 por la tarde. ¿Cuántos huevos recogió durante el día?",
+    "keywords": [
+      "recogió",
+      "durante el día"
+    ],
+    "choices": [
+      "recogió",
+      "durante el día",
+      "granja",
+      "mañana"
+    ]
+  },
+  {
+    "id": "s15",
+    "op": "+",
+    "a": 27,
+    "b": 38,
+    "difficulty": 2,
+    "problem": "En una caja guardaron 27 crayones rojos y 38 azules. ¿Cuántos crayones guardaron entre todos?",
+    "keywords": [
+      "guardaron",
+      "entre todos"
+    ],
+    "choices": [
+      "guardaron",
+      "entre todos",
+      "caja",
+      "rojos"
+    ]
+  },
+  {
+    "id": "s16",
+    "op": "+",
+    "a": 15,
+    "b": 47,
+    "difficulty": 2,
+    "problem": "Sofía leyó 15 páginas el lunes y 47 el martes. ¿Cuántas páginas leyó en esos dos días?",
+    "keywords": [
+      "leyó",
+      "esos dos días"
+    ],
+    "choices": [
+      "leyó",
+      "esos dos días",
+      "Sofía",
+      "lunes"
+    ]
+  },
+  {
+    "id": "s17",
+    "op": "+",
+    "a": 36,
+    "b": 28,
+    "difficulty": 2,
+    "problem": "El autobús llevaba 36 pasajeros y subieron 28 en la siguiente parada. ¿Cuántos pasajeros lleva ahora?",
+    "keywords": [
+      "subieron",
+      "ahora"
+    ],
+    "choices": [
+      "subieron",
+      "ahora",
+      "autobús",
+      "parada"
+    ]
+  },
+  {
+    "id": "s18",
+    "op": "+",
+    "a": 24,
+    "b": 59,
+    "difficulty": 2,
+    "problem": "Para una colecta, un grupo reunió 24 latas y otro reunió 59. ¿Cuántas latas reunieron juntos?",
+    "keywords": [
+      "reunió",
+      "juntos"
+    ],
+    "choices": [
+      "reunió",
+      "juntos",
+      "colecta",
+      "grupo"
+    ]
+  },
+  {
+    "id": "s19",
+    "op": "+",
+    "a": 43,
+    "b": 29,
+    "difficulty": 2,
+    "problem": "La tienda vendió 43 panes por la mañana y 29 por la tarde. ¿Cuántos panes vendió en total?",
+    "keywords": [
+      "vendió",
+      "en total"
+    ],
+    "choices": [
+      "vendió",
+      "en total",
+      "tienda",
+      "mañana"
+    ]
+  },
+  {
+    "id": "s20",
+    "op": "+",
+    "a": 32,
+    "b": 56,
+    "difficulty": 2,
+    "problem": "Un jardín tiene 32 flores amarillas y 56 moradas. ¿Cuántas flores hay entre todas?",
+    "keywords": [
+      "tiene",
+      "entre todas"
+    ],
+    "choices": [
+      "tiene",
+      "entre todas",
+      "jardín",
+      "moradas"
+    ]
+  },
+  {
+    "id": "s21",
+    "op": "+",
+    "a": 245,
+    "b": 318,
+    "difficulty": 3,
+    "problem": "El museo recibió 245 visitantes el sábado y 318 el domingo. ¿Cuántas personas lo visitaron durante el fin de semana?",
+    "keywords": [
+      "recibió",
+      "durante el fin de semana"
+    ],
+    "choices": [
+      "recibió",
+      "durante el fin de semana",
+      "museo",
+      "sábado"
+    ]
+  },
+  {
+    "id": "s22",
+    "op": "+",
+    "a": 426,
+    "b": 257,
+    "difficulty": 3,
+    "problem": "Una imprenta produjo 426 cuadernos por la mañana y 257 por la tarde. ¿Cuántos cuadernos produjo ese día?",
+    "keywords": [
+      "produjo",
+      "ese día"
+    ],
+    "choices": [
+      "produjo",
+      "ese día",
+      "imprenta",
+      "mañana"
+    ]
+  },
+  {
+    "id": "s23",
+    "op": "+",
+    "a": 183,
+    "b": 609,
+    "difficulty": 3,
+    "problem": "En una campaña juntaron 183 tapitas en una escuela y 609 en otra. ¿Cuántas tapitas reunieron en total?",
+    "keywords": [
+      "juntaron",
+      "en total"
+    ],
+    "choices": [
+      "juntaron",
+      "en total",
+      "campaña",
+      "escuela"
+    ]
+  },
+  {
+    "id": "s24",
+    "op": "+",
+    "a": 372,
+    "b": 416,
+    "difficulty": 3,
+    "problem": "Un tren recorrió 372 kilómetros en una etapa y 416 en la siguiente. ¿Cuántos kilómetros recorrió en ambas etapas?",
+    "keywords": [
+      "recorrió",
+      "en ambas etapas"
+    ],
+    "choices": [
+      "recorrió",
+      "en ambas etapas",
+      "tren",
+      "etapa"
+    ]
+  },
+  {
+    "id": "s25",
+    "op": "+",
+    "a": 528,
+    "b": 341,
+    "difficulty": 3,
+    "problem": "La cooperativa empacó 528 naranjas y después empacó 341 más. ¿Cuántas naranjas empacó en total?",
+    "keywords": [
+      "empacó",
+      "más"
+    ],
+    "choices": [
+      "empacó",
+      "más",
+      "cooperativa",
+      "naranjas"
+    ]
+  },
+  {
+    "id": "s26",
+    "op": "+",
+    "a": 267,
+    "b": 524,
+    "difficulty": 3,
+    "problem": "Un estadio vendió 267 boletos en la tarde y 524 en la noche. ¿Cuántos boletos vendió en esas funciones?",
+    "keywords": [
+      "vendió",
+      "en esas funciones"
+    ],
+    "choices": [
+      "vendió",
+      "en esas funciones",
+      "estadio",
+      "noche"
+    ]
+  },
+  {
+    "id": "s27",
+    "op": "+",
+    "a": 615,
+    "b": 273,
+    "difficulty": 3,
+    "problem": "La escuela tenía 615 libros en un edificio y 273 en otro. ¿Cuántos libros tenía entre los dos edificios?",
+    "keywords": [
+      "tenía",
+      "entre los dos"
+    ],
+    "choices": [
+      "tenía",
+      "entre los dos",
+      "escuela",
+      "edificio"
+    ]
+  },
+  {
+    "id": "s28",
+    "op": "+",
+    "a": 439,
+    "b": 356,
+    "difficulty": 3,
+    "problem": "Un vivero plantó 439 árboles en primavera y 356 en verano. ¿Cuántos árboles plantó durante esas estaciones?",
+    "keywords": [
+      "plantó",
+      "durante esas estaciones"
+    ],
+    "choices": [
+      "plantó",
+      "durante esas estaciones",
+      "vivero",
+      "verano"
+    ]
+  },
+  {
+    "id": "s29",
+    "op": "+",
+    "a": 194,
+    "b": 738,
+    "difficulty": 3,
+    "problem": "El equipo azul obtuvo 194 puntos y el equipo verde obtuvo 738. ¿Cuántos puntos sumaron entre ambos?",
+    "keywords": [
+      "obtuvo",
+      "entre ambos"
+    ],
+    "choices": [
+      "obtuvo",
+      "entre ambos",
+      "azul",
+      "verde"
+    ]
+  },
+  {
+    "id": "s30",
+    "op": "+",
+    "a": 583,
+    "b": 296,
+    "difficulty": 3,
+    "problem": "Una fábrica armó 583 juguetes el lunes y 296 el martes. ¿Cuántos juguetes armó en esos dos días?",
+    "keywords": [
+      "armó",
+      "esos dos días"
+    ],
+    "choices": [
+      "armó",
+      "esos dos días",
+      "fábrica",
+      "lunes"
+    ]
+  },
+  {
+    "id": "s31",
+    "op": "+",
+    "a": 1248,
+    "b": 2356,
+    "difficulty": 4,
+    "problem": "Una editorial imprimió 1248 libros de cuentos y 2356 de ciencias. ¿Cuántos libros imprimió en total?",
+    "keywords": [
+      "imprimió",
+      "en total"
+    ],
+    "choices": [
+      "imprimió",
+      "en total",
+      "editorial",
+      "cuentos"
+    ]
+  },
+  {
+    "id": "s32",
+    "op": "+",
+    "a": 3187,
+    "b": 2465,
+    "difficulty": 4,
+    "problem": "La ciudad plantó 3187 árboles en el norte y 2465 en el sur. ¿Cuántos árboles plantó en ambas zonas?",
+    "keywords": [
+      "plantó",
+      "en ambas zonas"
+    ],
+    "choices": [
+      "plantó",
+      "en ambas zonas",
+      "ciudad",
+      "norte"
+    ]
+  },
+  {
+    "id": "s33",
+    "op": "+",
+    "a": 4526,
+    "b": 3172,
+    "difficulty": 4,
+    "problem": "Un centro de acopio reunió 4526 kilos de papel y 3172 kilos de cartón. ¿Cuántos kilos reunió entre los dos materiales?",
+    "keywords": [
+      "reunió",
+      "entre los dos materiales"
+    ],
+    "choices": [
+      "reunió",
+      "entre los dos materiales",
+      "acopio",
+      "papel"
+    ]
+  },
+  {
+    "id": "s34",
+    "op": "+",
+    "a": 2639,
+    "b": 4258,
+    "difficulty": 4,
+    "problem": "En dos funciones asistieron 2639 personas a la primera y 4258 a la segunda. ¿Cuántas personas asistieron en total?",
+    "keywords": [
+      "asistieron",
+      "en total"
+    ],
+    "choices": [
+      "asistieron",
+      "en total",
+      "funciones",
+      "primera"
+    ]
+  },
+  {
+    "id": "s35",
+    "op": "+",
+    "a": 3754,
+    "b": 2138,
+    "difficulty": 4,
+    "problem": "Una fábrica armó 3754 bicicletas en junio y 2138 en julio. ¿Cuántas bicicletas armó durante esos meses?",
+    "keywords": [
+      "armó",
+      "durante esos meses"
+    ],
+    "choices": [
+      "armó",
+      "durante esos meses",
+      "fábrica",
+      "junio"
+    ]
+  },
+  {
+    "id": "s36",
+    "op": "+",
+    "a": 1467,
+    "b": 5821,
+    "difficulty": 4,
+    "problem": "El almacén recibió 1467 cajas por la mañana y 5821 por la tarde. ¿Cuántas cajas recibió ese día?",
+    "keywords": [
+      "recibió",
+      "ese día"
+    ],
+    "choices": [
+      "recibió",
+      "ese día",
+      "almacén",
+      "mañana"
+    ]
+  },
+  {
+    "id": "s37",
+    "op": "+",
+    "a": 5342,
+    "b": 2647,
+    "difficulty": 4,
+    "problem": "Una biblioteca tiene 5342 libros infantiles y 2647 juveniles. ¿Cuántos libros tiene entre esas dos secciones?",
+    "keywords": [
+      "tiene",
+      "entre esas dos secciones"
+    ],
+    "choices": [
+      "tiene",
+      "entre esas dos secciones",
+      "biblioteca",
+      "infantiles"
+    ]
+  },
+  {
+    "id": "s38",
+    "op": "+",
+    "a": 2916,
+    "b": 4385,
+    "difficulty": 4,
+    "problem": "Durante una colecta, un barrio juntó 2916 envases y otro 4385. ¿Cuántos envases reunieron juntos?",
+    "keywords": [
+      "juntó",
+      "juntos"
+    ],
+    "choices": [
+      "juntó",
+      "juntos",
+      "barrio",
+      "colecta"
+    ]
+  },
+  {
+    "id": "s39",
+    "op": "+",
+    "a": 4173,
+    "b": 3524,
+    "difficulty": 4,
+    "problem": "Un taller reparó 4173 aparatos en una semana y 3524 en la siguiente. ¿Cuántos aparatos reparó en total?",
+    "keywords": [
+      "reparó",
+      "en total"
+    ],
+    "choices": [
+      "reparó",
+      "en total",
+      "taller",
+      "semana"
+    ]
+  },
+  {
+    "id": "s40",
+    "op": "+",
+    "a": 3286,
+    "b": 4692,
+    "difficulty": 4,
+    "problem": "La granja cosechó 3286 manzanas rojas y 4692 verdes. ¿Cuántas manzanas cosechó entre todas?",
+    "keywords": [
+      "cosechó",
+      "entre todas"
+    ],
+    "choices": [
+      "cosechó",
+      "entre todas",
+      "granja",
+      "rojas"
+    ]
+  },
+  {
+    "id": "s41",
+    "op": "+",
+    "a": 3847,
+    "b": 5276,
+    "difficulty": 5,
+    "problem": "Un distribuidor entregó 3847 paquetes el lunes y 5276 el martes. ¿Cuántos paquetes entregó en esos dos días?",
+    "keywords": [
+      "entregó",
+      "esos dos días"
+    ],
+    "choices": [
+      "entregó",
+      "esos dos días",
+      "distribuidor",
+      "lunes"
+    ]
+  },
+  {
+    "id": "s42",
+    "op": "+",
+    "a": 2678,
+    "b": 5943,
+    "difficulty": 5,
+    "problem": "Un refugio recibió 2678 latas de alimento para perros y 5943 para gatos. ¿Cuántas latas recibió en total?",
+    "keywords": [
+      "recibió",
+      "en total"
+    ],
+    "choices": [
+      "recibió",
+      "en total",
+      "refugio",
+      "perros"
+    ]
+  },
+  {
+    "id": "s43",
+    "op": "+",
+    "a": 4386,
+    "b": 3567,
+    "difficulty": 5,
+    "problem": "Una imprenta produjo 4386 volantes por la mañana y 3567 por la tarde. ¿Cuántos volantes produjo durante el día?",
+    "keywords": [
+      "produjo",
+      "durante el día"
+    ],
+    "choices": [
+      "produjo",
+      "durante el día",
+      "imprenta",
+      "mañana"
+    ]
+  },
+  {
+    "id": "s44",
+    "op": "+",
+    "a": 5194,
+    "b": 2789,
+    "difficulty": 5,
+    "problem": "En una feria se vendieron 5194 boletos el viernes y 2789 el sábado. ¿Cuántos boletos se vendieron en total?",
+    "keywords": [
+      "se vendieron",
+      "en total"
+    ],
+    "choices": [
+      "se vendieron",
+      "en total",
+      "feria",
+      "viernes"
+    ]
+  },
+  {
+    "id": "s45",
+    "op": "+",
+    "a": 3468,
+    "b": 4875,
+    "difficulty": 5,
+    "problem": "La escuela reunió 3468 pesos en una actividad y 4875 en otra. ¿Cuánto dinero reunió entre ambas?",
+    "keywords": [
+      "reunió",
+      "entre ambas"
+    ],
+    "choices": [
+      "reunió",
+      "entre ambas",
+      "escuela",
+      "actividad"
+    ]
+  },
+  {
+    "id": "s46",
+    "op": "+",
+    "a": 6257,
+    "b": 2386,
+    "difficulty": 5,
+    "problem": "Un vivero envió 6257 plantas a una comunidad y 2386 a otra. ¿Cuántas plantas envió en total?",
+    "keywords": [
+      "envió",
+      "en total"
+    ],
+    "choices": [
+      "envió",
+      "en total",
+      "vivero",
+      "comunidad"
+    ]
+  },
+  {
+    "id": "s47",
+    "op": "+",
+    "a": 4759,
+    "b": 3864,
+    "difficulty": 5,
+    "problem": "El museo recibió 4759 visitantes durante el día y 3864 durante la noche especial. ¿Cuántos visitantes recibió en total?",
+    "keywords": [
+      "recibió",
+      "en total"
+    ],
+    "choices": [
+      "recibió",
+      "en total",
+      "museo",
+      "noche"
+    ]
+  },
+  {
+    "id": "s48",
+    "op": "+",
+    "a": 2987,
+    "b": 6435,
+    "difficulty": 5,
+    "problem": "Una granja empacó 2987 huevos en cajas pequeñas y 6435 en cajas grandes. ¿Cuántos huevos empacó entre todas las cajas?",
+    "keywords": [
+      "empacó",
+      "entre todas las cajas"
+    ],
+    "choices": [
+      "empacó",
+      "entre todas las cajas",
+      "granja",
+      "pequeñas"
+    ]
+  },
+  {
+    "id": "s49",
+    "op": "+",
+    "a": 5576,
+    "b": 3298,
+    "difficulty": 5,
+    "problem": "Dos equipos juntaron 5576 puntos y 3298 puntos en el torneo. ¿Cuántos puntos obtuvieron entre los dos?",
+    "keywords": [
+      "juntaron",
+      "entre los dos"
+    ],
+    "choices": [
+      "juntaron",
+      "entre los dos",
+      "equipos",
+      "torneo"
+    ]
+  },
+  {
+    "id": "s50",
+    "op": "+",
+    "a": 1869,
+    "b": 7248,
+    "difficulty": 5,
+    "problem": "Una campaña recolectó 1869 botellas en una colonia y 7248 en otra. ¿Cuántas botellas recolectó en total?",
+    "keywords": [
+      "recolectó",
+      "en total"
+    ],
+    "choices": [
+      "recolectó",
+      "en total",
+      "campaña",
+      "colonia"
+    ]
+  },
+  {
+    "id": "r11",
+    "op": "−",
+    "a": 84,
+    "b": 27,
+    "difficulty": 2,
+    "problem": "Rosa tenía 84 cuentas para hacer pulseras y usó 27. ¿Cuántas cuentas le quedaron?",
+    "keywords": [
+      "usó",
+      "quedaron"
+    ],
+    "choices": [
+      "usó",
+      "quedaron",
+      "Rosa",
+      "pulseras"
+    ]
+  },
+  {
+    "id": "r12",
+    "op": "−",
+    "a": 73,
+    "b": 36,
+    "difficulty": 2,
+    "problem": "Una tienda tenía 73 cuadernos y vendió 36. ¿Cuántos cuadernos quedan después de sustraer los vendidos?",
+    "keywords": [
+      "sustraer",
+      "quedan"
+    ],
+    "choices": [
+      "sustraer",
+      "quedan",
+      "tienda",
+      "vendió"
+    ]
+  },
+  {
+    "id": "r13",
+    "op": "−",
+    "a": 92,
+    "b": 48,
+    "difficulty": 2,
+    "problem": "En el salón había 92 hojas y se repartieron 48. ¿Cuántas hojas quedaron?",
+    "keywords": [
+      "repartieron",
+      "quedaron"
+    ],
+    "choices": [
+      "repartieron",
+      "quedaron",
+      "salón",
+      "hojas"
+    ]
+  },
+  {
+    "id": "r14",
+    "op": "−",
+    "a": 65,
+    "b": 29,
+    "difficulty": 2,
+    "problem": "Mateo ahorró 65 pesos y gastó 29 en una libreta. ¿Cuánto dinero le sobró?",
+    "keywords": [
+      "gastó",
+      "sobró"
+    ],
+    "choices": [
+      "gastó",
+      "sobró",
+      "Mateo",
+      "libreta"
+    ]
+  },
+  {
+    "id": "r15",
+    "op": "−",
+    "a": 87,
+    "b": 35,
+    "difficulty": 2,
+    "problem": "Una caja guardaba 87 canicas; sacaron 35 para jugar. ¿Cuántas canicas siguen en la caja?",
+    "keywords": [
+      "sacaron",
+      "siguen"
+    ],
+    "choices": [
+      "sacaron",
+      "siguen",
+      "caja",
+      "jugar"
+    ]
+  },
+  {
+    "id": "r16",
+    "op": "−",
+    "a": 76,
+    "b": 42,
+    "difficulty": 2,
+    "problem": "El autobús llevaba 76 pasajeros y bajaron 42 en una parada. ¿Cuántos pasajeros continúan en el autobús?",
+    "keywords": [
+      "bajaron",
+      "continúan"
+    ],
+    "choices": [
+      "bajaron",
+      "continúan",
+      "autobús",
+      "parada"
+    ]
+  },
+  {
+    "id": "r17",
+    "op": "−",
+    "a": 59,
+    "b": 23,
+    "difficulty": 2,
+    "problem": "Nora tenía 59 estampas repetidas y regaló 23. ¿Cuántas estampas conserva?",
+    "keywords": [
+      "regaló",
+      "conserva"
+    ],
+    "choices": [
+      "regaló",
+      "conserva",
+      "Nora",
+      "repetidas"
+    ]
+  },
+  {
+    "id": "r18",
+    "op": "−",
+    "a": 98,
+    "b": 54,
+    "difficulty": 2,
+    "problem": "En una canasta había 98 naranjas y se vendieron 54. ¿Cuántas naranjas quedaron?",
+    "keywords": [
+      "se vendieron",
+      "quedaron"
+    ],
+    "choices": [
+      "se vendieron",
+      "quedaron",
+      "canasta",
+      "naranjas"
+    ]
+  },
+  {
+    "id": "r19",
+    "op": "−",
+    "a": 71,
+    "b": 28,
+    "difficulty": 2,
+    "problem": "El equipo consiguió 71 puntos y perdió 28 por una penalización. ¿Con cuántos puntos terminó?",
+    "keywords": [
+      "perdió",
+      "terminó"
+    ],
+    "choices": [
+      "perdió",
+      "terminó",
+      "equipo",
+      "penalización"
+    ]
+  },
+  {
+    "id": "r20",
+    "op": "−",
+    "a": 64,
+    "b": 17,
+    "difficulty": 2,
+    "problem": "Había 64 globos en la fiesta y 17 se reventaron. ¿Cuántos globos siguen inflados?",
+    "keywords": [
+      "se reventaron",
+      "siguen inflados"
+    ],
+    "choices": [
+      "se reventaron",
+      "siguen inflados",
+      "fiesta",
+      "globos"
+    ]
+  },
+  {
+    "id": "r21",
+    "op": "−",
+    "a": 824,
+    "b": 367,
+    "difficulty": 3,
+    "problem": "La biblioteca tenía 824 revistas y prestó 367. ¿Cuántas revistas permanecen en la biblioteca?",
+    "keywords": [
+      "prestó",
+      "permanecen"
+    ],
+    "choices": [
+      "prestó",
+      "permanecen",
+      "biblioteca",
+      "revistas"
+    ]
+  },
+  {
+    "id": "r22",
+    "op": "−",
+    "a": 956,
+    "b": 428,
+    "difficulty": 3,
+    "problem": "Una fábrica produjo 956 piezas y 428 salieron defectuosas. ¿Cuántas piezas quedaron en buen estado?",
+    "keywords": [
+      "salieron defectuosas",
+      "quedaron"
+    ],
+    "choices": [
+      "salieron defectuosas",
+      "quedaron",
+      "fábrica",
+      "piezas"
+    ]
+  },
+  {
+    "id": "r23",
+    "op": "−",
+    "a": 713,
+    "b": 286,
+    "difficulty": 3,
+    "problem": "El tren llevaba 713 pasajeros; 286 bajaron en la estación. ¿Cuántos pasajeros siguieron el viaje?",
+    "keywords": [
+      "bajaron",
+      "siguieron"
+    ],
+    "choices": [
+      "bajaron",
+      "siguieron",
+      "tren",
+      "estación"
+    ]
+  },
+  {
+    "id": "r24",
+    "op": "−",
+    "a": 642,
+    "b": 359,
+    "difficulty": 3,
+    "problem": "En una colecta reunieron 642 juguetes y entregaron 359 a un albergue. ¿Cuántos juguetes faltan por entregar?",
+    "keywords": [
+      "entregaron",
+      "faltan"
+    ],
+    "choices": [
+      "entregaron",
+      "faltan",
+      "colecta",
+      "albergue"
+    ]
+  },
+  {
+    "id": "r25",
+    "op": "−",
+    "a": 875,
+    "b": 496,
+    "difficulty": 3,
+    "problem": "Una tienda recibió 875 botellas y vendió 496. ¿Cuántas botellas conserva?",
+    "keywords": [
+      "vendió",
+      "conserva"
+    ],
+    "choices": [
+      "vendió",
+      "conserva",
+      "tienda",
+      "botellas"
+    ]
+  },
+  {
+    "id": "r26",
+    "op": "−",
+    "a": 931,
+    "b": 574,
+    "difficulty": 3,
+    "problem": "El equipo tenía 931 puntos y perdió 574 por una sanción. ¿Cuántos puntos le quedaron?",
+    "keywords": [
+      "perdió",
+      "quedaron"
+    ],
+    "choices": [
+      "perdió",
+      "quedaron",
+      "equipo",
+      "sanción"
+    ]
+  },
+  {
+    "id": "r27",
+    "op": "−",
+    "a": 768,
+    "b": 325,
+    "difficulty": 3,
+    "problem": "El museo guardaba 768 fotografías y trasladó 325 a otra sala. ¿Cuántas fotografías siguen en esa sala?",
+    "keywords": [
+      "trasladó",
+      "siguen"
+    ],
+    "choices": [
+      "trasladó",
+      "siguen",
+      "museo",
+      "fotografías"
+    ]
+  },
+  {
+    "id": "r28",
+    "op": "−",
+    "a": 589,
+    "b": 247,
+    "difficulty": 3,
+    "problem": "Una granja cosechó 589 calabazas y vendió 247. ¿Cuántas calabazas le sobraron?",
+    "keywords": [
+      "vendió",
+      "sobraron"
+    ],
+    "choices": [
+      "vendió",
+      "sobraron",
+      "granja",
+      "cosechó"
+    ]
+  },
+  {
+    "id": "r29",
+    "op": "−",
+    "a": 694,
+    "b": 378,
+    "difficulty": 3,
+    "problem": "La escuela imprimió 694 credenciales y ya repartió 378. ¿Cuántas credenciales quedan por repartir?",
+    "keywords": [
+      "repartió",
+      "quedan"
+    ],
+    "choices": [
+      "repartió",
+      "quedan",
+      "escuela",
+      "credenciales"
+    ]
+  },
+  {
+    "id": "r30",
+    "op": "−",
+    "a": 817,
+    "b": 459,
+    "difficulty": 3,
+    "problem": "Un camión transportaba 817 cajas y descargó 459 en la primera parada. ¿Cuántas cajas lleva todavía?",
+    "keywords": [
+      "descargó",
+      "todavía"
+    ],
+    "choices": [
+      "descargó",
+      "todavía",
+      "camión",
+      "parada"
+    ]
+  },
+  {
+    "id": "r31",
+    "op": "−",
+    "a": 4826,
+    "b": 1739,
+    "difficulty": 4,
+    "problem": "El almacén tenía 4826 paquetes y envió 1739 a las sucursales. ¿Cuántos paquetes conserva?",
+    "keywords": [
+      "envió",
+      "conserva"
+    ],
+    "choices": [
+      "envió",
+      "conserva",
+      "almacén",
+      "sucursales"
+    ]
+  },
+  {
+    "id": "r32",
+    "op": "−",
+    "a": 7354,
+    "b": 2867,
+    "difficulty": 4,
+    "problem": "Una editorial imprimió 7354 libros y distribuyó 2867. ¿Cuántos libros quedan por distribuir?",
+    "keywords": [
+      "distribuyó",
+      "quedan"
+    ],
+    "choices": [
+      "distribuyó",
+      "quedan",
+      "editorial",
+      "libros"
+    ]
+  },
+  {
+    "id": "r33",
+    "op": "−",
+    "a": 6912,
+    "b": 3485,
+    "difficulty": 4,
+    "problem": "La ciudad tenía 6912 árboles registrados y retiró 3485 enfermos. ¿Cuántos árboles permanecen?",
+    "keywords": [
+      "retiró",
+      "permanecen"
+    ],
+    "choices": [
+      "retiró",
+      "permanecen",
+      "ciudad",
+      "enfermos"
+    ]
+  },
+  {
+    "id": "r34",
+    "op": "−",
+    "a": 8563,
+    "b": 4278,
+    "difficulty": 4,
+    "problem": "Un centro reunió 8563 kilos de alimento y entregó 4278. ¿Cuántos kilos le quedan?",
+    "keywords": [
+      "entregó",
+      "quedan"
+    ],
+    "choices": [
+      "entregó",
+      "quedan",
+      "centro",
+      "alimento"
+    ]
+  },
+  {
+    "id": "r35",
+    "op": "−",
+    "a": 5241,
+    "b": 1968,
+    "difficulty": 4,
+    "problem": "La fábrica armó 5241 aparatos y vendió 1968. ¿Cuántos aparatos siguen disponibles?",
+    "keywords": [
+      "vendió",
+      "siguen disponibles"
+    ],
+    "choices": [
+      "vendió",
+      "siguen disponibles",
+      "fábrica",
+      "aparatos"
+    ]
+  },
+  {
+    "id": "r36",
+    "op": "−",
+    "a": 9735,
+    "b": 5869,
+    "difficulty": 4,
+    "problem": "Una biblioteca registró 9735 libros y dio de baja 5869 por estar dañados. ¿Cuántos libros conserva?",
+    "keywords": [
+      "dio de baja",
+      "conserva"
+    ],
+    "choices": [
+      "dio de baja",
+      "conserva",
+      "biblioteca",
+      "dañados"
+    ]
+  },
+  {
+    "id": "r37",
+    "op": "−",
+    "a": 6428,
+    "b": 2754,
+    "difficulty": 4,
+    "problem": "En un torneo se anotaron 6428 puntos y el árbitro anuló 2754. ¿Cuántos puntos quedaron válidos?",
+    "keywords": [
+      "anuló",
+      "quedaron válidos"
+    ],
+    "choices": [
+      "anuló",
+      "quedaron válidos",
+      "torneo",
+      "árbitro"
+    ]
+  },
+  {
+    "id": "r38",
+    "op": "−",
+    "a": 8156,
+    "b": 3978,
+    "difficulty": 4,
+    "problem": "Un vivero cultivó 8156 plantas y entregó 3978 a una comunidad. ¿Cuántas plantas le restan?",
+    "keywords": [
+      "entregó",
+      "restan"
+    ],
+    "choices": [
+      "entregó",
+      "restan",
+      "vivero",
+      "comunidad"
+    ]
+  },
+  {
+    "id": "r39",
+    "op": "−",
+    "a": 7604,
+    "b": 2859,
+    "difficulty": 4,
+    "problem": "El museo recibió 7604 boletos y ya verificó 2859. ¿Cuántos boletos faltan por verificar?",
+    "keywords": [
+      "verificó",
+      "faltan"
+    ],
+    "choices": [
+      "verificó",
+      "faltan",
+      "museo",
+      "boletos"
+    ]
+  },
+  {
+    "id": "r40",
+    "op": "−",
+    "a": 9042,
+    "b": 4687,
+    "difficulty": 4,
+    "problem": "Una campaña reunió 9042 envases y recicló 4687. ¿Cuántos envases están pendientes de reciclar?",
+    "keywords": [
+      "recicló",
+      "pendientes"
+    ],
+    "choices": [
+      "recicló",
+      "pendientes",
+      "campaña",
+      "envases"
+    ]
+  },
+  {
+    "id": "r41",
+    "op": "−",
+    "a": 8004,
+    "b": 3768,
+    "difficulty": 5,
+    "problem": "El depósito guardaba 8004 litros de agua y se usaron 3768. ¿Cuántos litros quedaron?",
+    "keywords": [
+      "se usaron",
+      "quedaron"
+    ],
+    "choices": [
+      "se usaron",
+      "quedaron",
+      "depósito",
+      "agua"
+    ]
+  },
+  {
+    "id": "r42",
+    "op": "−",
+    "a": 7000,
+    "b": 2846,
+    "difficulty": 5,
+    "problem": "Una imprenta tenía 7000 hojas y utilizó 2846 para un pedido. ¿Cuántas hojas le sobraron?",
+    "keywords": [
+      "utilizó",
+      "sobraron"
+    ],
+    "choices": [
+      "utilizó",
+      "sobraron",
+      "imprenta",
+      "pedido"
+    ]
+  },
+  {
+    "id": "r43",
+    "op": "−",
+    "a": 6403,
+    "b": 2789,
+    "difficulty": 5,
+    "problem": "El almacén registró 6403 piezas y envió 2789 a una tienda. ¿Cuántas piezas permanecen en el almacén?",
+    "keywords": [
+      "envió",
+      "permanecen"
+    ],
+    "choices": [
+      "envió",
+      "permanecen",
+      "almacén",
+      "tienda"
+    ]
+  },
+  {
+    "id": "r44",
+    "op": "−",
+    "a": 9021,
+    "b": 4857,
+    "difficulty": 5,
+    "problem": "Un estadio tenía 9021 asientos disponibles y ocupó 4857. ¿Cuántos asientos siguen libres?",
+    "keywords": [
+      "ocupó",
+      "siguen libres"
+    ],
+    "choices": [
+      "ocupó",
+      "siguen libres",
+      "estadio",
+      "asientos"
+    ]
+  },
+  {
+    "id": "r45",
+    "op": "−",
+    "a": 5006,
+    "b": 1789,
+    "difficulty": 5,
+    "problem": "Una granja almacenó 5006 kilos de maíz y vendió 1789. ¿Cuántos kilos conserva?",
+    "keywords": [
+      "vendió",
+      "conserva"
+    ],
+    "choices": [
+      "vendió",
+      "conserva",
+      "granja",
+      "maíz"
+    ]
+  },
+  {
+    "id": "r46",
+    "op": "−",
+    "a": 7310,
+    "b": 2968,
+    "difficulty": 5,
+    "problem": "La escuela recibió 7310 libros y distribuyó 2968 entre sus grupos. ¿Cuántos libros le quedan?",
+    "keywords": [
+      "distribuyó",
+      "quedan"
+    ],
+    "choices": [
+      "distribuyó",
+      "quedan",
+      "escuela",
+      "grupos"
+    ]
+  },
+  {
+    "id": "r47",
+    "op": "−",
+    "a": 8602,
+    "b": 3975,
+    "difficulty": 5,
+    "problem": "Un taller tenía 8602 tornillos y usó 3975 en una reparación. ¿Cuántos tornillos restan?",
+    "keywords": [
+      "usó",
+      "restan"
+    ],
+    "choices": [
+      "usó",
+      "restan",
+      "taller",
+      "reparación"
+    ]
+  },
+  {
+    "id": "r48",
+    "op": "−",
+    "a": 6105,
+    "b": 2847,
+    "difficulty": 5,
+    "problem": "La ciudad apartó 6105 pesos para una obra y ya gastó 2847. ¿Cuánto dinero queda?",
+    "keywords": [
+      "gastó",
+      "queda"
+    ],
+    "choices": [
+      "gastó",
+      "queda",
+      "ciudad",
+      "obra"
+    ]
+  },
+  {
+    "id": "r49",
+    "op": "−",
+    "a": 9500,
+    "b": 4768,
+    "difficulty": 5,
+    "problem": "Una cooperativa reunió 9500 envases y entregó 4768 al reciclaje. ¿Cuántos envases conserva todavía?",
+    "keywords": [
+      "entregó",
+      "todavía"
+    ],
+    "choices": [
+      "entregó",
+      "todavía",
+      "cooperativa",
+      "reciclaje"
+    ]
+  },
+  {
+    "id": "r50",
+    "op": "−",
+    "a": 8040,
+    "b": 3657,
+    "difficulty": 5,
+    "problem": "El museo tenía 8040 visitantes registrados y 3657 ya salieron. ¿Cuántos visitantes continúan dentro?",
+    "keywords": [
+      "salieron",
+      "continúan"
+    ],
+    "choices": [
+      "salieron",
+      "continúan",
+      "museo",
+      "registrados"
+    ]
+  },
+  {
+    "id": "m11",
+    "op": "×",
+    "a": 12,
+    "b": 4,
+    "difficulty": 2,
+    "problem": "Cada caja contiene 4 marcadores. Si hay 12 cajas, ¿cuántos marcadores hay en total?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "marcadores",
+      "total"
+    ]
+  },
+  {
+    "id": "m12",
+    "op": "×",
+    "a": 15,
+    "b": 3,
+    "difficulty": 2,
+    "problem": "Cada mesa necesita 3 sillas. Para 15 mesas, ¿cuántas sillas se necesitan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "mesa",
+      "sillas",
+      "necesitan"
+    ]
+  },
+  {
+    "id": "m13",
+    "op": "×",
+    "a": 18,
+    "b": 5,
+    "difficulty": 2,
+    "problem": "Cada paquete trae 5 tarjetas. Una tienda recibió 18 paquetes. ¿Cuántas tarjetas recibió?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "paquete",
+      "tienda",
+      "tarjetas"
+    ]
+  },
+  {
+    "id": "m14",
+    "op": "×",
+    "a": 21,
+    "b": 2,
+    "difficulty": 2,
+    "problem": "Cada estudiante recibió 2 hojas y hay 21 estudiantes. ¿Cuántas hojas se repartieron?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "estudiante",
+      "hojas",
+      "repartieron"
+    ]
+  },
+  {
+    "id": "m15",
+    "op": "×",
+    "a": 14,
+    "b": 6,
+    "difficulty": 2,
+    "problem": "Cada charola lleva 6 vasos. Si prepararon 14 charolas, ¿cuántos vasos usaron?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "charola",
+      "vasos",
+      "usaron"
+    ]
+  },
+  {
+    "id": "m16",
+    "op": "×",
+    "a": 23,
+    "b": 4,
+    "difficulty": 2,
+    "problem": "Cada equipo tiene 4 jugadores. Si se formaron 23 equipos, ¿cuántos jugadores hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "equipo",
+      "jugadores",
+      "formaron"
+    ]
+  },
+  {
+    "id": "m17",
+    "op": "×",
+    "a": 16,
+    "b": 7,
+    "difficulty": 2,
+    "problem": "Cada bolsa contiene 7 limones. Para 16 bolsas, ¿cuántos limones se necesitan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "bolsa",
+      "limones",
+      "necesitan"
+    ]
+  },
+  {
+    "id": "m18",
+    "op": "×",
+    "a": 25,
+    "b": 3,
+    "difficulty": 2,
+    "problem": "Cada salón tiene 3 ventanas y hay 25 salones iguales. ¿Cuántas ventanas hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "salón",
+      "ventanas",
+      "iguales"
+    ]
+  },
+  {
+    "id": "m19",
+    "op": "×",
+    "a": 32,
+    "b": 2,
+    "difficulty": 2,
+    "problem": "Cada bicicleta tiene 2 ruedas. En 32 bicicletas, ¿cuántas ruedas hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "bicicleta",
+      "ruedas",
+      "hay"
+    ]
+  },
+  {
+    "id": "m20",
+    "op": "×",
+    "a": 27,
+    "b": 3,
+    "difficulty": 2,
+    "problem": "Cada estuche guarda 3 lápices. Si llenaron 27 estuches, ¿cuántos lápices guardaron?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "estuche",
+      "lápices",
+      "llenaron"
+    ]
+  },
+  {
+    "id": "m21",
+    "op": "×",
+    "a": 124,
+    "b": 6,
+    "difficulty": 3,
+    "problem": "Cada lote contiene 6 piezas. La fábrica preparó 124 lotes. ¿Cuántas piezas preparó?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "lote",
+      "fábrica",
+      "preparó"
+    ]
+  },
+  {
+    "id": "m22",
+    "op": "×",
+    "a": 213,
+    "b": 4,
+    "difficulty": 3,
+    "problem": "Cada biblioteca recibió 4 libros por caja y llegaron 213 cajas. ¿Cuántos libros llegaron?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "biblioteca",
+      "caja",
+      "llegaron"
+    ]
+  },
+  {
+    "id": "m23",
+    "op": "×",
+    "a": 305,
+    "b": 3,
+    "difficulty": 3,
+    "problem": "Cada autobús tiene 3 asientos. Si hay 305 autobuses iguales, ¿cuántos asientos hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "autobús",
+      "asientos",
+      "iguales"
+    ]
+  },
+  {
+    "id": "m24",
+    "op": "×",
+    "a": 142,
+    "b": 5,
+    "difficulty": 3,
+    "problem": "Cada escuela plantará 5 árboles y participan 142 escuelas. ¿Cuántos árboles plantarán?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "escuela",
+      "árboles",
+      "participan"
+    ]
+  },
+  {
+    "id": "m25",
+    "op": "×",
+    "a": 236,
+    "b": 4,
+    "difficulty": 3,
+    "problem": "Cada paquete pesa 4 gramos. ¿Cuántos gramos pesan 236 paquetes iguales?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "paquete",
+      "gramos",
+      "pesan"
+    ]
+  },
+  {
+    "id": "m26",
+    "op": "×",
+    "a": 418,
+    "b": 2,
+    "difficulty": 3,
+    "problem": "Cada tren transporta 2 pasajeros por vagón y se cuentan 418 vagones. ¿Cuántos pasajeros caben?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "tren",
+      "vagón",
+      "cuentan"
+    ]
+  },
+  {
+    "id": "m27",
+    "op": "×",
+    "a": 157,
+    "b": 6,
+    "difficulty": 3,
+    "problem": "Cada caja guarda 6 focos. Un almacén tiene 157 cajas. ¿Cuántos focos guarda?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "almacén",
+      "guarda"
+    ]
+  },
+  {
+    "id": "m28",
+    "op": "×",
+    "a": 321,
+    "b": 3,
+    "difficulty": 3,
+    "problem": "Cada estudiante juntó 3 puntos y participaron 321 estudiantes. ¿Cuántos puntos reunieron?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "estudiante",
+      "puntos",
+      "participaron"
+    ]
+  },
+  {
+    "id": "m29",
+    "op": "×",
+    "a": 204,
+    "b": 4,
+    "difficulty": 3,
+    "problem": "Cada fila tiene 4 sillas y el auditorio cuenta con 204 filas. ¿Cuántas sillas hay?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "fila",
+      "auditorio",
+      "cuenta"
+    ]
+  },
+  {
+    "id": "m30",
+    "op": "×",
+    "a": 512,
+    "b": 2,
+    "difficulty": 3,
+    "problem": "Cada día se imprimen 2 boletos durante 512 días. ¿Cuántos boletos se imprimen?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "día",
+      "boletos",
+      "imprimen"
+    ]
+  },
+  {
+    "id": "m31",
+    "op": "×",
+    "a": 1234,
+    "b": 2,
+    "difficulty": 4,
+    "problem": "Cada biblioteca recibe 2 ejemplares de una colección. Si participan 1234 bibliotecas, ¿cuántos ejemplares se entregan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "biblioteca",
+      "colección",
+      "participan"
+    ]
+  },
+  {
+    "id": "m32",
+    "op": "×",
+    "a": 2105,
+    "b": 3,
+    "difficulty": 4,
+    "problem": "Cada caja guarda 3 piezas. El almacén tiene 2105 cajas. ¿Cuántas piezas guarda?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "almacén",
+      "tiene"
+    ]
+  },
+  {
+    "id": "m33",
+    "op": "×",
+    "a": 1342,
+    "b": 4,
+    "difficulty": 4,
+    "problem": "Cada recorrido mide 4 kilómetros y un ciclista completa 1342 recorridos. ¿Cuántos kilómetros recorre?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "recorrido",
+      "ciclista",
+      "completa"
+    ]
+  },
+  {
+    "id": "m34",
+    "op": "×",
+    "a": 2406,
+    "b": 3,
+    "difficulty": 4,
+    "problem": "Cada escuela recibe 3 paquetes de hojas y hay 2406 escuelas. ¿Cuántos paquetes se entregan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "escuela",
+      "hojas",
+      "entregan"
+    ]
+  },
+  {
+    "id": "m35",
+    "op": "×",
+    "a": 3124,
+    "b": 2,
+    "difficulty": 4,
+    "problem": "Cada camión lleva 2 contenedores y salen 3124 camiones. ¿Cuántos contenedores transportan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "camión",
+      "contenedores",
+      "salen"
+    ]
+  },
+  {
+    "id": "m36",
+    "op": "×",
+    "a": 1523,
+    "b": 5,
+    "difficulty": 4,
+    "problem": "Cada taller arma 5 piezas y trabajan 1523 talleres iguales. ¿Cuántas piezas arman?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "taller",
+      "piezas",
+      "trabajan"
+    ]
+  },
+  {
+    "id": "m37",
+    "op": "×",
+    "a": 2208,
+    "b": 4,
+    "difficulty": 4,
+    "problem": "Cada semana se recolectan 4 kilos de papel durante 2208 semanas. ¿Cuántos kilos se recolectan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "semana",
+      "papel",
+      "durante"
+    ]
+  },
+  {
+    "id": "m38",
+    "op": "×",
+    "a": 1407,
+    "b": 6,
+    "difficulty": 4,
+    "problem": "Cada paquete contiene 6 semillas y se preparan 1407 paquetes. ¿Cuántas semillas se empacan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "paquete",
+      "semillas",
+      "preparan"
+    ]
+  },
+  {
+    "id": "m39",
+    "op": "×",
+    "a": 3215,
+    "b": 2,
+    "difficulty": 4,
+    "problem": "Cada función puede recibir 2 personas y se realizan 3215 funciones. ¿Cuántas personas caben en total?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "función",
+      "personas",
+      "realizan"
+    ]
+  },
+  {
+    "id": "m40",
+    "op": "×",
+    "a": 1118,
+    "b": 7,
+    "difficulty": 4,
+    "problem": "Cada grupo reúne 7 libros y participan 1118 grupos. ¿Cuántos libros reúnen entre todos?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "grupo",
+      "libros",
+      "participan"
+    ]
+  },
+  {
+    "id": "m41",
+    "op": "×",
+    "a": 24,
+    "b": 36,
+    "difficulty": 5,
+    "problem": "Cada paquete contiene 36 tarjetas y se preparan 24 paquetes iguales. ¿Cuántas tarjetas se necesitan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "paquete",
+      "tarjetas",
+      "preparan"
+    ]
+  },
+  {
+    "id": "m42",
+    "op": "×",
+    "a": 32,
+    "b": 28,
+    "difficulty": 5,
+    "problem": "Cada salón tiene 28 lugares y se acondicionan 32 salones. ¿Cuántos lugares quedan disponibles?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "salón",
+      "lugares",
+      "acondicionan"
+    ]
+  },
+  {
+    "id": "m43",
+    "op": "×",
+    "a": 47,
+    "b": 19,
+    "difficulty": 5,
+    "problem": "Cada grupo reúne 19 puntos por ronda y juega 47 rondas. ¿Cuántos puntos acumula?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "grupo",
+      "puntos",
+      "ronda"
+    ]
+  },
+  {
+    "id": "m44",
+    "op": "×",
+    "a": 56,
+    "b": 24,
+    "difficulty": 5,
+    "problem": "Cada caja guarda 24 piezas y se entregan 56 cajas a una tienda. ¿Cuántas piezas recibe?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "piezas",
+      "tienda"
+    ]
+  },
+  {
+    "id": "m45",
+    "op": "×",
+    "a": 38,
+    "b": 42,
+    "difficulty": 5,
+    "problem": "Cada fila tiene 42 asientos y el teatro cuenta con 38 filas. ¿Cuántos asientos tiene?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "fila",
+      "teatro",
+      "cuenta"
+    ]
+  },
+  {
+    "id": "m46",
+    "op": "×",
+    "a": 63,
+    "b": 15,
+    "difficulty": 5,
+    "problem": "Cada equipo aporta 15 pesos y participan 63 equipos. ¿Cuánto dinero reúnen?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "equipo",
+      "pesos",
+      "participan"
+    ]
+  },
+  {
+    "id": "m47",
+    "op": "×",
+    "a": 29,
+    "b": 34,
+    "difficulty": 5,
+    "problem": "Cada día se empacan 34 cajas durante 29 días. ¿Cuántas cajas se empacan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "día",
+      "cajas",
+      "empacan"
+    ]
+  },
+  {
+    "id": "m48",
+    "op": "×",
+    "a": 72,
+    "b": 13,
+    "difficulty": 5,
+    "problem": "Cada camión transporta 13 sacos y salen 72 camiones. ¿Cuántos sacos transportan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "camión",
+      "sacos",
+      "salen"
+    ]
+  },
+  {
+    "id": "m49",
+    "op": "×",
+    "a": 45,
+    "b": 22,
+    "difficulty": 5,
+    "problem": "Cada biblioteca recibe 22 revistas por mes durante 45 meses. ¿Cuántas revistas recibe?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "biblioteca",
+      "revistas",
+      "mes"
+    ]
+  },
+  {
+    "id": "m50",
+    "op": "×",
+    "a": 81,
+    "b": 12,
+    "difficulty": 5,
+    "problem": "Cada caja contiene 12 focos y se revisan 81 cajas. ¿Cuántos focos se revisan?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "caja",
+      "focos",
+      "revisan"
+    ]
+  },
+  {
+    "id": "d11",
+    "op": "÷",
+    "a": 84,
+    "b": 4,
+    "difficulty": 2,
+    "problem": "Se reparten 84 lápices por igual entre 4 estudiantes. ¿Cuántos recibe cada estudiante?",
+    "keywords": [
+      "por igual",
+      "cada estudiante"
+    ],
+    "choices": [
+      "por igual",
+      "cada estudiante",
+      "l?pices",
+      "estudiantes"
+    ]
+  },
+  {
+    "id": "d12",
+    "op": "÷",
+    "a": 96,
+    "b": 6,
+    "difficulty": 2,
+    "problem": "Hay 96 galletas para acomodar 6 en cada bolsa. ¿Cuántas bolsas se llenan?",
+    "keywords": [
+      "cada bolsa",
+      "se llenan"
+    ],
+    "choices": [
+      "cada bolsa",
+      "se llenan",
+      "galletas",
+      "acomodar"
+    ]
+  },
+  {
+    "id": "d13",
+    "op": "÷",
+    "a": 72,
+    "b": 8,
+    "difficulty": 2,
+    "problem": "Se distribuyen 72 cuadernos por igual en 8 salones. ¿Cuántos recibe cada salón?",
+    "keywords": [
+      "por igual",
+      "cada salón"
+    ],
+    "choices": [
+      "por igual",
+      "cada salón",
+      "cuadernos",
+      "salones"
+    ]
+  },
+  {
+    "id": "d14",
+    "op": "÷",
+    "a": 63,
+    "b": 7,
+    "difficulty": 2,
+    "problem": "Una maestra divide 63 hojas en partes iguales entre 7 equipos. ¿Cuántas hojas recibe cada equipo?",
+    "keywords": [
+      "partes iguales",
+      "cada equipo"
+    ],
+    "choices": [
+      "partes iguales",
+      "cada equipo",
+      "maestra",
+      "hojas"
+    ]
+  },
+  {
+    "id": "d15",
+    "op": "÷",
+    "a": 88,
+    "b": 8,
+    "difficulty": 2,
+    "problem": "Se guardan 88 naranjas con 8 en cada caja. ¿Cuántas cajas se necesitan?",
+    "keywords": [
+      "cada caja",
+      "se necesitan"
+    ],
+    "choices": [
+      "cada caja",
+      "se necesitan",
+      "naranjas",
+      "guardan"
+    ]
+  },
+  {
+    "id": "d16",
+    "op": "÷",
+    "a": 54,
+    "b": 6,
+    "difficulty": 2,
+    "problem": "Se comparten 54 pesos por igual entre 6 amigos. ¿Cuánto recibe cada amigo?",
+    "keywords": [
+      "por igual",
+      "cada amigo"
+    ],
+    "choices": [
+      "por igual",
+      "cada amigo",
+      "pesos",
+      "amigos"
+    ]
+  },
+  {
+    "id": "d17",
+    "op": "÷",
+    "a": 75,
+    "b": 5,
+    "difficulty": 2,
+    "problem": "Un paquete trae 75 estampas que se reparten por igual entre 5 niños. ¿Cuántas recibe cada uno?",
+    "keywords": [
+      "por igual",
+      "cada uno"
+    ],
+    "choices": [
+      "por igual",
+      "cada uno",
+      "paquete",
+      "estampas"
+    ]
+  },
+  {
+    "id": "d18",
+    "op": "÷",
+    "a": 91,
+    "b": 7,
+    "difficulty": 2,
+    "problem": "Hay 91 flores y se colocan 7 en cada ramo. ¿Cuántos ramos completos se forman?",
+    "keywords": [
+      "cada ramo",
+      "completos"
+    ],
+    "choices": [
+      "cada ramo",
+      "completos",
+      "flores",
+      "colocan"
+    ]
+  },
+  {
+    "id": "d19",
+    "op": "÷",
+    "a": 68,
+    "b": 4,
+    "difficulty": 2,
+    "problem": "Se reparten 68 marcadores en partes iguales entre 4 mesas. ¿Cuántos van en cada mesa?",
+    "keywords": [
+      "partes iguales",
+      "cada mesa"
+    ],
+    "choices": [
+      "partes iguales",
+      "cada mesa",
+      "marcadores",
+      "mesas"
+    ]
+  },
+  {
+    "id": "d20",
+    "op": "÷",
+    "a": 78,
+    "b": 6,
+    "difficulty": 2,
+    "problem": "Un grupo ordena 78 libros poniendo 6 en cada estante. ¿Cuántos estantes ocupa?",
+    "keywords": [
+      "cada estante",
+      "ocupa"
+    ],
+    "choices": [
+      "cada estante",
+      "ocupa",
+      "grupo",
+      "libros"
+    ]
+  },
+  {
+    "id": "d21",
+    "op": "÷",
+    "a": 864,
+    "b": 8,
+    "difficulty": 3,
+    "problem": "Una imprenta reparte 864 volantes por igual entre 8 escuelas. ¿Cuántos recibe cada escuela?",
+    "keywords": [
+      "por igual",
+      "cada escuela"
+    ],
+    "choices": [
+      "por igual",
+      "cada escuela",
+      "imprenta",
+      "volantes"
+    ]
+  },
+  {
+    "id": "d22",
+    "op": "÷",
+    "a": 735,
+    "b": 5,
+    "difficulty": 3,
+    "problem": "Se acomodan 735 botellas con 5 en cada caja. ¿Cuántas cajas completas se llenan?",
+    "keywords": [
+      "cada caja",
+      "completas"
+    ],
+    "choices": [
+      "cada caja",
+      "completas",
+      "botellas",
+      "acomodan"
+    ]
+  },
+  {
+    "id": "d23",
+    "op": "÷",
+    "a": 936,
+    "b": 9,
+    "difficulty": 3,
+    "problem": "Un almacén distribuye 936 cuadernos por igual entre 9 salones. ¿Cuántos llegan a cada salón?",
+    "keywords": [
+      "por igual",
+      "cada salón"
+    ],
+    "choices": [
+      "por igual",
+      "cada salón",
+      "almacén",
+      "cuadernos"
+    ]
+  },
+  {
+    "id": "d24",
+    "op": "÷",
+    "a": 672,
+    "b": 6,
+    "difficulty": 3,
+    "problem": "Una cooperativa divide 672 kilos de arroz en partes iguales para 6 tiendas. ¿Cuántos kilos recibe cada tienda?",
+    "keywords": [
+      "partes iguales",
+      "cada tienda"
+    ],
+    "choices": [
+      "partes iguales",
+      "cada tienda",
+      "cooperativa",
+      "arroz"
+    ]
+  },
+  {
+    "id": "d25",
+    "op": "÷",
+    "a": 825,
+    "b": 5,
+    "difficulty": 3,
+    "problem": "Hay 825 boletos y se preparan paquetes con 5 boletos cada uno. ¿Cuántos paquetes se forman?",
+    "keywords": [
+      "cada uno",
+      "paquetes"
+    ],
+    "choices": [
+      "cada uno",
+      "paquetes",
+      "boletos",
+      "preparan"
+    ]
+  },
+  {
+    "id": "d26",
+    "op": "÷",
+    "a": 756,
+    "b": 7,
+    "difficulty": 3,
+    "problem": "Se reparten 756 piezas por igual entre 7 equipos. ¿Cuántas piezas recibe cada equipo?",
+    "keywords": [
+      "por igual",
+      "cada equipo"
+    ],
+    "choices": [
+      "por igual",
+      "cada equipo",
+      "piezas",
+      "equipos"
+    ]
+  },
+  {
+    "id": "d27",
+    "op": "÷",
+    "a": 984,
+    "b": 8,
+    "difficulty": 3,
+    "problem": "Una granja guarda 984 huevos colocando 8 en cada cartón. ¿Cuántos cartones llena?",
+    "keywords": [
+      "cada cartón",
+      "llena"
+    ],
+    "choices": [
+      "cada cartón",
+      "llena",
+      "granja",
+      "huevos"
+    ]
+  },
+  {
+    "id": "d28",
+    "op": "÷",
+    "a": 693,
+    "b": 7,
+    "difficulty": 3,
+    "problem": "Una maestra reparte 693 fichas por igual entre 7 estudiantes. ¿Cuántas fichas recibe cada estudiante?",
+    "keywords": [
+      "por igual",
+      "cada estudiante"
+    ],
+    "choices": [
+      "por igual",
+      "cada estudiante",
+      "maestra",
+      "fichas"
+    ]
+  },
+  {
+    "id": "d29",
+    "op": "÷",
+    "a": 912,
+    "b": 6,
+    "difficulty": 3,
+    "problem": "Se organizan 912 sillas en filas de 6. ¿Cuántas filas completas se forman?",
+    "keywords": [
+      "filas de",
+      "completas"
+    ],
+    "choices": [
+      "filas de",
+      "completas",
+      "sillas",
+      "organizan"
+    ]
+  },
+  {
+    "id": "d30",
+    "op": "÷",
+    "a": 945,
+    "b": 9,
+    "difficulty": 3,
+    "problem": "Un vivero coloca 945 plantas en grupos de 9. ¿Cuántos grupos iguales puede preparar?",
+    "keywords": [
+      "grupos de",
+      "grupos iguales"
+    ],
+    "choices": [
+      "grupos de",
+      "grupos iguales",
+      "vivero",
+      "plantas"
+    ]
+  },
+  {
+    "id": "d31",
+    "op": "÷",
+    "a": 1248,
+    "b": 4,
+    "difficulty": 4,
+    "problem": "Se reparten 1248 libros por igual entre 4 bibliotecas. ¿Cuántos libros recibe cada biblioteca?",
+    "keywords": [
+      "por igual",
+      "cada biblioteca"
+    ],
+    "choices": [
+      "por igual",
+      "cada biblioteca",
+      "libros",
+      "bibliotecas"
+    ]
+  },
+  {
+    "id": "d32",
+    "op": "÷",
+    "a": 2368,
+    "b": 8,
+    "difficulty": 4,
+    "problem": "Un almacén coloca 2368 piezas con 8 en cada caja. ¿Cuántas cajas completas prepara?",
+    "keywords": [
+      "cada caja",
+      "completas"
+    ],
+    "choices": [
+      "cada caja",
+      "completas",
+      "almacén",
+      "piezas"
+    ]
+  },
+  {
+    "id": "d33",
+    "op": "÷",
+    "a": 3696,
+    "b": 6,
+    "difficulty": 4,
+    "problem": "Una fábrica distribuye 3696 tornillos por igual entre 6 talleres. ¿Cuántos recibe cada taller?",
+    "keywords": [
+      "por igual",
+      "cada taller"
+    ],
+    "choices": [
+      "por igual",
+      "cada taller",
+      "fábrica",
+      "tornillos"
+    ]
+  },
+  {
+    "id": "d34",
+    "op": "÷",
+    "a": 4824,
+    "b": 4,
+    "difficulty": 4,
+    "problem": "Se acomodan 4824 asistentes en 4 salas con la misma cantidad. ¿Cuántos van a cada sala?",
+    "keywords": [
+      "misma cantidad",
+      "cada sala"
+    ],
+    "choices": [
+      "misma cantidad",
+      "cada sala",
+      "asistentes",
+      "salas"
+    ]
+  },
+  {
+    "id": "d35",
+    "op": "÷",
+    "a": 5670,
+    "b": 9,
+    "difficulty": 4,
+    "problem": "Hay 5670 naranjas y se guardan 9 en cada caja. ¿Cuántas cajas se llenan?",
+    "keywords": [
+      "cada caja",
+      "se llenan"
+    ],
+    "choices": [
+      "cada caja",
+      "se llenan",
+      "naranjas",
+      "guardan"
+    ]
+  },
+  {
+    "id": "d36",
+    "op": "÷",
+    "a": 7392,
+    "b": 8,
+    "difficulty": 4,
+    "problem": "Una escuela reparte 7392 hojas por igual entre 8 grupos. ¿Cuántas hojas recibe cada grupo?",
+    "keywords": [
+      "por igual",
+      "cada grupo"
+    ],
+    "choices": [
+      "por igual",
+      "cada grupo",
+      "escuela",
+      "hojas"
+    ]
+  },
+  {
+    "id": "d37",
+    "op": "÷",
+    "a": 8424,
+    "b": 6,
+    "difficulty": 4,
+    "problem": "Se preparan paquetes con 6 tarjetas usando 8424 tarjetas. ¿Cuántos paquetes completos se forman?",
+    "keywords": [
+      "paquetes con",
+      "completos"
+    ],
+    "choices": [
+      "paquetes con",
+      "completos",
+      "tarjetas",
+      "preparan"
+    ]
+  },
+  {
+    "id": "d38",
+    "op": "÷",
+    "a": 9152,
+    "b": 8,
+    "difficulty": 4,
+    "problem": "Una campaña divide 9152 folletos por igual entre 8 colonias. ¿Cuántos folletos recibe cada colonia?",
+    "keywords": [
+      "por igual",
+      "cada colonia"
+    ],
+    "choices": [
+      "por igual",
+      "cada colonia",
+      "campaña",
+      "folletos"
+    ]
+  },
+  {
+    "id": "d39",
+    "op": "÷",
+    "a": 6240,
+    "b": 5,
+    "difficulty": 4,
+    "problem": "Se acomodan 6240 botellas en filas de 5. ¿Cuántas filas iguales se forman?",
+    "keywords": [
+      "filas de",
+      "filas iguales"
+    ],
+    "choices": [
+      "filas de",
+      "filas iguales",
+      "botellas",
+      "acomodan"
+    ]
+  },
+  {
+    "id": "d40",
+    "op": "÷",
+    "a": 7560,
+    "b": 7,
+    "difficulty": 4,
+    "problem": "Un centro reparte 7560 kilos de alimento por igual entre 7 refugios. ¿Cuántos kilos recibe cada refugio?",
+    "keywords": [
+      "por igual",
+      "cada refugio"
+    ],
+    "choices": [
+      "por igual",
+      "cada refugio",
+      "centro",
+      "alimento"
+    ]
+  },
+  {
+    "id": "d41",
+    "op": "÷",
+    "a": 8640,
+    "b": 12,
+    "difficulty": 5,
+    "problem": "Una fábrica empaqueta 8640 focos con 12 en cada caja. ¿Cuántas cajas completas necesita?",
+    "keywords": [
+      "cada caja",
+      "completas"
+    ],
+    "choices": [
+      "cada caja",
+      "completas",
+      "fábrica",
+      "focos"
+    ]
+  },
+  {
+    "id": "d42",
+    "op": "÷",
+    "a": 7392,
+    "b": 16,
+    "difficulty": 5,
+    "problem": "Se distribuyen 7392 libros por igual entre 16 salones. ¿Cuántos libros recibe cada salón?",
+    "keywords": [
+      "por igual",
+      "cada salón"
+    ],
+    "choices": [
+      "por igual",
+      "cada salón",
+      "libros",
+      "salones"
+    ]
+  },
+  {
+    "id": "d43",
+    "op": "÷",
+    "a": 9576,
+    "b": 24,
+    "difficulty": 5,
+    "problem": "Un almacén organiza 9576 piezas en paquetes de 24. ¿Cuántos paquetes iguales forma?",
+    "keywords": [
+      "paquetes de",
+      "paquetes iguales"
+    ],
+    "choices": [
+      "paquetes de",
+      "paquetes iguales",
+      "almacén",
+      "piezas"
+    ]
+  },
+  {
+    "id": "d44",
+    "op": "÷",
+    "a": 6720,
+    "b": 14,
+    "difficulty": 5,
+    "problem": "Se reparten 6720 boletos por igual entre 14 grupos. ¿Cuántos boletos recibe cada grupo?",
+    "keywords": [
+      "por igual",
+      "cada grupo"
+    ],
+    "choices": [
+      "por igual",
+      "cada grupo",
+      "boletos",
+      "grupos"
+    ]
+  },
+  {
+    "id": "d45",
+    "op": "÷",
+    "a": 8064,
+    "b": 32,
+    "difficulty": 5,
+    "problem": "Una imprenta ordena 8064 hojas en bloques de 32. ¿Cuántos bloques completos obtiene?",
+    "keywords": [
+      "bloques de",
+      "completos"
+    ],
+    "choices": [
+      "bloques de",
+      "completos",
+      "imprenta",
+      "hojas"
+    ]
+  },
+  {
+    "id": "d46",
+    "op": "÷",
+    "a": 9120,
+    "b": 15,
+    "difficulty": 5,
+    "problem": "Una cooperativa divide 9120 kilos de fruta por igual entre 15 tiendas. ¿Cuántos kilos recibe cada tienda?",
+    "keywords": [
+      "por igual",
+      "cada tienda"
+    ],
+    "choices": [
+      "por igual",
+      "cada tienda",
+      "cooperativa",
+      "fruta"
+    ]
+  },
+  {
+    "id": "d47",
+    "op": "÷",
+    "a": 7488,
+    "b": 18,
+    "difficulty": 5,
+    "problem": "Se acomodan 7488 sillas en filas de 18. ¿Cuántas filas completas se pueden hacer?",
+    "keywords": [
+      "filas de",
+      "filas completas"
+    ],
+    "choices": [
+      "filas de",
+      "filas completas",
+      "sillas",
+      "acomodan"
+    ]
+  },
+  {
+    "id": "d48",
+    "op": "÷",
+    "a": 9900,
+    "b": 25,
+    "difficulty": 5,
+    "problem": "Un centro reparte 9900 cuadernos por igual entre 25 escuelas. ¿Cuántos cuadernos recibe cada escuela?",
+    "keywords": [
+      "por igual",
+      "cada escuela"
+    ],
+    "choices": [
+      "por igual",
+      "cada escuela",
+      "centro",
+      "cuadernos"
+    ]
+  },
+  {
+    "id": "d49",
+    "op": "÷",
+    "a": 8832,
+    "b": 23,
+    "difficulty": 5,
+    "problem": "Se colocan 8832 piezas con 23 en cada contenedor. ¿Cuántos contenedores se llenan?",
+    "keywords": [
+      "cada contenedor",
+      "se llenan"
+    ],
+    "choices": [
+      "cada contenedor",
+      "se llenan",
+      "piezas",
+      "colocan"
+    ]
+  },
+  {
+    "id": "d50",
+    "op": "÷",
+    "a": 8190,
+    "b": 30,
+    "difficulty": 5,
+    "problem": "Una biblioteca reparte 8190 revistas por igual en 30 estantes. ¿Cuántas revistas coloca en cada estante?",
+    "keywords": [
+      "por igual",
+      "cada estante"
+    ],
+    "choices": [
+      "por igual",
+      "cada estante",
+      "biblioteca",
+      "revistas"
+    ]
+  },
+  {
+    "id": "doc-71893472-17a2-414a-8ab2-09f3b949e787",
+    "op": "×",
+    "a": 34,
+    "b": 60,
+    "problem": "Paco cuenta con 34 cajas y en cada caja existen 60 naranjas. ¿Cuántas naranjas hay en total?",
+    "keywords": [
+      "cada"
+    ],
+    "choices": [
+      "cada",
+      "en total",
+      "quedan",
+      "grupos iguales"
+    ],
+    "difficulty": 5
+  }
+]

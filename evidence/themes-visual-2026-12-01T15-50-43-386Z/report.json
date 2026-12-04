@@ -1,0 +1,1865 @@
+{
+  "baseUrl": "http://localhost:8080",
+  "createdAt": "2026-12-01T15:51:54.076Z",
+  "themeCount": 6,
+  "viewCount": 9,
+  "viewportCount": 2,
+  "screenshotCount": 108,
+  "purchaseSimulation": {
+    "view": "compra-simulada",
+    "theme": "green",
+    "viewport": "desktop",
+    "mockedWrites": 1,
+    "balanceAfter": 200,
+    "greenOwned": true,
+    "realServerWrites": 0
+  },
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "inicio",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "inicio-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 312.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "configuracion-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "pruebas-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(167, 139, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "misiones-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "tienda-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "perfil-avatar-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "perfil-sistema-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "partida-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "resultados-purple-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "inicio-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "configuracion-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "pruebas-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(74, 222, 128))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "misiones-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "tienda-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "perfil-avatar-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "perfil-sistema-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "partida-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "resultados-green-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "inicio-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "configuracion-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "pruebas-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(96, 165, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "misiones-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "tienda-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "perfil-avatar-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "perfil-sistema-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "partida-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "resultados-blue-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "inicio-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "configuracion-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "pruebas-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(244, 114, 182))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "misiones-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "tienda-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "perfil-avatar-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "perfil-sistema-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "partida-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "resultados-pink-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "inicio-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "configuracion-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "pruebas-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(34, 211, 238))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "misiones-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "tienda-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "perfil-avatar-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "perfil-sistema-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "partida-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "resultados-cyan-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "inicio-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "configuracion-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "pruebas-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(251, 146, 60))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "misiones-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "tienda-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "perfil-avatar-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "perfil-sistema-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 233
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "partida-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "resultados-orange-desktop.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "green",
+      "viewport": "desktop",
+      "mockedWrites": 1,
+      "balanceAfter": 200,
+      "greenOwned": true,
+      "realServerWrites": 0
+    },
+    {
+      "view": "inicio",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "inicio-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 431.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "configuracion-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 998.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "pruebas-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(167, 139, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "misiones-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "tienda-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "perfil-avatar-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": null,
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "perfil-sistema-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "partida-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "resultados-purple-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "inicio-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.2187194824219
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "configuracion-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "pruebas-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(74, 222, 128))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "misiones-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "tienda-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "perfil-avatar-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Morado",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "perfil-sistema-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "partida-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "resultados-green-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "inicio-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.2187805175781
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "configuracion-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "pruebas-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(96, 165, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "misiones-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "tienda-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "perfil-avatar-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Verde",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "perfil-sistema-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "partida-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "resultados-blue-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "inicio-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "configuracion-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "pruebas-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(244, 114, 182))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "misiones-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "tienda-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "perfil-avatar-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Azul",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "perfil-sistema-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "partida-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "resultados-pink-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "inicio-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "configuracion-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "pruebas-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(34, 211, 238))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "misiones-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "tienda-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "perfil-avatar-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "perfil-sistema-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "partida-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "resultados-cyan-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "inicio-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.2187194824219
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "configuracion-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "pruebas-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(251, 146, 60))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "misiones-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "tienda-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "perfil-avatar-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Cian",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "perfil-sistema-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 685
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "partida-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#gameScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "resultados-orange-movil.png",
+      "themeMatches": true,
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(168, 85, 247))",
+      "horizontalOverflow": false
+    }
+  ]
+}

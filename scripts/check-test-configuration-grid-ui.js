@@ -83,8 +83,8 @@ try {
   const service = createTestService({ store });
   const creator = '11111111-1111-4111-8111-111111111111';
   const matrix = ['1x2', '3x2', '12x12'];
-  const test = service.create({ title: 'Matriz', creator, configuration: { opsConfig: { mult: { qty: 2, matrix, tables: [2, 12] } } } });
-  const saved = service.update(test.testId, 2, { configuration: { opsConfig: { mult: { matrix } } } });
+  const test = service.create({ title: 'Matriz', creator, configuration: { opsConfig: { mult: { qty: 1, matrix, tables: [2, 12] } } } });
+  const saved = service.update(test.testId, 2, { configuration: { opsConfig: { mult: { qty: 1, matrix, tables: [2, 12] } } } });
   const reopened = createTestService({ store }).get(test.testId);
   assert.deepStrictEqual(reopened.configuration.opsConfig.mult.matrix, matrix);
   assert.equal(saved.testId, test.testId);

@@ -8,7 +8,7 @@ const OP_MUL = '\u00d7';
 const DIFFICULTY_TYPES = new Set(['timed', 'lives', 'countdown']);
 
 async function createDuelPage(viewport={ width: 1280, height: 720 }) {
-  const server = await startTestServer({ waitPath: '/api/ranking' });
+  const server = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport });
   page.baseUrl = server.baseUrl;

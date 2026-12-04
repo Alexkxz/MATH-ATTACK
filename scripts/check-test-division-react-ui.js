@@ -272,7 +272,7 @@ const conditionButton = (div, value) => div.locator(`[data-division-condition="$
 
     const application = page.locator('details').filter({ has: page.locator('summary').filter({ hasText: 'Aplicación' }) });
     await application.locator('summary').click();
-    const answerMode = application.locator('label').filter({ hasText: 'Forma de respuesta' }).locator('select');
+    const answerMode = page.locator('[data-test-mode-config="individual"] [data-answer-mode]');
     await answerMode.selectOption('options');
     const incompatible = page.getByRole('alert').filter({ hasText: /opciones.*solo admiten divisiones exactas/i });
     assert.equal(await incompatible.count(), 1, 'options plus remainder should show an incompatibility message');
@@ -308,6 +308,12 @@ const conditionButton = (div, value) => div.locator(`[data-division-condition="$
     assert.equal(await conditionButton(restoredDiv, 'remainder').getAttribute('aria-pressed'), 'true');
 
     await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    // Saving opens the app's confirmation dialog; dismiss it before trying to
+    // reach the History tab because its backdrop intentionally blocks input.
+    const savedFeedback = page.getByRole('dialog').filter({ hasText: 'Borrador guardado' });
+    await savedFeedback.waitFor({ state: 'visible' });
+    await savedFeedback.getByRole('button', { name: 'Entendido', exact: true }).click();
+    await savedFeedback.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Historial', exact: true }).click();
     const savedCard = page.locator('article').filter({ hasText: /6 preguntas\s*·\s*0 asignaciones/ });
     await savedCard.getByRole('button', { name: 'Abrir' }).click();

@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RankingRow, OperationType } from '../../types/ranking';
 import { Chart, registerables } from 'chart.js';
+import { PctBar, Segmented, Stat, panelClass, ratio } from '../compare';
 
 Chart.register(...registerables);
 
@@ -16,7 +17,30 @@ const OP_NAMES: Record<OperationType, string> = {
   '÷': 'División'
 };
 
+type Section = 'evolucion' | 'operaciones' | 'alumnos' | 'grados';
+
+const dayValue = (date: string) => {
+  const [day, month, year] = String(date || '').split(/[/.-]/).map(Number);
+  return day && month && year ? new Date(year, month - 1, day).getTime() : 0;
+};
+const hourOf = (time: string) => {
+  const match = String(time || '').match(/(\d{1,2}):\d{2}(?::\d{2})?\s*([ap])?/i);
+  if (!match) return -1;
+  const hour = Number(match[1]);
+  return match[2] ? (hour % 12) + (match[2].toLowerCase() === 'p' ? 12 : 0) : hour;
+};
+const average = (list: RankingRow[]) => (list.length ? Math.round(list.reduce((sum, r) => sum + (r.pct || 0), 0) / list.length) : null);
+
+const ChartCard: React.FC<{ title: string; note: string; wide?: boolean; children: React.ReactNode }> = ({ title, note, wide, children }) => (
+  <div className={`${panelClass} p-4 ${wide ? 'md:col-span-2' : ''}`}>
+    <h4 className="text-center text-xs font-bold uppercase tracking-wider text-slate-200">{title}</h4>
+    <p className="mb-3 mt-1 text-center text-[11px] text-slate-500">{note}</p>
+    <div className="relative h-64">{children}</div>
+  </div>
+);
+
 export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
+  const [section, setSection] = useState<Section>('evolucion');
   const chartRefs = {
     act: useRef<HTMLCanvasElement | null>(null),
     avgDay: useRef<HTMLCanvasElement | null>(null),
@@ -53,7 +77,7 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
       if (!dayPcts[r.date]) dayPcts[r.date] = [];
       dayPcts[r.date].push(r.pct || 0);
     });
-    const sortedDays = Object.keys(dayCount).slice(-10);
+    const sortedDays = Object.keys(dayCount).sort((a, b) => dayValue(a) - dayValue(b)).slice(-10);
     const dayAvgs = sortedDays.map((d) => {
       const arr = dayPcts[d] || [];
       return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
@@ -221,9 +245,9 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
     let solo = 0,
       duel = 0,
       online = 0,
-      exam = 0;
+      operations = 0;
     rows.forEach((r) => {
-      if (r.isExam) exam++;
+      if (r.setupMode === 'operations' || r.gameMode === 'operations') operations++;
       else if (r.gameMode === 'online') online++;
       else if (r.gameMode === 'duel') duel++;
       else solo++;
@@ -233,10 +257,10 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
       chartInstances.current.mod = new Chart(chartRefs.mod.current, {
         type: 'doughnut',
         data: {
-          labels: ['🧑 Individual', '⚔️ Duelo', '🌐 LAN', '📝 Pruebas'],
+          labels: ['🧠 Cálculo Mental', '⚔️ Duelo', '🌐 LAN', '⚙️ Operaciones'],
           datasets: [
             {
-              data: [solo, duel, online, exam],
+              data: [solo, duel, online, operations],
               backgroundColor: [
                 'rgba(167, 139, 250, 0.8)',
                 'rgba(251, 191, 36, 0.8)',
@@ -307,7 +331,7 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
       gradeSums[g].totalPct += r.pct || 0;
       gradeSums[g].count++;
     });
-    const gradeLabels = Object.keys(gradeSums).sort();
+    const gradeLabels = Object.keys(gradeSums).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
 
     if (chartRefs.grades.current) {
       chartInstances.current.grades = new Chart(chartRefs.grades.current, {
@@ -382,7 +406,7 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
     // 7. Activity by Hour
     const hours = Array.from({ length: 24 }, () => 0);
     rows.forEach((r) => {
-      const h = parseInt((r.time || '').split(':')[0], 10);
+      const h = hourOf(r.time);
       if (h >= 0 && h < 24) hours[h]++;
     });
 
@@ -415,9 +439,12 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
     // 8. Multiplication Tables Mastery
     const tableTotals: Record<number, { correct: number; total: number }> = {};
     rows.forEach((r) => {
+      // En el modo Operaciones las claves son operandos, no tablas.
+      if (r.setupMode === 'operations' || r.gameMode === 'operations') return;
       const mult = r.tableDetail?.['×'] || {};
       Object.keys(mult).forEach((tblStr) => {
         const tbl = Number(tblStr);
+        if (!(tbl >= 1 && tbl <= 20)) return;
         if (!tableTotals[tbl]) tableTotals[tbl] = { correct: 0, total: 0 };
         tableTotals[tbl].correct += mult[tblStr].correct || 0;
         tableTotals[tbl].total += mult[tblStr].total || 0;
@@ -472,141 +499,75 @@ export const GraficasView: React.FC<GraficasViewProps> = ({ rows }) => {
       });
       chartInstances.current = {};
     };
-  }, [rows]);
+  }, [rows, section]);
+
+  const operationRows = OP_LIST.map(op => {
+    const sum = rows.reduce((acc, r) => {
+      const stat = r.tblResults?.[op];
+      acc.correct += stat?.correct || 0;
+      acc.wrong += stat?.wrong || 0;
+      acc.timeout += stat?.timeout || 0;
+      return acc;
+    }, { correct: 0, wrong: 0, timeout: 0 });
+    return { name: OP_NAMES[op], ...sum, total: sum.correct + sum.wrong + sum.timeout };
+  });
+  const gradeRows = [...new Set(rows.map(r => r.grade || 'Sin grado'))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).map(name => {
+    const list = rows.filter(r => (r.grade || 'Sin grado') === name);
+    return { name, students: new Set(list.map(r => r.name)).size, games: list.length, pct: average(list), best: Math.max(...list.map(r => r.score || 0)) };
+  });
+  const days = [...new Set(rows.map(r => r.date))].sort((a, b) => dayValue(b) - dayValue(a));
+  const recentDays = new Set(days.slice(0, 5));
+  const previousDays = new Set(days.slice(5, 10));
+  const recent = average(rows.filter(r => recentDays.has(r.date)));
+  const previous = average(rows.filter(r => previousDays.has(r.date)));
+  const overall = average(rows);
+  const headClass = 'bg-slate-950/70 text-[11px] uppercase tracking-wide text-slate-400';
 
   return (
-    <div className="space-y-6">
-      {/* 4 Summary Highlight KPI cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-[10px] uppercase font-bold text-slate-400">Total Partidas</div>
-          <div className="text-2xl font-extrabold font-mono text-cyan-300 mt-1">
-            {rows.length.toLocaleString()}
-          </div>
-        </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-[10px] uppercase font-bold text-slate-400">Promedio General</div>
-          <div className="text-2xl font-extrabold font-mono text-emerald-300 mt-1">
-            {rows.length
-              ? `${Math.round(rows.reduce((s, r) => s + (r.pct || 0), 0) / rows.length)}%`
-              : '—'}
-          </div>
-        </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-[10px] uppercase font-bold text-slate-400">Puntaje Récord</div>
-          <div className="text-2xl font-extrabold font-mono text-amber-300 mt-1">
-            {rows.length ? Math.max(...rows.map((r) => r.score || 0)).toLocaleString() : '0'}
-          </div>
-        </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-[10px] uppercase font-bold text-slate-400">Alumnos Activos</div>
-          <div className="text-2xl font-extrabold font-mono text-indigo-300 mt-1">
-            {new Set(rows.map((r) => r.name)).size}
-          </div>
-        </div>
+    <div className="space-y-5">
+      <div className="cmp-cards grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Partidas" value={rows.length.toLocaleString()} hint={`${days.length} días con actividad`} />
+        <Stat label="Promedio general" value={overall === null ? '—' : `${overall}%`} tone="text-emerald-300" hint="Aciertos por partida" />
+        <Stat label="Últimos 5 días activos" value={recent === null ? '—' : `${recent}%`} tone="text-amber-300" hint={previous === null || recent === null ? 'Sin periodo anterior' : `${recent - previous >= 0 ? '+' : ''}${recent - previous} pts vs. los 5 anteriores (${previous}%)`} />
+        <Stat label="Alumnos activos" value={new Set(rows.map(r => r.name)).size} tone="text-indigo-300" hint={`Récord: ${(rows.length ? Math.max(...rows.map(r => r.score || 0)) : 0).toLocaleString()} pts`} />
       </div>
 
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Chart 1: Actividad por día */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            📅 Actividad por Día
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.act} />
-          </div>
-        </div>
+      <div className="text-center"><Segmented<Section> value={section} onChange={setSection} options={[{ value: 'evolucion', label: 'Evolución' }, { value: 'operaciones', label: 'Operaciones' }, { value: 'alumnos', label: 'Alumnos' }, { value: 'grados', label: 'Grados y modos' }]} /></div>
 
-        {/* Chart 2: Evolución de Promedio */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            📈 Evolución del Promedio de Aciertos
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.avgDay} />
-          </div>
-        </div>
+      <div key={section} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {section === 'evolucion' && <>
+          <ChartCard title="📈 Promedio de aciertos" note="Últimos 10 días con actividad, del más antiguo al más reciente."><canvas ref={chartRefs.avgDay} /></ChartCard>
+          <ChartCard title="📅 Partidas por día" note="Mismos días: ayuda a ver cuántas partidas respaldan cada promedio."><canvas ref={chartRefs.act} /></ChartCard>
+          <ChartCard wide title="🕒 Práctica por hora del día" note="Número de partidas según la hora."><canvas ref={chartRefs.hours} /></ChartCard>
+        </>}
 
-        {/* Chart 3: Rendimiento por Operación */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🔢 Rendimiento por Operación (% Aciertos)
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.ops} />
-          </div>
-        </div>
+        {section === 'operaciones' && <>
+          <section className={`${panelClass} overflow-hidden md:col-span-2`}>
+            <div className="overflow-x-auto"><table className="cmp-table w-full min-w-[640px] text-left text-sm">
+              <thead className={headClass}><tr><th className="px-4 py-3">Operación</th><th className="px-3 py-3">Aciertos</th><th className="px-3 py-3">Correctas</th><th className="px-3 py-3">Errores</th><th className="px-3 py-3">Sin tiempo</th><th className="px-3 py-3">Respuestas</th></tr></thead>
+              <tbody className="divide-y divide-slate-800/70">{operationRows.map(line => <tr key={line.name}><td className="px-4 py-2.5 font-bold text-slate-100">{line.name}</td><td className="w-[200px] px-3 py-2.5"><PctBar pct={ratio(line.correct, line.total)} /></td><td className="px-3 py-2.5 font-mono text-emerald-300">{line.correct.toLocaleString()}</td><td className="px-3 py-2.5 font-mono text-rose-300">{line.wrong.toLocaleString()}</td><td className="px-3 py-2.5 font-mono text-amber-300">{line.timeout.toLocaleString()}</td><td className="px-3 py-2.5 font-mono text-slate-300">{line.total.toLocaleString()}</td></tr>)}</tbody>
+            </table></div>
+          </section>
+          <ChartCard title="🔢 Porcentaje de aciertos" note="Comparación entre operaciones."><canvas ref={chartRefs.ops} /></ChartCard>
+          <ChartCard title="✅ Volumen de respuestas" note="Correctas, errores y sin tiempo."><canvas ref={chartRefs.opsStack} /></ChartCard>
+          <ChartCard wide title="📚 Aciertos por tabla de multiplicar" note="Los puntos bajos indican las tablas a reforzar."><canvas ref={chartRefs.tables} /></ChartCard>
+        </>}
 
-        {/* Chart 4: Aciertos vs Errores Apilados */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            ✅ Aciertos vs Errores vs Sin Tiempo
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.opsStack} />
-          </div>
-        </div>
+        {section === 'alumnos' && <>
+          <ChartCard title="🏆 Mejor puntaje" note="Los 8 alumnos con el puntaje más alto en una partida."><canvas ref={chartRefs.top} /></ChartCard>
+          <ChartCard title="🔥 Racha máxima" note="Las 8 rachas de aciertos más largas."><canvas ref={chartRefs.streak} /></ChartCard>
+        </>}
 
-        {/* Chart 5: Modos de Juego */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🎮 Distribución de Modos de Juego
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.mod} />
-          </div>
-        </div>
-
-        {/* Chart 6: Top Alumnos */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🏆 Top Alumnos con Mayor Puntaje
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.top} />
-          </div>
-        </div>
-
-        {/* Chart 7: Grados */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🏫 Comparativa de Promedio por Grado
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.grades} />
-          </div>
-        </div>
-
-        {/* Chart 8: Rachas */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🔥 Racha Máxima por Alumno
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.streak} />
-          </div>
-        </div>
-
-        {/* Chart 9: Horas */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            🕒 Actividad de Práctica por Hora del Día
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.hours} />
-          </div>
-        </div>
-
-        {/* Chart 10: Tablas */}
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
-          <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider mb-3">
-            📚 Promedio por Tabla de Multiplicar
-          </h4>
-          <div className="h-56 relative">
-            <canvas ref={chartRefs.tables} />
-          </div>
-        </div>
+        {section === 'grados' && <>
+          <section className={`${panelClass} overflow-hidden md:col-span-2`}>
+            <div className="overflow-x-auto"><table className="cmp-table w-full min-w-[620px] text-left text-sm">
+              <thead className={headClass}><tr><th className="px-4 py-3">Grado</th><th className="px-3 py-3">Promedio</th><th className="px-3 py-3">Alumnos</th><th className="px-3 py-3">Partidas</th><th className="px-3 py-3">Partidas por alumno</th><th className="px-3 py-3">Récord</th></tr></thead>
+              <tbody className="divide-y divide-slate-800/70">{gradeRows.map(line => <tr key={line.name}><td className="px-4 py-2.5 font-bold text-slate-100">{line.name}</td><td className="w-[200px] px-3 py-2.5"><PctBar pct={line.pct} /></td><td className="px-3 py-2.5 font-mono text-slate-300">{line.students}</td><td className="px-3 py-2.5 font-mono text-slate-300">{line.games}</td><td className="px-3 py-2.5 font-mono text-slate-300">{Math.round(line.games / line.students)}</td><td className="px-3 py-2.5 font-mono text-amber-300">{line.best.toLocaleString()}</td></tr>)}</tbody>
+            </table></div>
+          </section>
+          <ChartCard title="🏫 Promedio por grado" note="Aciertos por partida."><canvas ref={chartRefs.grades} /></ChartCard>
+          <ChartCard title="🎮 Modos de juego" note="Cómo se reparten las partidas."><canvas ref={chartRefs.mod} /></ChartCard>
+        </>}
       </div>
     </div>
   );

@@ -38,6 +38,15 @@ function httpReady(url, timeoutMs = 10000) {
   });
 }
 
+async function studentCookie(baseUrl, name) {
+  const response = await fetch(`${baseUrl}/api/student/auth`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, pin: '1234' }),
+  });
+  assert.equal(response.ok, true, `login de prueba para ${name}`);
+  return String(response.headers.get('set-cookie') || '').split(';')[0];
+}
+
 function copyRuntime(tempDir) {
   fs.cpSync(path.join(projectRoot, 'src'), path.join(tempDir, 'src'), { recursive: true });
   for (const file of ['server.js', 'maestro.html', 'math-attack.html', 'ranking.html']) {
@@ -47,9 +56,9 @@ function copyRuntime(tempDir) {
     adminUsername: 'admin', adminPassword: 'integration-secret',
   }));
   fs.writeFileSync(path.join(tempDir, 'players.json'), JSON.stringify([
-    { id: 'acct-1', name: 'Ana', grade: '3', aureos: 100, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
-    { id: 'acct-2', name: 'Beto', grade: '3', aureos: 50, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
-    { id: 'acct-3', name: 'Carlos', grade: '3', aureos: 20, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
+    { id: 'acct-1', name: 'Ana', pin: '1234', grade: '3', aureos: 100, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
+    { id: 'acct-2', name: 'Beto', pin: '1234', grade: '3', aureos: 50, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
+    { id: 'acct-3', name: 'Carlos', pin: '1234', grade: '3', aureos: 20, experiencia: 0, gamesPlayed: 0, inventory: {}, dailyStreak: {} },
   ]));
   fs.writeFileSync(path.join(tempDir, 'ranking.json'), '[]');
   fs.writeFileSync(path.join(tempDir, 'aureosLog.json'), '[]');
@@ -57,8 +66,8 @@ function copyRuntime(tempDir) {
 }
 
 class Client {
-  constructor(url) {
-    this.ws = new WebSocket(url);
+  constructor(url, headers = {}) {
+    this.ws = new WebSocket(url, { headers });
     this.messages = [];
     this.closed = new Promise(resolve => { this.resolveClosed = resolve; });
     this.opened = new Promise((resolve, reject) => {
@@ -117,11 +126,13 @@ async function main() {
     await httpReady(`http://127.0.0.1:${port}/`);
 
     const playerUrl = `ws://127.0.0.1:${port}/ws`;
+    const baseUrl = `http://127.0.0.1:${port}`;
+    const cookies = Object.fromEntries(await Promise.all(['Ana', 'Beto', 'Carlos'].map(async name => [name, await studentCookie(baseUrl, name)])));
     const maestro = new Client(`ws://127.0.0.1:${port}/ws-maestro`);
     const live = new Client(`ws://127.0.0.1:${port}/ws-ranking-live`);
-    const ana = new Client(playerUrl);
-    const beto = new Client(playerUrl);
-    const carlos = new Client(playerUrl);
+    const ana = new Client(playerUrl, { Cookie: cookies.Ana });
+    const beto = new Client(playerUrl, { Cookie: cookies.Beto });
+    const carlos = new Client(playerUrl, { Cookie: cookies.Carlos });
     clients.push(maestro, live, ana, beto, carlos);
     await Promise.all(clients.map(client => client.open()));
 
@@ -147,7 +158,7 @@ async function main() {
     ana.ws.terminate();
     await ana.closed;
     await wait(300);
-    const anaReconnected = new Client(playerUrl);
+    const anaReconnected = new Client(playerUrl, { Cookie: cookies.Ana });
     clients.push(anaReconnected);
     await anaReconnected.open();
     anaReconnected.send({ type: 'player_identify', name: 'Ana', grade: '3' });

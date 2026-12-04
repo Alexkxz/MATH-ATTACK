@@ -161,6 +161,10 @@ const selectedKind = (section, op, value) => section.locator(`[data-addsub-kind=
     }
 
     await page.getByRole('button', { name: 'Guardar borrador', exact: true }).click();
+    const saveFeedback = page.locator('section[role="dialog"][aria-labelledby="test-feedback-title"]');
+    await saveFeedback.waitFor({ state: 'visible' });
+    assert.equal(await saveFeedback.locator('#test-feedback-title').innerText(), 'Borrador guardado', 'guardar borrador muestra la confirmación nueva');
+    await saveFeedback.getByRole('button', { name: 'Entendido' }).click();
     await page.getByRole('button', { name: 'Historial', exact: true }).click();
     const savedCard = page.locator('article').filter({ hasText: /20 preguntas\s*·\s*0 asignaciones/ });
     await savedCard.getByRole('button', { name: 'Abrir' }).click();

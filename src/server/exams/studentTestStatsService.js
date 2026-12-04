@@ -1,5 +1,11 @@
 'use strict';
 
+const { percentOf } = require('../../game/ranking');
+
+// Orden reciente: completedAt, luego finishedAt del intento; valores faltantes/NaN cuentan como 0
+// y el empate se resuelve por posicion en root.attempts (mayor indice = mas reciente).
+const timeOf = (...values) => { for (const value of values) { const ms = Date.parse(value || ''); if (Number.isFinite(ms)) return ms; } return 0; };
+
 function createStudentTestStatsService({ loadRoot } = {}) {
   if (typeof loadRoot !== 'function') throw Error('loadRoot obligatorio');
 
@@ -17,12 +23,19 @@ function createStudentTestStatsService({ loadRoot } = {}) {
       attemptsById.has(result.attemptId)
     );
 
+    const order = new Map((root.attempts || []).map((attempt, index) => [attempt.attemptId, index]));
+    const rank = (result, attempt) => [timeOf(result.completedAt, attempt.finishedAt), timeOf(attempt.finishedAt), order.get(attempt.attemptId) ?? -1];
+    const isNewer = (result, attempt, priorResult, priorAttempt) => {
+      const a = rank(result, attempt), b = rank(priorResult, priorAttempt);
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i];
+      return false;
+    };
     const latestByTest = new Map();
     for (const result of results) {
       const attempt = attemptsById.get(result.attemptId);
       if (!attempt || result.testId !== attempt.testId) continue;
       const prior = latestByTest.get(result.testId);
-      if (!prior || Date.parse(result.completedAt || '') > Date.parse(prior.result.completedAt || '')) {
+      if (!prior || isNewer(result, attempt, prior.result, prior.attempt)) {
         latestByTest.set(result.testId, { result, attempt });
       }
     }
@@ -44,15 +57,17 @@ function createStudentTestStatsService({ loadRoot } = {}) {
         total,
         incorrect: Math.max(0, Number(pair.result.incorrect) || 0),
         timeout: Math.max(0, Number(pair.result.timeout) || 0),
-        percent: total ? correct / total * 100 : null,
+        percent: total ? percentOf(correct, total) : null,
         score: Number(pair.result.score) || 0,
         scoreUnit: 'puntos',
-        duration: Math.max(0, Number(pair.result.duration) || 0)
+        duration: Math.max(0, Number(pair.result.duration) || 0),
+        _order: order.get(pair.attempt.attemptId) ?? -1
       };
     }).filter(row => row.percent !== null)
-      .sort((left, right) => Date.parse(right.completedAt || '') - Date.parse(left.completedAt || ''))
+      .sort((left, right) => (timeOf(right.completedAt) - timeOf(left.completedAt)) || (right._order - left._order))
       .slice(0, Math.max(1, Math.min(Number(limit) || 5, 5)));
 
+    rows.forEach(row => { delete row._order; });
     return {
       tests: rows,
       count: rows.length,

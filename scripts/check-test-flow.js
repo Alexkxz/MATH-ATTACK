@@ -13,8 +13,9 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-flow-'));
 try {
   let store = createTestStore({ baseDir: dir });
   let service = createTestService({ store });
-  const test = service.create({ title: 'Recorrido completo', creator });
+  const test = service.create({ title: 'Recorrido completo', creator, configuration: { tables: [2], total: 5 } });
   assert.equal(test.status, 'draft');
+  service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: '22222222-2222-4222-8222-222222222222' }]);
   assert.equal(service.schedule(test.testId, 2, { startsAt: '2030-01-01T10:00:00.000Z' }).status, 'scheduled');
   assert.throws(() => service.start(test.testId, 3, { now: '2029-12-31T10:00:00.000Z' }), /too early/);
   assert.equal(service.start(test.testId, 3, { now: '2030-01-01T10:00:00.000Z' }).status, 'active');
@@ -25,9 +26,9 @@ try {
   assert.throws(() => service.resume(test.testId, 8), /Transici/);
   const cancelled = service.create({ title: 'Cancelada', creator });
   assert.equal(service.cancel(cancelled.testId, 2).status, 'cancelled');
-  assert.throws(() => service.start(cancelled.testId, 3, { force: true }), /Transici/);
+  assert.throws(() => service.start(cancelled.testId, 3, { force: true }), /Transici|prueba no disponible/i);
   const eventsBeforeRestart = store.load().events.filter(event => event.testId === test.testId);
-  assert.deepEqual(eventsBeforeRestart.map(event => event.action), ['test_created', 'test_scheduled', 'test_started', 'test_paused', 'test_resumed', 'test_closed', 'test_finished']);
+  assert.deepEqual(eventsBeforeRestart.map(event => event.action), ['test_created', 'assignments_replaced', 'test_scheduled', 'test_started', 'test_paused', 'test_resumed', 'test_closed', 'test_finished']);
   store = createTestStore({ baseDir: dir });
   service = createTestService({ store });
   assert.equal(service.get(test.testId).status, 'finished');

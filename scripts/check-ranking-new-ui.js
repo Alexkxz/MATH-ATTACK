@@ -73,12 +73,14 @@ async function stopServer(child) {
       requests.actions.push({ action, payload });
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, added: payload.rows?.length || 0, removed: 1 }) });
     });
-    await page.route('**/api/ranking', async route => {
+    await page.route(/\/api\/ranking(\?.*)?$/, async route => {
       if (route.request().method() === 'GET') requests.rankingGet++;
       return route.continue();
     });
 
-    const apiResponse = await page.request.get(`${baseUrl}/api/ranking`);
+    const rankingPassword = JSON.parse(fs.readFileSync(path.join(root, 'config.json'), 'utf8')).adminPassword || 'admin';
+    await page.addInitScript(password => { try { sessionStorage.setItem('mathAttackRankingPassword', password); } catch (_) {} }, rankingPassword);
+    const apiResponse = await page.request.get(`${baseUrl}/api/ranking?pwd=${encodeURIComponent(rankingPassword)}`);
     assert.equal(apiResponse.status(), 200, 'GET /api/ranking debe responder correctamente');
     const liveRows = await apiResponse.json();
     assert(Array.isArray(liveRows) && liveRows.length > 0, 'El servidor debe entregar las partidas actuales del juego');

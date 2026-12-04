@@ -286,7 +286,7 @@ async function auditColorPriority(browser, host, baseUrl) {
 }
 
 async function main() {
-  const testServer = await startTestServer({ waitPath: '/api/ranking' });
+  const testServer = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.baseUrl = testServer.baseUrl;

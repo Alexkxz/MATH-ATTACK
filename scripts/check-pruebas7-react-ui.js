@@ -194,24 +194,25 @@ async function main() {
     await page.screenshot({ path: path.join(runDir, 'scheduled-card-390x844.png') });
 
     // Manual actions retain explicit confirmation copy and route to state API.
-    page.once('dialog', async dialogEvent => { assert(dialogEvent.message().includes('prevalecerá sobre el horario')); await dialogEvent.accept(); });
     await page.locator('[data-testid="manual-open"]').first().click();
+    const openConfirmation = page.getByRole('alertdialog'); await openConfirmation.waitFor({ state: 'visible' });
+    assert((await openConfirmation.locator('#confirm-action-description').textContent()).includes('prevalecer'));
+    await openConfirmation.getByRole('button', { name: 'ABRIR PRUEBA' }).click();
     await page.getByRole('status').filter({ hasText: /abierta manualmente/i }).waitFor({ state: 'visible' });
     assert(calls.some(row => row.pathname.endsWith('/state') && row.body.action === 'start' && row.body.force === true));
-    page.once('dialog', async dialogEvent => { assert(/podr[aá]n terminar y recuperarse/i.test(dialogEvent.message())); await dialogEvent.accept(); });
     await page.locator('[data-testid="manual-close"]').first().click();
+    const closeConfirmation = page.getByRole('alertdialog'); await closeConfirmation.waitFor({ state: 'visible' });
+    assert(/terminar y recuperarse/.test(await closeConfirmation.locator('#confirm-action-description').textContent()));
+    await closeConfirmation.getByRole('button', { name: 'CERRAR INICIOS' }).click();
     await page.getByRole('status').filter({ hasText: /Cerrada a nuevos inicios/i }).waitFor({ state: 'visible' });
     assert(calls.some(row => row.pathname.endsWith('/state') && row.body.action === 'close'));
 
     // Archive filter and restore keep the test finished.
     const finishedCard = page.locator('article').filter({ hasText: 'Prueba finalizada ficticia' });
-    page.once('dialog', async dialogEvent => {
-      assert(dialogEvent.message().includes('Prueba finalizada ficticia'));
-      assert(dialogEvent.message().includes('0083'));
-      assert(dialogEvent.message().includes('conservarán'));
-      await dialogEvent.accept();
-    });
     await finishedCard.locator('[data-testid="archive-test"]').click();
+    const archiveConfirmation = page.getByRole('alertdialog'); await archiveConfirmation.waitFor({ state: 'visible' });
+    assert((await archiveConfirmation.locator('#confirm-action-description').textContent()).includes('Prueba finalizada ficticia'));
+    await archiveConfirmation.getByRole('button', { name: 'ARCHIVAR' }).click();
     await page.getByRole('status').filter({ hasText: /archivada/i }).waitFor({ state: 'visible' });
     assert.equal(await page.locator('article').filter({ hasText: 'Prueba finalizada ficticia' }).count(), 0, 'archived test is hidden by default');
     await archiveFilter.click();
@@ -225,13 +226,11 @@ async function main() {
 
     // Draft deletion names the target and states that the action is permanent.
     const deleteCard = page.locator('article').filter({ hasText: 'Borrador para eliminar' });
-    page.once('dialog', async dialogEvent => {
-      assert(dialogEvent.message().includes('Borrador para eliminar'));
-      assert(dialogEvent.message().includes('0082'));
-      assert(/permanente/i.test(dialogEvent.message()));
-      await dialogEvent.accept();
-    });
     await deleteCard.locator('[data-testid="delete-draft"]').click();
+    const deleteConfirmation = page.getByRole('alertdialog'); await deleteConfirmation.waitFor({ state: 'visible' });
+    const deleteDescription = await deleteConfirmation.locator('#confirm-action-description').textContent();
+    assert(deleteDescription.includes('Borrador para eliminar') && deleteDescription.includes('0082') && /permanente/i.test(deleteDescription));
+    await deleteConfirmation.getByRole('button', { name: 'ELIMINAR BORRADOR' }).click();
     await page.getByRole('status').filter({ hasText: /eliminado definitivamente/i }).waitFor({ state: 'visible' });
     assert.equal(tests.some(row => row.testId === uuid.delete), false);
 

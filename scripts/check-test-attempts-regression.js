@@ -18,7 +18,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-attempt-regressio
 try {
   const store = createTestStore({ baseDir: dir });
   const service = createTestService({ store });
-  const active = service.create({ title: 'Activa ficticia', creator: uuid.creator });
+  const active = service.create({ title: 'Activa ficticia', creator: uuid.creator, configuration: { tables: [2], total: 5 } });
   service.start(active.testId, 2, { force: true });
   service.replaceAssignments(active.testId, [{ targetType: 'group', groupId: '3' }]);
   const attempt = service.createStudentAttempt({ testId: active.testId, accountPlayerId: uuid.a, groupId: '3', studentSnapshot: { name: 'Alumno ficticio', grade: '3' } });
@@ -34,14 +34,14 @@ try {
   assert.equal(service.startStudentAttempt(attempt.attemptId, uuid.a, '3').status, 'in_progress');
   assert.equal(service.listAttempts(active.testId, { accountPlayerId: uuid.a }).length, 1, 'continuar no consume otro intento');
 
-  const draft = service.create({ title: 'Borrador ficticio', creator: uuid.creator });
+  const draft = service.create({ title: 'Borrador ficticio', creator: uuid.creator, configuration: { tables: [2], total: 5 } });
   service.replaceAssignments(draft.testId, [{ targetType: 'student', accountPlayerId: uuid.a }]);
   assert.throws(() => service.createStudentAttempt({ testId: draft.testId, accountPlayerId: uuid.a, groupId: '3' }), /no activa|no disponible/);
-  const scheduled = service.create({ title: 'Programada ficticia', creator: uuid.creator });
+  const scheduled = service.create({ title: 'Programada ficticia', creator: uuid.creator, configuration: { tables: [2], total: 5 } });
   service.replaceAssignments(scheduled.testId, [{ targetType: 'student', accountPlayerId: uuid.a }]);
   service.schedule(scheduled.testId, 2, { startsAt: '2030-01-01T00:00:00.000Z' });
   assert.throws(() => service.createStudentAttempt({ testId: scheduled.testId, accountPlayerId: uuid.a, groupId: '3' }), /no activa|no disponible/);
-  const cancelled = service.create({ title: 'Cancelada ficticia', creator: uuid.creator });
+  const cancelled = service.create({ title: 'Cancelada ficticia', creator: uuid.creator, configuration: { tables: [2], total: 5 } });
   service.replaceAssignments(cancelled.testId, [{ targetType: 'student', accountPlayerId: uuid.a }]);
   service.schedule(cancelled.testId, 2, { startsAt: '2030-01-01T00:00:00.000Z' });
   service.cancel(cancelled.testId, 3);

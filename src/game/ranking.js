@@ -1,6 +1,7 @@
 'use strict';
 
-const MAX_RANKING_RECORDS = 500;
+// Compatibilidad con módulos antiguos: el ranking ya no tiene un tope de registros.
+const MAX_RANKING_RECORDS = Number.POSITIVE_INFINITY;
 
 function cleanText(value){
   return String(value??'').trim();
@@ -19,20 +20,35 @@ function isCompleteResult(record){
   return !!record&&!isCheckpoint(record);
 }
 
-function limitRanking(records, maxRecords=MAX_RANKING_RECORDS){
-  return (Array.isArray(records)?records:[]).slice(0,maxRecords);
+// Porcentaje único (M20): 1 decimal, redondeo half-up. Es el valor que se muestra, se exporta y
+// se usa para los tramos de recompensa (199/200 = 99.5 en todas partes). Sin total devuelve 0.
+function percentOf(correct, total){
+  const c=Number(correct),t=Number(total);
+  if(!Number.isFinite(c)||!Number.isFinite(t)||t<=0) return 0;
+  return Math.round((c/t)*1000)/10;
 }
 
-function prependRankingRecords(records, newRecords, maxRecords=MAX_RANKING_RECORDS){
-  return limitRanking([...(Array.isArray(newRecords)?newRecords:[]),...(Array.isArray(records)?records:[])],maxRecords);
+// Registros de pruebas oficiales publicadas.
+function isOfficialRankingRecord(record){
+  return !!record&&(record.publicationType==='official_exam'||!!record.rankingPublicationId);
 }
 
-function upsertCompletedResult(records, record, sourceId, maxRecords=MAX_RANKING_RECORDS){
+// Mantiene el nombre por compatibilidad; ya no recorta el historial.
+function limitRanking(records){
+  const list=Array.isArray(records)?records:[];
+  return list.slice();
+}
+
+function prependRankingRecords(records, newRecords){
+  return [...(Array.isArray(newRecords)?newRecords:[]),...(Array.isArray(records)?records:[])];
+}
+
+function upsertCompletedResult(records, record, sourceId){
   const next=Array.isArray(records)?[...records]:[];
   const index=sourceId?next.findIndex(item=>item.id===sourceId):-1;
   if(index>=0) next[index]=record;
   else next.unshift(record);
-  return limitRanking(next,maxRecords);
+  return next;
 }
 
 function filterRankingByPlayer(records, name, {trim=false}={}){
@@ -57,11 +73,19 @@ function removeRankingResult(records, id){
   return {ranking,removed:source.length-ranking.length};
 }
 
+function removeRankingResults(records, ids){
+  const source=Array.isArray(records)?records:[];
+  const targets=new Set((Array.isArray(ids)?ids:[]).filter(id=>id!==null&&id!==undefined&&String(id)!=='').map(String));
+  const ranking=source.filter(record=>!targets.has(String(record?.id)));
+  return {ranking,removed:source.length-ranking.length};
+}
+
 function buildCompletedResultRecord(msg, options={}){
   const now=options.now instanceof Date?options.now:new Date(options.now??Date.now());
   return {
     id:msg.id||Date.now(),
     name:options.canonicalName||msg.name||'?',
+    playerId:(options.playerId??msg.playerId)==null?null:String(options.playerId??msg.playerId),
     grade:options.grade||'',
     score:msg.score||0,
     correct:msg.correct||0,
@@ -73,6 +97,9 @@ function buildCompletedResultRecord(msg, options={}){
     gameMode:msg.gameMode||'solo',
     setupMode:msg.setupMode||msg.gameMode||'solo',
     mpGameMode:msg.mpGameMode||'',
+    gameId:msg.gameId??null,
+    sessionId:msg.sessionId||(msg.gameMode==='online'&&msg.gameId!=null?`lan:${msg.gameId}`:null),
+    isWinner:!!msg.isWinner,
     gameType:msg.gameType||'timed',
     difficulty:msg.difficulty||'',
     op:msg.op||'mult',
@@ -83,6 +110,8 @@ function buildCompletedResultRecord(msg, options={}){
     questionDetail:msg.questionDetail||{},
     stepDetail:msg.stepDetail||{},
     stepErrors:Array.isArray(msg.stepErrors)?msg.stepErrors:[],
+    problemResults:msg.problemResults&&typeof msg.problemResults==='object'?msg.problemResults:null,
+    ...(options.groups?.length?{groups:options.groups,group:options.groups.map(item=>item.name).join(', ')}:{}),
     isExam:!!msg.isExam,
     date:now.toLocaleDateString('es-MX'),
     time:now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}),
@@ -106,11 +135,17 @@ function rankingSignature(record){
   ].join('|');
 }
 
+const MAX_IMPORT_TEXT=120;
+// Texto importado: sin caracteres de control y con longitud acotada.
+function safeImportText(value){
+  return cleanText(value).split('').filter(ch=>{const c=ch.charCodeAt(0);return c>=32&&c!==127;}).join('').slice(0,MAX_IMPORT_TEXT);
+}
+
 function normalizeImportedRecord(record, index, options={}){
   const now=options.now instanceof Date?options.now:new Date(options.now??Date.now());
-  const id=normalizeImportedId(record?.id)||(`imp-${now.getTime()}-${index}`);
+  const rawId=normalizeImportedId(record?.id);const id=(typeof rawId==='string'?safeImportText(rawId):rawId)||(`imp-${now.getTime()}-${index}`);
   return {
-    id,name:cleanText(record?.name)||'?',grade:cleanText(record?.grade),
+    id,name:safeImportText(record?.name)||'?',grade:safeImportText(record?.grade),
     score:numberOrZero(record?.score),correct:numberOrZero(record?.correct),wrong:numberOrZero(record?.wrong),
     timeout:numberOrZero(record?.timeout),
     total:numberOrZero(record?.total)||numberOrZero(record?.correct)+numberOrZero(record?.wrong)+numberOrZero(record?.timeout),
@@ -147,10 +182,18 @@ function importRankingRows(records, rows, options={}){
   return {
     ranking:prependRankingRecords(source,imported),
     imported,
+    truncated:0,
     added:imported.length,
     skipped,
     invalid,
   };
+}
+
+// Neutraliza inyección de fórmulas (M15) y escapa comillas; devuelve la celda entre comillas.
+function csvText(value){
+  let text=String(value??'');
+  if(text&&('=+-@'.includes(text[0])||text.charCodeAt(0)===9||text.charCodeAt(0)===13)) text="'"+text;
+  return `"${text.replace(/"/g,'""')}"`;
 }
 
 function buildRankingCsv(records){
@@ -162,17 +205,17 @@ function buildRankingCsv(records){
     const opCols=allOps.map(op=>{
       const result=record.tblResults&&record.tblResults[op];
       if(!result||result.total===0) return ',,';
-      return `${Math.round((result.correct/result.total)*100)}%,${result.correct},${result.total}`;
+      return `${percentOf(result.correct,result.total)}%,${result.correct},${result.total}`;
     }).join(',');
     return [
-      `"${(record.name||'').replace(/"/g,'""')}"`,
-      `"${(record.grade||'').replace(/"/g,'""')}"`,
-      `"${(record.testTitle||'').replace(/"/g,'""')}"`,
-      `"${(record.testFolio||'').replace(/"/g,'""')}"`,
-      `"${(record.testId||'').replace(/"/g,'""')}"`,
-      `"${(record.attemptId||'').replace(/"/g,'""')}"`,
-      `"${(record.officialAttemptId||'').replace(/"/g,'""')}"`,
-      `"${(record.rankingPublicationId||'').replace(/"/g,'""')}"`,
+      csvText(record.name),
+      csvText(record.grade),
+      csvText(record.testTitle),
+      csvText(record.testFolio),
+      csvText(record.testId),
+      csvText(record.attemptId),
+      csvText(record.officialAttemptId),
+      csvText(record.rankingPublicationId),
       record.score||0,record.pct||0,record.correct||0,record.wrong||0,record.timeout||0,record.streak||0,
       record.gameMode||'',record.gameType||'',record.difficulty||'',opCols,record.date||'',record.time||'',
     ].join(',');
@@ -185,11 +228,14 @@ module.exports={
   isCheckpoint,
   isCompleteResult,
   limitRanking,
+  percentOf,
+  isOfficialRankingRecord,
   prependRankingRecords,
   upsertCompletedResult,
   filterRankingByPlayer,
   removePlayerResults,
   removeRankingResult,
+  removeRankingResults,
   buildCompletedResultRecord,
   normalizeImportedRecord,
   rankingSignature,

@@ -84,10 +84,27 @@ async function main() {
     await page.locator('#workspaceProblemCount').evaluate(input => {
       input.value = '1'; input.dispatchEvent(new Event('input', { bubbles: true }));
     });
+    const progressiveQueue = await page.evaluate(async () => {
+      await ensureProblemBankLoaded();
+      problemTargetCount = 40;
+      const queue = buildProblemQueue();
+      const counts = Object.fromEntries(Object.keys(PROBLEM_OPERATION_LABELS).map(op => [op, queue.filter(problem => problem.op === op).length]));
+      const levels = queue.map(problem => problem.difficulty || 1);
+      return { count: queue.length, counts, levels, ascending: levels.every((level, index) => index === 0 || levels[index - 1] <= level) };
+    });
+    if (progressiveQueue.count !== 40 || Object.values(progressiveQueue.counts).some(count => count !== 10) || !progressiveQueue.ascending || Math.max(...progressiveQueue.levels) !== 5) {
+      throw new Error(`El banco no progresa de forma equilibrada: ${JSON.stringify(progressiveQueue)}`);
+    }
     await page.evaluate(() => { window.buildProblemQueue = () => [makeProblemQuestion(PROBLEM_BANK.find(problem => problem.id === 'r1'))]; });
     await page.locator('[data-problem-start]').click();
     await page.waitForFunction(() => document.getElementById('gameScreen')?.classList.contains('active'), null, { timeout: 12000 });
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => document.getElementById('questionText')?.classList.contains('problem-generating'), null, { timeout: 5000 });
+    const generationStartedAt = Date.now();
+    await page.waitForTimeout(850);
+    await page.screenshot({ path: path.join(OUTPUT_DIR, '03-escenario-generando.png'), animations: 'disabled' });
+    await page.waitForFunction(() => !document.getElementById('questionText')?.classList.contains('problem-generating'), null, { timeout: 6000 });
+    const generationDurationMs = Date.now() - generationStartedAt;
+    if (generationDurationMs < 2850 || generationDurationMs > 3700) throw new Error(`La generación del enunciado duró ${generationDurationMs} ms.`);
     const operation = await page.evaluate(() => questions[qIndex].op);
     const operationButton = page.locator('#optionsGrid .opt-btn').filter({ hasText: 'resta' });
     if (operation !== '−') throw new Error(`Se esperaba la resta para la captura y llegó ${operation}`);
@@ -149,7 +166,7 @@ async function main() {
     if (!resultState.title?.includes('Problemas') || !resultState.reviewRows.length || pageErrors.length) {
       throw new Error(`Resultados incompletos o errores de navegador: ${JSON.stringify(resultState)}`);
     }
-    console.log(JSON.stringify({ outputDir: OUTPUT_DIR, stageState, resultState }, null, 2));
+    console.log(JSON.stringify({ outputDir: OUTPUT_DIR, progressiveQueue, generationDurationMs, stageState, resultState }, null, 2));
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

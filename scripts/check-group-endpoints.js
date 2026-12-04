@@ -15,7 +15,7 @@ const freePort = () => new Promise(resolve => { const server = net.createServer(
 async function start(dir, port) {
   const child = spawn(process.execPath, ['server.js'], { cwd: process.cwd(), windowsHide: true, stdio: 'ignore', env: { ...process.env, PORT: String(port), MATH_ATTACK_DATA_PATH: dir, MATH_ATTACK_TESTS_PATH: path.join(dir, 'pruebas.json'), MATH_ATTACK_GROUPS_PATH: path.join(dir, 'groups.json') } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(`${base}/api/ranking`)).ok) return { child, base }; } catch (_) {} await wait(100); }
+  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(`${base}/api/ranking/avatars`)).ok) return { child, base }; } catch (_) {} await wait(100); }
   child.kill('SIGINT'); throw Error('servidor de grupos no inicio');
 }
 

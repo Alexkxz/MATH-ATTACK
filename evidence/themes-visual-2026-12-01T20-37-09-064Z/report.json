@@ -1,0 +1,4375 @@
+{
+  "baseUrl": "http://localhost:8080",
+  "createdAt": "2026-12-01T20:38:02.056Z",
+  "themeCount": 9,
+  "viewCount": 11,
+  "viewportCount": 2,
+  "screenshotCount": 210,
+  "purchaseSimulation": {
+    "view": "compra-simulada",
+    "theme": "green",
+    "viewport": "desktop",
+    "previewVisible": true,
+    "previewLayout": {
+      "width": 440,
+      "height": 387.1875,
+      "buttonsVisible": true,
+      "horizontalOverflow": false
+    },
+    "previewFile": "compra-vista-previa-green-desktop.png",
+    "cancelPreventsPurchase": true,
+    "mockedWrites": 1,
+    "balanceAfter": 200,
+    "greenOwned": true,
+    "activeAfter": "green",
+    "realServerWrites": 0
+  },
+  "newThemePurchaseSimulations": [
+    {
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "previewFile": "compra-vista-previa-green-desktop.png",
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 1,
+      "balanceAfter": 200,
+      "greenOwned": true,
+      "activeAfter": "green",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "black",
+      "price": 150,
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 2,
+      "balanceAfter": 350,
+      "owned": true,
+      "activeAfter": "black",
+      "uiActive": "black",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "white",
+      "price": 200,
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 3,
+      "balanceAfter": 300,
+      "owned": true,
+      "activeAfter": "white",
+      "uiActive": "white",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "gold",
+      "price": 250,
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 4,
+      "balanceAfter": 250,
+      "owned": true,
+      "activeAfter": "gold",
+      "uiActive": "gold",
+      "realServerWrites": 0
+    }
+  ],
+  "offlineThemeDialogSimulations": [
+    {
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-desktop.png",
+      "viewport": "desktop",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-movil.png",
+      "viewport": "movil",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "inicio",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "inicio-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 312.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "configuracion-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "pruebas-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(167, 139, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "misiones-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "tienda-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "perfil-avatar-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "perfil-sistema-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "partida-seleccion-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "partida-escritura-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "resultados-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "inicio-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "configuracion-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "pruebas-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(74, 222, 128))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "misiones-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "tienda-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "perfil-avatar-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "perfil-sistema-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "partida-seleccion-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "partida-escritura-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "resultados-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "inicio-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "configuracion-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "pruebas-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(96, 165, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "misiones-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "tienda-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "perfil-avatar-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "perfil-sistema-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "partida-seleccion-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "partida-escritura-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "resultados-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "inicio-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "configuracion-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "pruebas-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(244, 114, 182))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "misiones-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "tienda-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "perfil-avatar-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "perfil-sistema-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "partida-seleccion-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "partida-escritura-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "resultados-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "inicio-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "configuracion-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "pruebas-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(34, 211, 238))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "misiones-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "tienda-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "perfil-avatar-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "perfil-sistema-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "partida-seleccion-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "partida-escritura-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "resultados-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "inicio-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "configuracion-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "pruebas-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(251, 146, 60))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "misiones-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "tienda-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "perfil-avatar-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "perfil-sistema-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "partida-seleccion-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "partida-escritura-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "resultados-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "inicio-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "configuracion-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "pruebas-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), rgb(212, 212, 216))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "misiones-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "tienda-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "perfil-avatar-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "perfil-sistema-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "partida-seleccion-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "partida-escritura-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "resultados-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "inicio-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "configuracion-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "pruebas-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), rgb(71, 85, 105))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "misiones-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "tienda-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "perfil-avatar-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "perfil-sistema-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "partida-seleccion-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "partida-escritura-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "resultados-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "inicio-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 317.1875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "configuracion-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1302,
+        "height": 868
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "pruebas-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 299.921875
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), rgb(250, 204, 21))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "misiones-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 713.09375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "tienda-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1019.375,
+        "height": 942.46875
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "perfil-avatar-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 240,
+        "height": 240
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "perfil-sistema-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 850,
+        "height": 471.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "partida-seleccion-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 226
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "partida-escritura-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1134,
+        "height": 156
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "operaciones-escritura-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 694.09375,
+        "height": 364.0000305175781
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "resultados-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "compra-sin-conexion",
+      "theme": "black",
+      "viewport": "desktop",
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-desktop.png",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-green-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "green",
+      "viewport": "desktop",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "previewFile": "compra-vista-previa-green-desktop.png",
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 1,
+      "balanceAfter": 200,
+      "greenOwned": true,
+      "activeAfter": "green",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "black",
+      "viewport": "desktop",
+      "price": 150,
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 2,
+      "balanceAfter": 350,
+      "owned": true,
+      "activeAfter": "black",
+      "uiActive": "black",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "white",
+      "viewport": "desktop",
+      "price": 200,
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 3,
+      "balanceAfter": 300,
+      "owned": true,
+      "activeAfter": "white",
+      "uiActive": "white",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "gold",
+      "viewport": "desktop",
+      "price": 250,
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 4,
+      "balanceAfter": 250,
+      "owned": true,
+      "activeAfter": "gold",
+      "uiActive": "gold",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compras-nuevos-temas",
+      "theme": "black-white-gold",
+      "viewport": "desktop",
+      "purchases": [
+        {
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "previewFile": "compra-vista-previa-green-desktop.png",
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 1,
+          "balanceAfter": 200,
+          "greenOwned": true,
+          "activeAfter": "green",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "black",
+          "price": 150,
+          "file": "compra-vista-previa-black-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 2,
+          "balanceAfter": 350,
+          "owned": true,
+          "activeAfter": "black",
+          "uiActive": "black",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "white",
+          "price": 200,
+          "file": "compra-vista-previa-white-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 3,
+          "balanceAfter": 300,
+          "owned": true,
+          "activeAfter": "white",
+          "uiActive": "white",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "gold",
+          "price": 250,
+          "file": "compra-vista-previa-gold-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 4,
+          "balanceAfter": 250,
+          "owned": true,
+          "activeAfter": "gold",
+          "uiActive": "gold",
+          "realServerWrites": 0
+        }
+      ]
+    },
+    {
+      "view": "inicio",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "inicio-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 431.2187194824219
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "configuracion-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "pruebas-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), rgb(167, 139, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "misiones-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "tienda-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "perfil-avatar-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "perfil-sistema-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "partida-seleccion-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "partida-escritura-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "operaciones-escritura-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "resultados-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(124, 58, 237), color(srgb 0.379294 0.177412 0.724941))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "inicio-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.2187805175781
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "configuracion-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "pruebas-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), rgb(74, 222, 128))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "misiones-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "tienda-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "perfil-avatar-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Morado",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "perfil-sistema-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "partida-seleccion-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "partida-escritura-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "operaciones-escritura-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "resultados-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(21, 128, 61), color(srgb 0.0642353 0.391529 0.186588))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "inicio-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "configuracion-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "pruebas-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), rgb(96, 165, 250))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "misiones-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "tienda-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "perfil-avatar-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Verde",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "perfil-sistema-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "partida-seleccion-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "partida-escritura-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "operaciones-escritura-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "resultados-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(37, 99, 235), color(srgb 0.113176 0.302824 0.718824))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "inicio-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.2187805175781
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "configuracion-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "pruebas-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), rgb(244, 114, 182))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "misiones-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "tienda-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "perfil-avatar-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Azul",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "perfil-sistema-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "partida-seleccion-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "partida-escritura-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "operaciones-escritura-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "resultados-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(190, 24, 93), color(srgb 0.581176 0.0734118 0.284471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "inicio-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "configuracion-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "pruebas-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), rgb(34, 211, 238))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "misiones-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "tienda-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "perfil-avatar-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Rosa",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "perfil-sistema-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "partida-seleccion-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "partida-escritura-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "operaciones-escritura-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "resultados-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(14, 116, 144), color(srgb 0.0428235 0.354824 0.440471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "inicio-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "configuracion-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "pruebas-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), rgb(251, 146, 60))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "misiones-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "tienda-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "perfil-avatar-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Cian",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "perfil-sistema-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "partida-seleccion-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "partida-escritura-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "operaciones-escritura-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "resultados-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(194, 65, 12), color(srgb 0.593412 0.198824 0.0367059))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "inicio-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "configuracion-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "pruebas-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), rgb(212, 212, 216))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "misiones-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "tienda-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "perfil-avatar-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Naranja",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "perfil-sistema-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "partida-seleccion-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "partida-escritura-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "operaciones-escritura-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "resultados-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(82, 82, 91), color(srgb 0.250824 0.250824 0.278353))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "inicio-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "configuracion-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "pruebas-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), rgb(71, 85, 105))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "misiones-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "tienda-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "perfil-avatar-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Negro",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "perfil-sistema-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "partida-seleccion-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "partida-escritura-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "operaciones-escritura-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "resultados-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(30, 41, 59), color(srgb 0.0917647 0.125412 0.180471))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "inicio",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "inicio-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": ".workspace-welcome-hero",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 424.21875
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "configuracion",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "configuracion-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#studentWorkspace.workspace-dynamic-wizard",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 359,
+        "height": 1001.765625
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-solo workspace-dynamic-wizard",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "pruebas",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "pruebas-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#workspaceTestSlot .student-tests-panel",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 402.234375
+      },
+      "workspaceClass": "workspace-shell workspace-show-tests workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), rgb(250, 204, 21))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "misiones",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "misiones-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#workspaceArcade",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1480.359375
+      },
+      "workspaceClass": "workspace-shell workspace-show-module",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "tienda",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "tienda-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#shopOverlay.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 329,
+        "height": 1532.8125
+      },
+      "workspaceClass": "workspace-shell workspace-show-shop",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-avatar",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "perfil-avatar-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Blanco",
+      "targetSelector": "#avBigPreview",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 157.5,
+        "height": 157.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "perfil-sistema",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "perfil-sistema-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#profileThemeGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 291,
+        "height": 1382.5
+      },
+      "workspaceClass": "workspace-shell workspace-show-profile",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-seleccion",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "partida-seleccion-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#optionsGrid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 171
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "partida-escritura",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "partida-escritura-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#writeArea",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 311,
+        "height": 124
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "operaciones-escritura",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "operaciones-escritura-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#gameScreen .vertical-notebook",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 273,
+        "height": 282
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "resultados-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.56)",
+      "activeThemeCard": "Dorado",
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": "linear-gradient(135deg, rgb(161, 98, 7), color(srgb 0.492471 0.299765 0.0214118))",
+      "horizontalOverflow": false
+    },
+    {
+      "view": "compra-sin-conexion",
+      "theme": "black",
+      "viewport": "movil",
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-movil.png",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "compra-vista-previa-white-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "compra-vista-previa-gold-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    }
+  ]
+}

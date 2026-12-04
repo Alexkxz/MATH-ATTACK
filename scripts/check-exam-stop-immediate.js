@@ -6,20 +6,32 @@ const { createTestService } = require('../src/server/exams/testService');
 
 const creator = '11111111-1111-4111-8111-111111111111';
 const student = '22222222-2222-4222-8222-222222222222';
-const testId = '33333333-3333-4333-8333-333333333333';
+let testId;
 const root = createRoot();
 const store = { load: () => root, save: value => Object.assign(root, value) };
 const service = createTestService({ store });
 
-const test = service.create({ testId, creator, configuration: {
+const test = service.create({ creator, configuration: {
   version: 1, multiplier: 1, total: 5,
   opsConfig: { mult: { tables: [2], qty: 5, ranges: [{ table: 2, from: 2, to: 4 }], repeat: true, manner: 'ordered' } },
 } });
+testId = test.testId;
 service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: student }]);
 service.start(test.testId, 2, { force: true });
 const startedAt = Date.now();
 service.recordLiveExamProgress({ testId, accountPlayerId: student, studentSnapshot: { name: 'Alumno', grade: '5A' }, message: {
   examStartedAt: startedAt, totalQ: 5, qIndex: 2, correct: 1, wrong: 1, timeout: 0, score: 10,
+} });
+
+// El servidor ya no confia en los contadores del cliente: valida respuestas contra las preguntas guardadas.
+const questions = root.attempts[0].progress.questions;
+assert(questions.length >= 2, 'el intento debe tener preguntas generadas');
+service.recordLiveExamProgress({ testId, accountPlayerId: student, studentSnapshot: { name: 'Alumno', grade: '5A' }, message: {
+  examStartedAt: startedAt, totalQ: 5, qIndex: 2,
+  examQuestions: [
+    { questionId: questions[0].questionId, answer: questions[0].answer, elapsedMs: 1000, status: 'correct' },
+    { questionId: questions[1].questionId, answer: Number(questions[1].answer) + 1000, elapsedMs: 1000, status: 'wrong' },
+  ],
 } });
 
 const finished = service.finishActiveExamAttempts(testId, { reason: 'exam_stopped' });

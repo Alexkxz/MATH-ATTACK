@@ -68,8 +68,8 @@ const generated=createInitialPlayer({name:'Real',pin:'4444'});
 assert.strictEqual(typeof generated.id,'string');
 assert.ok(generated.id.length>0,'un jugador nuevo debe recibir un ID no vacio');
 assert.deepStrictEqual(created,{
-  id:'account-a',name:'Clara',pin:'1234',grade:'6A',aureos:0,experiencia:0,
-  inventory:{},achievements:[],gamesPlayed:0,themeColor:'',
+  id:'account-a',name:'Clara',pin:'1234',grade:'6A',groupLabel:'A',aureos:0,experiencia:0,
+  inventory:{},achievements:[],gamesPlayed:0,themeColor:'',themeId:'purple',ownedThemes:['purple'],
   dailyStreak:{current:0,best:0,lastDate:''},tableHistory:{},
 });
 const prepared=preparePlayerRegistration(players,registrationInput,{idGenerator:()=> 'account-a'});
@@ -109,7 +109,7 @@ assert.strictEqual(authenticatePlayer([legacy],'legado',1111),legacy);
 const legacySnapshot=structuredClone(legacy);
 assert.deepStrictEqual(buildPlayerProfile(legacy),{
   id:undefined,name:'Legado',grade:'',aureos:0,experiencia:73,inventory:{},achievements:[],gamesPlayed:0,
-  themeColor:'',avatar:{},cosmetics:{},dailyStreak:{current:0,best:0,lastDate:''},
+  themeColor:'purple',themeId:'purple',ownedThemes:['purple'],avatar:{},cosmetics:{},dailyStreak:{current:0,best:0,lastDate:''},
   level:{level:0,name:'Novato',minExperience:0},
 });
 assert.deepStrictEqual(legacy,legacySnapshot,'la vista normalizada no debe mutar al jugador legado');

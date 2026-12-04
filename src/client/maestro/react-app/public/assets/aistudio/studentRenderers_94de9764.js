@@ -72,7 +72,7 @@ function renderCard(s){
     </div>
     <div class="sc-footer">
       <button class="sc-foot-btn" data-sid="${s.id}" data-grade="${esc(s.grade||'')}" onclick="event.stopPropagation();openGradeEdit(this)">🎓 ${esc(s.grade||'?')}</button>
-      <button class="sc-foot-btn" data-name="${esc(s.name)}" onclick="event.stopPropagation();showHistory('${esc(s.name)}')" style="color:#60a5fa;border-color:rgba(96,165,250,.15)">📊</button>
+      <button class="sc-foot-btn" data-name="${esc(s.name)}" onclick="event.stopPropagation();showHistory(this.dataset.name)" style="color:#60a5fa;border-color:rgba(96,165,250,.15)">📊</button>
       <button class="sc-foot-btn" onclick="event.stopPropagation();deleteStudent('${s.id}')" style="flex:0;padding:5px 8px;color:#f87171;border-color:rgba(248,113,113,.15)">✕</button>
     </div>
   </div>`;

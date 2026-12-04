@@ -1,0 +1,376 @@
+{
+  "baseUrl": "http://127.0.0.1:8091",
+  "createdAt": "2026-12-02T20:18:25.923Z",
+  "themeCount": 9,
+  "viewCount": 1,
+  "viewportCount": 2,
+  "screenshotCount": 18,
+  "contrastOnly": false,
+  "problemContrastOnly": false,
+  "viewOnly": true,
+  "newThemePurchaseSimulations": [],
+  "offlineThemeDialogSimulations": [],
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "registro",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "registro-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "registro-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "registro-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "registro-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "registro-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "registro-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "registro-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "registro-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "registro-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 430,
+        "height": 489
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "registro-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 561
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "registro-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "registro-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "registro-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "registro-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "registro-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "registro-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "registro-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "registro",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "registro-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#regPanel.open .reg-modal-card",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 355,
+        "height": 580
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    }
+  ]
+}

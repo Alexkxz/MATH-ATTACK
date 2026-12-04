@@ -39,7 +39,7 @@ function assertNoCriticalErrors(label, pageErrors, consoleErrors) {
 }
 
 async function main() {
-  const testServer = await startTestServer({ waitPath: '/api/ranking' });
+  const testServer = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const { server } = testServer;
   BASE_URL = testServer.baseUrl;
 
@@ -56,7 +56,7 @@ async function main() {
           document.querySelector('.login-brand-panel') &&
           document.querySelector('.login-auth-panel') &&
           document.getElementById('loginMusicToggle') &&
-          document.getElementById('workspaceBackgroundMusic')?.getAttribute('src')?.includes('math-attack-ambient.wav') &&
+          document.getElementById('workspaceBackgroundMusic')?.getAttribute('src')?.includes('math-attack-menu-theme.wav') &&
           document.getElementById('regPanel') &&
           document.getElementById('regName') &&
           document.getElementById('regPin') &&
@@ -113,15 +113,22 @@ async function main() {
 
       {
         const { page, pageErrors, consoleErrors } = await openCheckedPage(browser, '/ranking');
+        await page.getByText('Ranking protegido').waitFor({ state: 'visible', timeout: 5000 });
+        const rankingPassword = getAdminCredentials().password;
+        await page.locator('input[type="password"]').fill(rankingPassword);
+        await page.locator('input[type="password"]').press('Enter');
+        // El 401 inicial sin contraseña es el comportamiento esperado.
+        await page.getByRole('tab', { name: /Cálculo Mental/ }).waitFor({ state: 'visible', timeout: 10000 });
+        consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter(error => !String(error).includes('401')));
         await page.waitForSelector('#root > *', { timeout: 5000 });
-        await page.getByRole('button', { name: /Individual/ }).waitFor({ state: 'visible', timeout: 5000 });
-        const rankingStatus = await page.evaluate(async () => {
-          const res = await fetch('/api/ranking');
+        await page.getByRole('tab', { name: /Cálculo Mental/ }).waitFor({ state: 'visible', timeout: 5000 });
+        const rankingStatus = await page.evaluate(async password => {
+          const res = await fetch('/api/ranking?pwd=' + encodeURIComponent(password));
           const data = await res.json();
           return { ok: res.ok, isArray: Array.isArray(data) };
-        });
+        }, rankingPassword);
         if (!rankingStatus.ok || !rankingStatus.isArray) throw new Error('Ranking: no pudo consultar /api/ranking');
-        const testsTab = page.getByRole('button', { name: /Pruebas/ });
+        const testsTab = page.getByRole('tab', { name: /Pruebas/ });
         await testsTab.click();
         const activeTestsTab = await testsTab.getAttribute('class');
         if (!activeTestsTab || !activeTestsTab.includes('cyan-300')) throw new Error('Ranking: la pestaña de pruebas no se activó');

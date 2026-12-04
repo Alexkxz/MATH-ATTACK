@@ -134,7 +134,7 @@ for (const [digitsA, digitsB] of [[1, 1], [2, 1], [3, 2], [4, 3]]) {
     assertCorrectable(borrowed, q => q.a - q.b);
   }
 }
-assert.throws(() => generateConfiguredQuestions({ enabledOperations: ['sub'], opsConfig: { sub: { qty: 1, digitsA: 1, digitsB: 1, simpleDigits: false, borrowMode: 'borrow' } } }), /pr[eé]stamo|no existen/i);
+assert.throws(() => generateConfiguredQuestions({ enabledOperations: ['sub'], opsConfig: { sub: { qty: 1, digitsA: 1, digitsB: 1, simpleDigits: false, borrowMode: 'borrow' } } }), /no hay una combinaci/i);
 assert.throws(() => generateConfiguredQuestions({ enabledOperations: ['sub'], opsConfig: { sub: { qty: 46, digits: 1, borrowMode: 'direct' } } }), /solo existen 45/i);
 const mixedSubtraction = generateConfiguredQuestions({ enabledOperations: ['sub'], opsConfig: { sub: { qty: 50, digits: 2, borrowMode: 'both' } } }, seededRandom(1702));
 assert(mixedSubtraction.every(q => q.a >= q.b));
@@ -186,14 +186,14 @@ function boundaryConfig(total) {
     },
   };
 }
-for (const total of [1, 99, 100, 180]) {
+for (const total of [1, 99, 100, 180, 250]) {
   const config = boundaryConfig(total);
   assert.equal(validateMathConfiguration(config), true);
   assert.equal(generateConfiguredQuestions(config, seededRandom(2000 + total)).length, total);
 }
-assert.equal(validateTestConfiguration({ version: 1, total: 180 }, { allowIncomplete: true }), true);
-assert.throws(() => validateTestConfiguration({ version: 1, total: 181 }, { allowIncomplete: true }), /configuration total invalido/i);
-assert.throws(() => validateMathConfiguration(boundaryConfig(181)), /entre 1 y 180/i);
-assert.throws(() => validateMathConfiguration({ enabledOperations: ['add'], opsConfig: { add: { qty: 181, digits: 2 } } }), /entre 1 y 180/i);
+assert.equal(validateTestConfiguration({ version: 1, total: 250 }, { allowIncomplete: true }), true);
+assert.throws(() => validateTestConfiguration({ version: 1, total: 251 }, { allowIncomplete: true }), /configuration total invalido/i);
+assert.throws(() => validateMathConfiguration(boundaryConfig(251)), /entre 1 y 250/i);
+assert.throws(() => validateMathConfiguration({ enabledOperations: ['add'], opsConfig: { add: { qty: 251, digits: 2 } } }), /entre 1 y 250/i);
 
 console.log('OK regresión matemática dirigida: cuatro operaciones, límites, ceros, residuos, corrección y propiedades por columna.');

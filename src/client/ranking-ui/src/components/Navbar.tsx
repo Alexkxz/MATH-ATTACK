@@ -8,27 +8,32 @@ import {
   Menu,
   X,
   Wifi,
-  WifiOff
+  WifiOff,
+  Palette
 } from 'lucide-react';
 
 interface NavbarProps {
   connStatus: 'online' | 'offline' | 'loading';
   connStatusText: string;
-  totalGames: number;
+  totalResults: number;
   onRefresh: () => void;
   onExportExcel: () => void;
   onImportClick: () => void;
   onClearClick: () => void;
+  rankingTheme: 'actual' | 'maestro';
+  onToggleTheme: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   connStatus,
   connStatusText,
-  totalGames,
+  totalResults,
   onRefresh,
   onExportExcel,
   onImportClick,
-  onClearClick
+  onClearClick,
+  rankingTheme,
+  onToggleTheme
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -50,13 +55,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             </a>
             <div className="text-[11px] text-slate-500 hidden md:block">
-              {totalGames} {totalGames === 1 ? 'partida registrada' : 'partidas registradas'}
+              {totalResults} {totalResults === 1 ? 'resultado registrado' : 'resultados registrados'}
             </div>
           </div>
         </div>
 
         {/* Desktop Actions */}
         <div className="hidden lg:flex items-center gap-2.5">
+          <button onClick={onToggleTheme} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-fuchsia-200 bg-fuchsia-500/10 hover:bg-fuchsia-500/20 border border-fuchsia-500/30 transition-all" aria-label={`Cambiar al estilo ${rankingTheme === 'actual' ? 'del Panel Maestro' : 'actual'}`} title="Alternar estilo del ranking">
+            <Palette className="w-3.5 h-3.5" /><span>{rankingTheme === 'actual' ? 'Estilo Maestro' : 'Estilo actual'}</span>
+          </button>
           {/* Connection Status */}
           <div
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border ${
@@ -148,6 +156,9 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden px-4 pt-2 pb-4 bg-slate-900 border-b border-slate-800 space-y-2">
+          <button onClick={onToggleTheme} className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-fuchsia-200 bg-fuchsia-500/10 border border-fuchsia-500/30" aria-label={`Cambiar al estilo ${rankingTheme === 'actual' ? 'del Panel Maestro' : 'actual'}`}>
+            <Palette className="w-4 h-4" /><span>{rankingTheme === 'actual' ? 'Usar estilo del Panel Maestro' : 'Volver al estilo actual'}</span>
+          </button>
           <div className="flex items-center justify-between py-2 px-3 bg-slate-950/60 rounded-lg text-xs text-slate-300">
             <span>Estado:</span>
             <span className="font-semibold text-cyan-400">{connStatusText}</span>

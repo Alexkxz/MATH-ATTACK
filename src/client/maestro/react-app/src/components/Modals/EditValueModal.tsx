@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { arcadeAudio } from '../../utils/arcadeAudio';
 
-export type EditValueType = 'aureos' | 'pin' | 'grade' | 'power';
+export type EditValueType = 'aureos' | 'password' | 'grade' | 'group' | 'power';
 
 interface EditValueModalProps {
   isOpen: boolean;
@@ -25,14 +25,28 @@ export const EditValueModal: React.FC<EditValueModalProps> = ({
   onSave
 }) => {
   const [value, setValue] = useState(initialValue);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
 
   useEffect(() => {
     setValue(initialValue);
+    setConfirmPassword('');
+    setShowPassword(false);
+    setPasswordError('');
   }, [initialValue, isOpen]);
 
   if (!isOpen) return null;
 
   const handleSave = () => {
+    if (type === 'password') {
+      const password=String(value),length=[...password].length;
+      if(length<8||length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){
+        setPasswordError('Usa de 8 a 64 caracteres, sin espacios, con al menos una letra y un número.');
+        return;
+      }
+      if(password!==confirmPassword){setPasswordError('Las contraseñas no coinciden.');return;}
+    }
     arcadeAudio.playCoin();
     onSave(value);
     onClose();
@@ -72,16 +86,25 @@ export const EditValueModal: React.FC<EditValueModalProps> = ({
               <option value="5° Grado">5° Grado</option>
               <option value="6° Grado">6° Grado</option>
             </select>
-          ) : type === 'pin' ? (
+          ) : type === 'group' ? (
             <input
               type="text"
-              maxLength={4}
+              maxLength={40}
               value={String(value)}
-              onChange={e => setValue(e.target.value.replace(/\D/g, ''))}
-              placeholder="0000"
+              onChange={e => setValue(e.target.value)}
+              placeholder="A"
               className="w-full bg-black/70 border border-cyan-500/50 rounded px-3 py-2 text-center text-lg font-['Press_Start_2P'] text-[#fbbf24] tracking-widest focus:outline-none focus:border-[#00e5ff]"
               autoFocus
             />
+          ) : type === 'password' ? (
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <input type={showPassword?'text':'password'} maxLength={64} autoComplete="new-password" value={String(value)} onChange={e=>{setValue(e.target.value);setPasswordError('');}} placeholder="Nueva contraseña" className="min-w-0 flex-1 rounded border border-cyan-500/50 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" autoFocus />
+                <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Ocultar contraseña':'Mostrar contraseña'} className="rounded border border-purple-400/40 bg-purple-950/50 px-3 text-xs text-purple-200">{showPassword?'OCULTAR':'VER'}</button>
+              </div>
+              <input type={showPassword?'text':'password'} maxLength={64} autoComplete="new-password" value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setPasswordError('');}} placeholder="Confirma la contraseña" className="w-full rounded border border-purple-500/40 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
+              {passwordError&&<p role="alert" className="text-xs font-semibold text-rose-300">{passwordError}</p>}
+            </div>
           ) : (
             <div className="flex flex-col gap-2">
               <input

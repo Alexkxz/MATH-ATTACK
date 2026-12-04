@@ -1,0 +1,57 @@
+{
+  "baseUrl": "http://127.0.0.1:8765",
+  "createdAt": "2026-12-03T03:32:09.781Z",
+  "themeCount": 1,
+  "viewCount": 1,
+  "viewportCount": 2,
+  "screenshotCount": 2,
+  "contrastOnly": false,
+  "problemContrastOnly": false,
+  "viewOnly": true,
+  "purchasePreviewOnly": false,
+  "newThemePurchaseSimulations": [],
+  "offlineThemeDialogSimulations": [],
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "resultados",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "resultados-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1366,
+        "height": 900
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "resultados",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "resultados-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": "#resultsScreen.active",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 375,
+        "height": 812
+      },
+      "workspaceClass": "workspace-shell workspace-home-active",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    }
+  ]
+}

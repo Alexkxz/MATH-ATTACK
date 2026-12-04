@@ -15,7 +15,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-supervision-live-
 try {
   const store = createTestStore({ baseDir: dir });
   const root = createRoot();
-  root.tests.push(createTest({ testId: ids.test, title: 'Supervisión viva', creator: ids.creator, status: 'active', configuration: { version: 1, total: 4, opsConfig: { mult: { tables: [3], ranges: [{ table: 3, from: 2, to: 3 }] }, add: { digits: 2, carryMode: 'both' } } } }));
+  root.tests.push(createTest({ testId: ids.test, title: 'Supervisión viva', creator: ids.creator, status: 'active', configuration: { version: 1, total: 4, opsConfig: { mult: { tables: [3], ranges: [{ table: 3, from: 2, to: 5 }] }, add: { digits: 2, carryMode: 'both' } } } }));
   store.save(root);
   const supervision = createTestSupervisionService({ store });
   const actions = createAttemptActionService({ store, persist: data => store.save(data) });

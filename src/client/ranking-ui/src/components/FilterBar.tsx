@@ -21,6 +21,10 @@ interface FilterBarProps {
   onRecentLimitChange: (val: number | '') => void;
   viewMode: 'tarjetas' | 'tabla';
   onViewModeChange: (val: 'tarjetas' | 'tabla') => void;
+  studentViewMode: 'tarjetas' | 'filas';
+  onStudentViewModeChange: (val: 'tarjetas' | 'filas') => void;
+  studentSortBy: 'totalScore' | 'avgPct' | 'bestScore' | 'name';
+  onStudentSortByChange: (val: 'totalScore' | 'avgPct' | 'bestScore' | 'name') => void;
   // Bulk selection
   selectedCount: number;
   totalVisible: number;
@@ -48,6 +52,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onRecentLimitChange,
   viewMode,
   onViewModeChange,
+  studentViewMode,
+  onStudentViewModeChange,
+  studentSortBy,
+  onStudentSortByChange,
   selectedCount,
   totalVisible,
   onSelectAllVisible,
@@ -58,6 +66,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   const showGameTypeFilter = currentTab === 'partidas' || currentTab === 'modo-operaciones';
   const showMpModeFilter = currentTab === 'multijugador';
   const showViewToggle = currentTab === 'partidas' || currentTab === 'multijugador';
+  const showStudentViewToggle = currentTab === 'alumnos';
   const canBulkDelete = (currentTab === 'partidas' || currentTab === 'multijugador') && viewMode === 'tabla';
 
   return (
@@ -98,8 +107,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             className="px-3 py-2 bg-slate-950/80 border border-slate-700/60 rounded-xl text-xs text-slate-200 focus:outline-none focus:border-cyan-400 min-w-[130px]"
           >
             <option value="">Todos los modos</option>
-            <option value="solo">🧑 Individual</option>
-            <option value="exam">📝 Prueba</option>
+            <option value="solo">🧠 Cálculo Mental</option>
+            <option value="exam">Pruebas oficiales (separadas)</option>
             <option value="duel">⚔️ Duelo local</option>
             <option value="online">🌐 Multijugador LAN</option>
           </select>
@@ -160,14 +169,33 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             min="1"
             step="1"
             value={recentLimit}
+            aria-label={currentTab === 'alumnos' ? 'Últimos resultados por alumno' : currentTab === 'multijugador' ? 'Últimas sesiones' : 'Últimas partidas'}
             onChange={(e) =>
               onRecentLimitChange(e.target.value ? parseInt(e.target.value, 10) : '')
             }
             placeholder="Últimas N"
-            title="Cantidad de partidas recientes a considerar"
+            title={currentTab === 'multijugador' ? 'Cantidad de sesiones recientes a considerar' : currentTab === 'alumnos' ? 'Cantidad de resultados recientes por cada alumno' : 'Cantidad de partidas recientes a considerar'}
             className="w-24 px-2.5 py-2 bg-slate-950/80 border border-slate-700/60 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
           />
         </div>
+
+        {showStudentViewToggle && (
+          <>
+            <label className="inline-flex items-center gap-2 rounded-xl border border-slate-700/60 bg-slate-950/80 px-3 py-2 text-xs text-slate-300">
+              <span className="whitespace-nowrap">Ordenar por</span>
+              <select aria-label="Ordenar alumnos por" value={studentSortBy} onChange={event => onStudentSortByChange(event.target.value as typeof studentSortBy)} className="max-w-[170px] bg-transparent text-slate-100 focus:outline-none">
+                <option value="totalScore">Puntos acumulados</option>
+                <option value="avgPct">Precisión general</option>
+                <option value="bestScore">Mejor puntaje</option>
+                <option value="name">Orden alfabético A–Z</option>
+              </select>
+            </label>
+            <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/80 p-1" role="group" aria-label="Vista de alumnos">
+              <button type="button" onClick={() => onStudentViewModeChange('tarjetas')} aria-pressed={studentViewMode === 'tarjetas'} title="Vista de tarjetas por alumno" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${studentViewMode === 'tarjetas' ? 'border border-indigo-500/40 bg-indigo-600/30 text-indigo-200' : 'text-slate-400 hover:text-slate-200'}`}><LayoutGrid className="h-3.5 w-3.5" /><span>Tarjetas</span></button>
+              <button type="button" onClick={() => onStudentViewModeChange('filas')} aria-pressed={studentViewMode === 'filas'} title="Vista comparativa en filas" className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${studentViewMode === 'filas' ? 'border border-indigo-500/40 bg-indigo-600/30 text-indigo-200' : 'text-slate-400 hover:text-slate-200'}`}><TableProperties className="h-3.5 w-3.5" /><span>Filas</span></button>
+            </div>
+          </>
+        )}
 
         {/* View Mode Toggle */}
         {showViewToggle && (
@@ -179,7 +207,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
-              title="Vista de tarjetas por alumno"
+              title={currentTab === 'multijugador' ? 'Vista de tarjetas por sesión' : 'Vista de tarjetas por alumno'}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tarjetas</span>
@@ -191,7 +219,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
                   ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40 shadow-sm'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
-              title="Vista de tabla detallada"
+            title={currentTab === 'multijugador' ? 'Vista de tabla por sesión' : 'Vista de tabla detallada'}
             >
               <TableProperties className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Tabla</span>
@@ -205,7 +233,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         <div className="p-2.5 bg-slate-900/90 border border-slate-800 rounded-xl flex items-center justify-between flex-wrap gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-400">
             <span className="font-semibold text-slate-200">{selectedCount}</span> de{' '}
-            <span>{totalVisible}</span> seleccionados
+            <span>{totalVisible}</span> {currentTab === 'multijugador' ? 'sesiones seleccionadas' : 'partidas seleccionadas'}
           </div>
 
           <div className="flex items-center gap-2">

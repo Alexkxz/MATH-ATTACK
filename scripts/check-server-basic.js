@@ -18,7 +18,7 @@ async function expectHtml(label, pathname, expectedText) {
 }
 
 async function main() {
-  const testServer = await startTestServer({ waitPath: '/api/ranking' });
+  const testServer = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const { server } = testServer;
   BASE_URL = testServer.baseUrl;
 
@@ -27,8 +27,25 @@ async function main() {
     await expectHtml('maestro.html servido', '/maestro', 'Panel del Maestro');
     await expectHtml('ranking.html servido', '/ranking', 'Ranking');
 
-    const ranking = await expectStatus('api ranking publica', '/api/ranking', 200);
-    if (!Array.isArray(await ranking.json())) throw new Error('/api/ranking no devolvio un arreglo');
+    const problems = await expectStatus('banco de problemas servido', '/data/problemas.json', 200);
+    if (!problems.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('/data/problemas.json no se sirvio como JSON');
+    }
+    const problemBank = await problems.json();
+    const supportedOperations = ['+', '−', '×', '÷'];
+    const problemIds = Array.isArray(problemBank) ? problemBank.map(item => item?.id) : [];
+    if (!Array.isArray(problemBank) || problemBank.length < 1 ||
+      !problemBank.every(item => item && typeof item.id === 'string' && supportedOperations.includes(item.op) &&
+        Number.isSafeInteger(item.a) && Number.isSafeInteger(item.b) && item.a >= 0 && item.b >= 0 &&
+        Number.isInteger(item.difficulty) && item.difficulty >= 1 && item.difficulty <= 5 &&
+        (item.op !== '÷' || (item.b > 0 && item.a % item.b === 0)) && typeof item.problem === 'string' &&
+        Array.isArray(item.keywords) && item.keywords.length > 0 && Array.isArray(item.choices) && item.choices.length === 4) ||
+      new Set(problemIds).size !== problemBank.length) {
+      throw new Error('/data/problemas.json no cumple el contrato del banco de problemas');
+    }
+
+    await expectStatus('api ranking protegida', '/api/ranking', 401);
+    await expectStatus('ranking del alumno exige sesion', '/api/student/ranking', 401);
 
     const exam = await expectStatus('api estado examen publica', '/api/exam/status', 200);
     const examJson = await exam.json();
@@ -47,7 +64,7 @@ async function main() {
       headers: { 'Content-Type': 'application/json' },
       body: '{bad-json',
     });
-    await expectStatus('servidor sigue vivo tras json invalido', '/api/ranking', 200);
+    await expectStatus('servidor sigue vivo tras json invalido', '/api/ranking/avatars', 200);
     await expectStatus('ruta desconocida responde estado ok legacy', '/api/no-existe', 200);
   } catch (err) {
     if (testServer.getOutput().trim()) console.error(testServer.getOutput().trim());

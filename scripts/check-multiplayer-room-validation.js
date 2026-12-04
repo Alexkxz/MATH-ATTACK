@@ -32,14 +32,14 @@ function getFreePort() {
   });
 }
 
-async function createPeer(browser, baseUrl, name = '') {
+async function createPeer(browser, baseUrl, name = '', identify = true) {
   const page = await browser.newPage();
   const cdp = await page.context().newCDPSession(page);
   let sentCookie = false;
   cdp.on('Network.webSocketWillSendHandshakeRequest', event => { const header=event.request.headers.Cookie||event.request.headers.cookie||'';sentCookie=header.includes('math_attack_student_session='); });
   await cdp.send('Network.enable');
   await page.goto(`${baseUrl}/math-attack.html`, { waitUntil: 'domcontentloaded' });
-  await page.evaluate(async playerName => {
+  await page.evaluate(async ({ playerName, identify }) => {
     if (playerName) {
       const response = await fetch('/api/student/auth', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -59,7 +59,8 @@ async function createPeer(browser, baseUrl, name = '') {
       window.__mpTestSocket.addEventListener('open', () => { clearTimeout(timer); resolve(); }, { once: true });
       window.__mpTestSocket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('Error de socket de navegador')); }, { once: true });
     });
-  }, name);
+    if (playerName && identify) window.__mpTestSocket.send(JSON.stringify({ type: 'player_identify', name: playerName }));
+  }, { playerName: name, identify });
   if (name && !sentCookie) throw new Error(`La sesión HTTP de ${name} funcionó, pero el navegador no envió cookie en el handshake WS`);
   const inbox = [];
   return {
@@ -89,6 +90,7 @@ async function main() {
     { id: 'mp-player-1', name: 'InvitadoUno', pin: '1234', aureos: 100 },
     { id: 'mp-player-2', name: 'InvitadoDos', pin: '1234', aureos: 100 },
     { id: 'mp-player-3', name: 'InvitadoTres', pin: '1234', aureos: 100 },
+    { id: 'mp-player-4', name: 'InvitadoCuatro', pin: '1234', aureos: 100 },
     { id: 'mp-penalty-host', name: 'HostPenalizado', pin: '1234', aureos: 50 },
   ]));
 
@@ -152,7 +154,8 @@ async function main() {
     const player1 = await createPeer(browser, baseUrl, 'InvitadoUno');
     const player2 = await createPeer(browser, baseUrl, 'InvitadoDos');
     const player3 = await createPeer(browser, baseUrl, 'InvitadoTres');
-    peers.push(unauthenticated, host, poor, player1, player2, player3);
+    const player4 = await createPeer(browser, baseUrl, 'InvitadoCuatro');
+    peers.push(unauthenticated, host, poor, player1, player2, player3, player4);
 
     const config = {
       mpGameMode: 'apuestas', mpBetAmount: 50, difficulty: 'easy', ansMode: 'options',
@@ -214,11 +217,18 @@ async function main() {
     assert.equal(startMessage.data.cfg.difficulty, 'easy');
     assert.equal(startMessage.data.cfg.qpt, 3);
     assert.equal(startMessage.data.cfg.mpBetAmount, 50);
+    assert.equal(startMessage.data.cfg.mpPlayerCount, 4);
+    assert.deepEqual(startMessage.data.cfg.mpPlayers.map(player=>player.idx),[0,1,2,3]);
 
-    for (const peer of [host, player1, player2, player3]) {
+    for (const [peer, expectedBalance] of [[host, 450], [player1, 50], [player2, 50], [player3, 50]]) {
       peer.send({ type: 'pot_deduct', name: 'nombre no confiable', amount: 1, gameId: 'sim-validation-1' });
-      const result = await peer.next(message => message.type === 'pot_deduct_result' && message.ok, 'descuento autenticado de apuesta');
+      const result = await peer.next(message => message.type === 'pot_deduct_result', 'respuesta de descuento autenticado de apuesta').catch(error=>{throw new Error(`${error.message}\nSalida del servidor: ${output}`);});
+      assert.equal(result.ok, true, JSON.stringify(result));
       assert.equal(result.amount, 50);
+      assert.equal((await peer.next(message => message.type === 'wallet_update' && message.aureos === expectedBalance, 'saldo actualizado en vivo al descontar apuesta')).aureos, expectedBalance, 'cada puesto recibe el saldo autoritativo');
+      peer.send({ type: 'pot_deduct', name: 'nombre no confiable', amount: 50, gameId: 'sim-validation-1' });
+      const duplicate = await peer.next(message => message.type === 'pot_deduct_result', 'acuse de reintento idempotente');
+      assert.equal(duplicate.ok, true);assert.equal(duplicate.duplicate,true);assert.equal(duplicate.aureos,expectedBalance);
     }
     for (const [peer, idx, score] of [[host, 0, 20], [player1, 1, 100], [player2, 2, 100], [player3, 3, 100]]) {
       peer.send({ type: 'game_msg', data: { type: 'peer_finished', gameId: 'sim-validation-1', player: idx, finalScore: score, q: 3 } });
@@ -229,15 +239,61 @@ async function main() {
     try { settlementAck = await host.next(message => message.type === 'pot_award_result', 'acuse de liquidación de Apuestas'); }
     catch (error) { throw new Error(`${error.message}\nSalida del servidor: ${output}`); }
     assert.equal(settlementAck.ok, true, JSON.stringify(settlementAck));
+    const potMessages = await Promise.all([host, player1, player2, player3].map((peer, idx) => peer.next(message => message.type === 'pot_result' && message.gameId === 'sim-validation-1', `resultado de bote del jugador ${idx}`)));
+    assert.deepEqual(potMessages.map(message => message.payout), [0, 67, 67, 66], 'el empate de 4 puestos acredita el bote a los 3 puntajes máximos');
+    const settledBalances = [450, 117, 117, 116];
+    const settledWallets = await Promise.all([host, player1, player2, player3].map((peer, idx) => peer.next(message => message.type === 'wallet_update' && message.aureos === settledBalances[idx], `saldo en vivo tras liquidar al jugador ${idx}`)));
+    assert.deepEqual(settledWallets.map(message => message.aureos), [450, 117, 117, 116], 'cada cliente recibe el saldo ya liquidado');
     let wallets = await waitForWalletBalances(path.join(dataDir, 'players.json'), [
       { name: 'HostSim', aureos: 450 }, { name: 'InvitadoUno', aureos: 117 },
       { name: 'InvitadoDos', aureos: 117 }, { name: 'InvitadoTres', aureos: 116 },
     ]);
+    const walletWatcher = await createPeer(browser, baseUrl, 'InvitadoUno', false);
+    peers.push(walletWatcher);
+    const watcherUpdate = walletWatcher.next(message => message.type === 'wallet_update' && message.aureos === 87 && message.inventory?.shield === 1, 'compra reflejada en otra pestaña');
+    const purchase = await player1.page.evaluate(async () => {
+      const response = await fetch('/api/players/buy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'mp-player-1', powerId: 'shield', cost: 999 }) });
+      return response.json();
+    });
+    assert.equal(purchase.ok, true);
+    assert.equal(purchase.aureos, 87, 'el costo autoritativo se descuenta en servidor');
+    const liveWallet = await watcherUpdate;
+    assert.equal(liveWallet.aureos, 87);
+    const cosmeticWatcher = await createPeer(browser, baseUrl, 'InvitadoCuatro', false);
+    peers.push(cosmeticWatcher);
+    const cosmeticUpdate = cosmeticWatcher.next(message => message.type === 'wallet_update' && message.aureos === 60 && message.cosmetics?.mask === true, 'compra de accesorio reflejada en otra pestaña');
+    const cosmeticPurchase = await player4.page.evaluate(async () => {
+      const response = await fetch('/api/players/buy-cosmetic', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: 'mp-player-4', item: 'mask' }) });
+      return response.json();
+    });
+    assert.equal(cosmeticPurchase.ok, true);
+    assert.equal(cosmeticPurchase.aureos, 60);
+    const liveCosmeticWallet = await cosmeticUpdate;
+    assert.equal(liveCosmeticWallet.aureos, 60);
+    assert.equal(liveCosmeticWallet.cosmetics.mask, true, 'la pestaña recibe el accesorio desbloqueado además del saldo');
 
     const oldRoomClosed = Promise.all([player1, player2, player3].map(peer => peer.next(message => message.type === 'host_left', 'limpieza de sala terminada')));
     host.send({ type: 'game_msg', data: { type: 'leave_results' } });
     await oldRoomClosed;
     await host.next(message => message.type === 'leave_ack', 'salida de resultados');
+
+    host.send({ type: 'create_room', playerName: 'HostSim', maxPlayers: 4, config });
+    const rosterRoom = await host.next(message => message.type === 'room_created', 'sala para validar liberación de asiento');
+    for (const [peer, name] of [[player1,'InvitadoUno'],[player2,'InvitadoDos'],[player3,'InvitadoTres']]) {
+      peer.send({ type:'join_room',roomId:rosterRoom.roomId,playerName:name });
+      await peer.next(message=>message.type==='joined',`ingreso inicial de ${name} a sala de asientos`);
+    }
+    const rosterAfterExit = Promise.all([host,player1,player3].map(peer=>peer.next(message=>message.type==='room_roster'&&message.playerCount===3,'índices compactados tras liberar asiento')));
+    player2.send({type:'leave_room'});
+    await player2.next(message=>message.type==='room_left'&&message.ok,'liberar espacio de sala');
+    await rosterAfterExit;
+    player4.send({type:'join_room',roomId:rosterRoom.roomId,playerName:'InvitadoCuatro'});
+    const replacementJoin=await player4.next(message=>message.type==='joined','reemplazo ocupa asiento liberado');
+    assert.deepEqual(replacementJoin.playerList.map(player=>player.idx),[0,1,2,3],'los índices del roster no deben duplicarse al reutilizar un espacio');
+    const rosterCancel=Promise.all([player1,player3,player4].map(peer=>peer.next(message=>message.type==='host_left','limpieza de sala de asientos')));
+    host.send({type:'cancel_room'});
+    await host.next(message=>message.type==='room_cancelled'&&message.ok,'cancelación de sala de asientos');
+    await rosterCancel;
 
     const penaltyHost = await createPeer(browser, baseUrl, 'HostPenalizado');
     peers.push(penaltyHost);
@@ -262,11 +318,11 @@ async function main() {
     await penaltyHost.close();
     await abandonedRoomEnd;
     wallets = await waitForWalletBalances(path.join(dataDir, 'players.json'), [
-      { name: 'HostPenalizado', aureos: -50 }, { name: 'InvitadoUno', aureos: 217 },
+      { name: 'HostPenalizado', aureos: -50 }, { name: 'InvitadoUno', aureos: 187 },
       { name: 'InvitadoDos', aureos: 67 },
     ]);
     assert.equal(wallets.find(player => player.name === 'HostPenalizado').aureos, -50, 'la deuda permite saldo negativo de una apuesta adicional');
-    assert.equal(wallets.find(player => player.name === 'InvitadoUno').aureos, 217, 'el mejor resultado restante cobra el bote');
+    assert.equal(wallets.find(player => player.name === 'InvitadoUno').aureos, 187, 'el mejor resultado restante cobra el bote, descontando la compra previa');
     assert.equal(wallets.find(player => player.name === 'InvitadoDos').aureos, 67);
 
     for (const mode of ['race', 'rounds', 'bomb', 'steal', 'survival']) {
@@ -334,14 +390,25 @@ async function main() {
     await partialEnd;
     wallets = JSON.parse(fs.readFileSync(path.join(dataDir, 'players.json'), 'utf8'));
     assert.equal(wallets.find(player => player.name === 'HostSim').aureos, 498, 'el anfitrión recibe ×3 según el marcador al salir');
-    assert.equal(wallets.find(player => player.name === 'InvitadoUno').aureos, 229, 'un perdedor recibe ×1.5 según el marcador');
-    assert.equal(wallets.find(player => player.name === 'InvitadoDos').aureos, 70);
+    // Los invitados guardan un resultado con 100% de precisión desde un socket autenticado, así que
+    // se acredita su cuenta al guardar (×1.5 ya incluido, sin duplicar en la liquidación) y se les
+    // concede una sola vez el logro "perfect" (+50 Áureos).
+    assert.equal(wallets.find(player => player.name === 'InvitadoUno').aureos, 249, 'un perdedor recibe ×1.5 según el marcador (12) y el logro perfect (50), descontando la compra previa');
+    assert.equal(wallets.find(player => player.name === 'InvitadoDos').aureos, 120, 'recompensa ×1.5 (3) más el logro perfect (50) sobre 67');
 
+    await Promise.all(peers.map(peer=>peer.close().catch(()=>{})));
+    peers.length=0;
+    await browser.close();browser=null;
     const browserModes = spawnSync(process.execPath, ['scripts/check-multiplayer-browser-modes.js'], {
       cwd: process.cwd(), encoding: 'utf8', timeout: 120_000,
       env: { ...process.env, MATH_ATTACK_URL: baseUrl, MATH_ATTACK_HEADLESS: '1' },
     });
     assert.equal(browserModes.status, 0, `Las modalidades no monetarias fallaron en navegador:\n${browserModes.stdout}\n${browserModes.stderr}`);
+    const simulatedGames = spawnSync(process.execPath, ['scripts/check-multiplayer-simulated-games.js'], {
+      cwd: process.cwd(), encoding: 'utf8', timeout: 120_000,
+      env: { ...process.env, MATH_ATTACK_URL: baseUrl, MATH_ATTACK_HEADLESS: '1' },
+    });
+    assert.equal(simulatedGames.status, 0, `La simulación visual de cuatro jugadores/modo Apuestas falló:\n${simulatedGames.stdout}\n${simulatedGames.stderr}`);
 
     console.log('OK: servidor aislado; ejecuta las seis modalidades, reanuda al turno siguiente, calcula ×3/×1.5 en abandono, divide empates y liquida/penaliza Apuestas con deuda negativa.');
   } finally {

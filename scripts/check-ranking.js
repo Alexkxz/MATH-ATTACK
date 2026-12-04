@@ -17,7 +17,7 @@ const {
   buildRankingCsv,
 }=require('../src/game/ranking');
 
-assert.strictEqual(MAX_RANKING_RECORDS,500,'el límite histórico del ranking cambió');
+assert.strictEqual(MAX_RANKING_RECORDS,Infinity,'el ranking debe conservar historial sin tope');
 assert.deepStrictEqual(limitRanking([]),[],'ranking vacío debe permanecer vacío');
 
 const fixedDate=new Date(2026,8,7,14,5,0);
@@ -44,9 +44,9 @@ assert.strictEqual(updated[1].score,99,'debe reemplazar el registro de la misma 
 const inserted=upsertCompletedResult(updated,{id:4},null);
 assert.deepStrictEqual(inserted.map(r=>r.id),[4,3,2,1,0],'un resultado sin ID de origen se agrega al inicio');
 
-const oversized=Array.from({length:501},(_,index)=>({id:index}));
-assert.strictEqual(limitRanking(oversized).length,500,'debe recortar a 500 registros');
-assert.strictEqual(limitRanking(oversized)[499].id,499,'el recorte debe conservar los primeros 500');
+const oversized=Array.from({length:2001},(_,index)=>({id:index}));
+assert.strictEqual(limitRanking(oversized).length,2001,'debe conservar todos los registros por encima de 2000');
+assert.strictEqual(limitRanking(oversized)[2000].id,2000,'el ultimo registro debe conservarse');
 
 const players=[{id:1,name:'Ana'},{id:2,name:'ANA'},{id:3,name:'Luis'}];
 assert.deepStrictEqual(filterRankingByPlayer(players,'ana').map(r=>r.id),[1,2],'la búsqueda debe ignorar mayúsculas');
@@ -85,4 +85,9 @@ assert.strictEqual(csvRow[9],'90','CSV debe conservar el porcentaje después de 
 assert.strictEqual(csvRow[10],'9','CSV debe conservar los aciertos');
 assert.strictEqual(csvRow[11],'1','CSV debe conservar los errores');
 
-console.log('OK: ranking conserva normalización, semántica complete, orden, reemplazo, filtros, importación, CSV y límite de 500.');
+const bulkRows=Array.from({length:2005},(_,index)=>({name:'Alumno '+index,score:index}));
+const bulkImport=importRankingRows([],bulkRows);
+assert.strictEqual(bulkImport.added,2005,'la importación debe conservar todas las filas válidas');
+assert.strictEqual(bulkImport.truncated,0,'la importación no debe truncar filas por cantidad');
+
+console.log('OK: ranking conserva todo el historial, importa más de 2000 filas y mantiene normalización, orden, filtros y CSV.');

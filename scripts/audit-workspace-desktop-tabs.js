@@ -4,7 +4,7 @@ const findings = [];
 function result(section, ok, detail) { findings.push({ section, ok, detail }); }
 
 async function main() {
-  const testServer = await startTestServer({ waitPath: '/api/ranking' });
+  const testServer = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   try {

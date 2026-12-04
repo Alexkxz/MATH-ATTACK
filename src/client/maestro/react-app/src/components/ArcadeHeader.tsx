@@ -1,6 +1,14 @@
 import React from 'react';
 import { arcadeAudio } from '../utils/arcadeAudio';
 
+export interface PinChangeNotification {
+  id: string;
+  studentName: string;
+  source: 'student' | 'teacher';
+  createdAt: number;
+  readAt: number | null;
+}
+
 interface ArcadeHeaderProps {
   crtActive: boolean;
   onToggleCrt: () => void;
@@ -10,6 +18,11 @@ interface ArcadeHeaderProps {
   onToggleProjector: () => void;
   connected: boolean;
   ping: number | null;
+  pinNotifications: PinChangeNotification[];
+  unreadPinNotifications: number;
+  notificationsOpen: boolean;
+  onOpenNotifications: () => void;
+  onCloseNotifications: () => void;
 }
 
 export const ArcadeHeader: React.FC<ArcadeHeaderProps> = ({
@@ -20,7 +33,12 @@ export const ArcadeHeader: React.FC<ArcadeHeaderProps> = ({
   projectorMode,
   onToggleProjector,
   connected,
-  ping
+  ping,
+  pinNotifications,
+  unreadPinNotifications,
+  notificationsOpen,
+  onOpenNotifications,
+  onCloseNotifications
 }) => {
   const toggleFullscreen = () => {
     arcadeAudio.playButton();
@@ -69,6 +87,17 @@ export const ArcadeHeader: React.FC<ArcadeHeaderProps> = ({
 
         {/* Right Side: Arcade Control Switches & Quick Tools */}
         <div className="flex items-center flex-wrap gap-2 sm:gap-3 text-xs">
+          <button type="button" onClick={() => { arcadeAudio.playButton(); notificationsOpen ? onCloseNotifications() : onOpenNotifications(); }} title="Avisos de cambios de PIN" aria-label={`Avisos de cambios de PIN: ${unreadPinNotifications} sin leer`} aria-expanded={notificationsOpen} className="relative px-2.5 py-1.5 rounded border border-amber-400/50 bg-amber-950/30 text-amber-200 hover:bg-amber-900/50 transition-colors">
+            <span aria-hidden="true" className="text-lg">🔔</span>
+            {unreadPinNotifications > 0 && <span className="absolute -right-2 -top-2 min-w-5 h-5 px-1 rounded-full border border-amber-100 bg-rose-600 text-white text-[10px] font-bold leading-4">{unreadPinNotifications > 99 ? '99+' : unreadPinNotifications}</span>}
+          </button>
+          {notificationsOpen && <section role="dialog" aria-label="Avisos de cambio de PIN" className="fixed right-3 top-20 z-[100] w-[min(24rem,calc(100vw-1.5rem))] max-h-[70vh] overflow-y-auto rounded-xl border border-amber-300/40 bg-[#0b081c] p-4 text-left text-slate-100 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between gap-2"><h2 className="font-['Press_Start_2P'] text-[9px] text-amber-200">AVISOS DE PIN</h2><button type="button" onClick={onCloseNotifications} aria-label="Cerrar avisos" className="rounded border border-slate-600 px-2 py-1 text-xs">Cerrar</button></div>
+            {pinNotifications.length === 0 ? <p className="text-sm text-slate-400">Todavía no hay cambios de PIN registrados.</p> : <ul className="space-y-2">{pinNotifications.map(item => <li key={item.id} className="rounded-lg border border-slate-700 bg-black/30 p-3">
+              <p className="text-sm font-semibold text-cyan-100">El PIN de {item.studentName} fue cambiado {item.source === 'student' ? 'por el alumno' : 'desde el panel maestro'}.</p>
+              <time className="mt-1 block text-[11px] text-slate-400" dateTime={new Date(item.createdAt).toISOString()}>{new Date(item.createdAt).toLocaleString('es-MX')}</time>
+            </li>)}</ul>}
+          </section>}
           {/* Live Ping & Connection LED */}
           <div className="flex items-center gap-2 px-2.5 py-1.5 rounded bg-black/60 border border-cyan-500/30 font-['Press_Start_2P'] text-[8px]">
             <span

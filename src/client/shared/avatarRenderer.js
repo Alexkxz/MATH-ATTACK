@@ -202,11 +202,11 @@ const AV_STYLE=[
 ];
 const AV_ANIMAL_SPECIES=[
   {id:'dog',    label:'Perro',  free:true},
-  {id:'cat',    label:'Gato',   free:true},
-  {id:'fox',    label:'Zorro',  free:true},
-  {id:'rabbit', label:'Conejo', free:true},
-  {id:'bear',   label:'Oso',    free:true},
-  {id:'panda',  label:'Panda',  free:true},
+  {id:'cat',    label:'Gato',   unlockId:'animal_cat',    cost:45},
+  {id:'fox',    label:'Zorro',  unlockId:'animal_fox',    cost:55},
+  {id:'rabbit', label:'Conejo', unlockId:'animal_rabbit', cost:45},
+  {id:'bear',   label:'Oso',    unlockId:'animal_bear',   cost:65},
+  {id:'panda',  label:'Panda',  unlockId:'animal_panda',  cost:75},
 ];
 const AV_EXTRATERRESTRIAL_SPECIES=[
   {id:'greeny',  label:'Verde clásico', free:true},

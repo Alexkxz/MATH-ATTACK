@@ -29,9 +29,12 @@ export interface Player {
   name: string;
   grade: string;
   groupLabel?: string;
-  pin: string;
+  passwordConfigured?: boolean;
+  newPassword?: string;
   aureos: number;
   experience: number;
+  medalPoints?: number;
+  medalLevel?: number;
   inventory: Record<string, number>;
   achievements: string[];
   avgPct?: number;

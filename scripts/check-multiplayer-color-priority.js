@@ -63,7 +63,7 @@ async function main() {
   let host;
   let guest;
   try {
-    server = await startTestServer({ waitPath: '/api/ranking' });
+    server = await startTestServer({ waitPath: '/api/ranking/avatars' });
     host = connectPeer(`ws://127.0.0.1:${server.port}/ws`);
     guest = connectPeer(`ws://127.0.0.1:${server.port}/ws`);
     await Promise.all([host.opened, guest.opened]);

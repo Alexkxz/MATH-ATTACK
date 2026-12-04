@@ -35,10 +35,18 @@ const safeRemoveTemp = dir => {
   if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) throw new Error(`Refusing unsafe temp cleanup: ${dir}`);
   fs.rmSync(dir, { recursive: true, force: true });
 };
+// A7: abrir otra prueba o crear un borrador con cambios sin guardar pide confirmación; este check descarta a propósito.
+const confirmDiscard = async page => {
+  const discard = page.getByRole('button', { name: /DESCARTAR Y (CAMBIAR|CREAR)/ });
+  if (await discard.waitFor({ state: 'visible', timeout: 1500 }).then(() => true, () => false)) await discard.click();
+};
 const fixture = dir => {
   const root = createRoot();
-  root.tests.push(createTest({ testId: 'abababab-abab-4bab-8bab-abababababab', title: 'Legacy exact config', creator: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', configuration: { total: 10, order: 'ordered', repeat: false, enabledOperations: ['mult'], opsConfig: { mult: { qty: 10, quantityMode: 'total', tables: [3, 5], ranges: [{ table: 3, from: 1, to: 12 }, { table: 5, from: 1, to: 12 }], matrix: ['4x3', '8x5', '3x5'], expansionLimit: 1 } } } }));
-  root.tests.push(createTest({ testId: 'bcbcbcbc-bcbc-4cbc-8cbc-bcbcbcbcbcbc', title: 'Legacy range config', creator: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', configuration: { total: 10, order: 'ordered', repeat: false, enabledOperations: ['mult'], opsConfig: { mult: { qty: 10, quantityMode: 'total', tables: [3, 5], ranges: [{ table: 3, from: 2, to: 5 }, { table: 5, from: 7, to: 9 }], expansionLimit: 1 } } } }));
+  root.tests.push(createTest({ testId: 'abababab-abab-4bab-8bab-abababababab', title: 'Legacy exact config', creator: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', configuration: { total: 10, order: 'ordered', repeat: false, enabledOperations: ['mult'], opsConfig: { mult: { qty: 3, quantityMode: 'total', tables: [3, 5], ranges: [{ table: 3, from: 1, to: 12 }, { table: 5, from: 1, to: 12 }], matrix: ['4x3', '8x5', '3x5'], expansionLimit: 1 } } } }));
+  root.tests.push(createTest({ testId: 'bcbcbcbc-bcbc-4cbc-8cbc-bcbcbcbcbcbc', title: 'Legacy range config', creator: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', configuration: { total: 10, order: 'ordered', repeat: false, enabledOperations: ['mult'], opsConfig: { mult: { qty: 10, quantityMode: 'total', tables: [3, 5], ranges: [{ table: 3, from: 2, to: 9 }, { table: 5, from: 7, to: 12 }], expansionLimit: 1 } } } }));
+  const invalidSubtraction = createTest({ testId: 'cdcdcdcd-cdcd-4cdd-8ddd-cdcdcdcdcdcd', title: 'Invalid subtraction digits fixture', creator: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', configuration: { modes: ['operations'], operationsModeConfig: { enabledOperations: ['sub'], opsConfig: { sub: { qty: 3, quantityMode: 'total', simpleDigits: false, digitsA: 3, digitsB: 3, borrowMode: 'both' } }, operationOrder: ['sub'], order: 'ordered', repeat: false } } });
+  invalidSubtraction.configuration.operationsModeConfig.opsConfig.sub.digitsA = 2;
+  root.tests.push(invalidSubtraction);
   for (const [name, value] of Object.entries({
     'pruebas.json': root, 'players.json': [], 'ranking.json': [], 'groups.json': { schemaVersion: 1, groups: [] },
     'config.json': { adminUsername: 'admin', adminPassword: ADMIN_PASSWORD }, 'devices.json': [], 'aureosLog.json': [],
@@ -80,7 +88,7 @@ async function stop(child) {
     await page.getByRole('button', { name: 'PRUEBAS' }).click();
 
     const legacyBefore = fs.readFileSync(path.join(dataDir, 'pruebas.json'), 'utf8');
-    await page.locator('article').filter({ hasText: 'Legacy exact config' }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('article').filter({ hasText: 'Legacy exact config' }).getByRole('button', { name: 'Abrir' }).click(); await confirmDiscard(page);
     await page.getByText(/Conversi.*necesaria para editar esta multiplicaci/).waitFor({ state: 'visible' });
     assert.strictEqual(fs.readFileSync(path.join(dataDir, 'pruebas.json'), 'utf8'), legacyBefore, 'opening old config must not rewrite persistent test data');
     await page.getByRole('button', { name: /Guardar borrador/ }).click();
@@ -90,20 +98,24 @@ async function stop(child) {
     await page.locator('[data-operation-config="mult"]').getByText('3 preguntas', { exact: true }).waitFor({ state: 'visible' });
 
     await page.getByRole('button', { name: 'Historial', exact: true }).click();
-    await page.locator('article').filter({ hasText: 'Legacy range config' }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('article').filter({ hasText: 'Legacy range config' }).getByRole('button', { name: 'Abrir' }).click(); await confirmDiscard(page);
     await page.getByText(/Conversi.*necesaria para editar esta multiplicaci/).waitFor({ state: 'visible' });
     await page.getByRole('button', { name: /Confirmar modo r.pido/ }).click();
     await page.locator('[data-operation-config="mult"]').getByText(/= 10 preguntas/).waitFor({ state: 'visible' });
 
-    await page.getByRole('button', { name: /Nueva prueba/ }).click();
+    await page.getByRole('button', { name: /Nueva prueba/ }).click(); await confirmDiscard(page);
     const operationButtons = page.locator('[data-operation]');
     await operationButtons.first().waitFor({ state: 'visible' });
+    await page.waitForFunction(() => document.querySelectorAll('[data-operation]').length === 4, null, { timeout: 5000 });
     assert.strictEqual(await operationButtons.count(), 4, 'operation selector should contain four stable controls');
     for (let index = 0; index < await operationButtons.count(); index += 1) {
       const operationButton = operationButtons.nth(index);
       if (await operationButton.getAttribute('aria-pressed') !== 'true') continue;
       const operation = await operationButton.getAttribute('data-operation');
+      console.log(`Deactivating ${operation}; before=${await operationButton.getAttribute('aria-pressed')}`);
       await operationButton.click();
+      await page.waitForTimeout(250);
+      console.log(`Deactivating ${operation}; after=${await page.locator(`[data-operation="${operation}"]`).getAttribute('aria-pressed')}`);
       try {
         await page.locator(`[data-operation="${operation}"][aria-pressed="false"]`).waitFor({ state: 'attached', timeout: 5000 });
       } catch (error) {
@@ -123,7 +135,7 @@ async function stop(child) {
     await page.setViewportSize({ width: 390, height: 844 });
     const hoverOff = page.locator('[data-operation="add"]'); await hoverOff.hover(); await page.waitForTimeout(220);
     const hoverOffStyle = await hoverOff.evaluate(node => { const css = getComputedStyle(node); return { filter: css.filter, translate: css.translate }; });
-    assert(hoverOffStyle.filter.includes('grayscale(0.85)') && hoverOffStyle.translate === 'none', `unselected hover should retain its muted state without shifting into the selector clipping edge: ${JSON.stringify(hoverOffStyle)}`);
+    assert(hoverOffStyle.filter.includes('saturate(0.55)') && hoverOffStyle.translate === 'none', `unselected hover should retain its muted state without shifting into the selector clipping edge: ${JSON.stringify(hoverOffStyle)}`);
     await page.screenshot({ path: path.join(runDir, 'operations-hover-unselected-390x844.png'), fullPage: false });
     await page.mouse.move(0, 0);
     for (const [key, expected] of Object.entries(OPERATION_CLASSIC)) {
@@ -132,10 +144,15 @@ async function stop(child) {
         return { border: css.borderTopColor, background: css.backgroundColor, shadow: css.boxShadow, opacity: css.opacity, filter: css.filter, family: css.fontFamily, size: css.fontSize, radius: css.borderRadius, pressed: node.getAttribute('aria-pressed') };
       });
       assert.strictEqual(style.pressed, 'false', `${key} must be unselected in the none state`);
+      const operationButton = page.locator(`[data-operation="${key}"]`);
+      assert.strictEqual((await operationButton.locator('span').last().textContent()).trim(), 'Inactiva', `${key} should expose an inactive state label`);
+      assert(await operationButton.locator('[data-operation-description]').isVisible(), `${key} should show its short description`);
+      const centered = await operationButton.evaluate(node => { const box = node.getBoundingClientRect(); return [...node.querySelectorAll('[data-operation-description]'), node.querySelector('span:last-child')].every(item => { const rect = item.getBoundingClientRect(); return Math.abs((rect.left + rect.right) / 2 - (box.left + box.right) / 2) < 2; }); });
+      assert(centered, `${key} description and state should be horizontally centered`);
       assert.strictEqual(style.border, expected.border, `${key} unselected border should match classic`);
       assert.strictEqual(style.background, expected.background, `${key} unselected background should match classic`);
-      assert.strictEqual(style.opacity, '0.32', `${key} unselected opacity should match classic`);
-      assert(style.filter.includes('grayscale(0.85)') && style.filter.includes('saturate(0.35)'), `${key} unselected filter should match classic: ${style.filter}`);
+      assert.strictEqual(style.opacity, '0.75', `${key} inactive operation should remain visible`);
+      assert(style.filter.includes('saturate(0.55)') && !style.filter.includes('grayscale'), `${key} inactive filter should keep its operation color legible: ${style.filter}`);
       const transparentShadow = style.shadow.replace(/rgba\(0, 0, 0, 0\) 0px 0px 0px 0px/g, '').replace(/[,\s]/g, '');
       assert(!style.shadow.includes(expected.glow) && transparentShadow === '', `${key} unselected should not glow: ${style.shadow}`);
       assert.strictEqual(style.size, '12px', `${key} should use the classic 12px type size`);
@@ -194,12 +211,12 @@ async function stop(child) {
 
     const add = page.locator('[data-operation="add"]'); await add.click();
     const addConfig = page.locator('[data-operation-config="add"]');
-    await addConfig.getByRole('spinbutton').fill('7');
+    await addConfig.locator('input[inputmode="numeric"]').fill('7');
     await add.click(); assert.strictEqual(await page.locator('[data-operation-config="add"]').count(), 0, 'deactivation should hide its configuration');
-    await add.click(); assert.strictEqual(await page.locator('[data-operation-config="add"] input[type="number"]').inputValue(), '7', 'reactivation should preserve operation settings');
+    await add.click(); assert.strictEqual(await page.locator('[data-operation-config="add"]').locator('input[inputmode="numeric"]').inputValue(), '7', 'reactivation should preserve operation settings');
     await page.locator('[data-operation="sub"]').click(); await page.locator('[data-operation="div"]').click();
     assert.deepStrictEqual(await page.locator('[data-operation-config]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-operation-config'))), ['mult', 'add', 'sub', 'div'], 'operation configurations must stay in canonical visual order');
-    assert.strictEqual(await page.getByText('Preguntas activas: 35 / 180').count(), 1, 'counts should add 8 multiplication questions and the configured quantities of other operations');
+    assert.strictEqual(await page.getByText('Preguntas activas: 35 / 250').count(), 1, 'counts should add 8 multiplication questions and the configured quantities of other operations');
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport); await selector.scrollIntoViewIfNeeded(); await selector.evaluate(node=>{node.scrollLeft=0}); await page.waitForTimeout(80);
       const geometry = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, width: innerWidth, tops: [...document.querySelectorAll('[data-operation-config]')].map(node => node.getBoundingClientRect().top), selectorClient: document.querySelector('[aria-label="Selector de operaciones"]').clientWidth, selectorScroll: document.querySelector('[aria-label="Selector de operaciones"]').scrollWidth }));
@@ -241,21 +258,21 @@ async function stop(child) {
     await section.getByText('28 preguntas', { exact: true }).waitFor({ state: 'visible' });
     await section.getByRole('button', { name: 'Seleccionar todo' }).click();
     await page.getByText('169 preguntas', { exact: true }).waitFor({ state: 'visible' });
-    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), 'the full matrix plus other operations must report and block over the 180-question limit');
-    const totalLimitAlert = page.getByRole('alert').filter({ hasText: 'El total debe estar entre 1 y 180 preguntas' });
+    await page.getByText('Preguntas activas: 196 / 250', { exact: true }).waitFor({ state: 'visible' });
+    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isEnabled(), '196 questions are within the 250-question limit');
+    const totalLimitAlert = page.getByRole('alert').filter({ hasText: 'El total debe estar entre 1 y 250 preguntas' });
+    await page.locator('[data-operation-config="add"]').locator('input[inputmode="numeric"]').fill('79');
+    await page.locator('[data-operation-config="sub"]').locator('input[inputmode="numeric"]').fill('1');
+    await page.locator('[data-operation-config="div"]').locator('input[inputmode="numeric"]').fill('1');
+    await page.getByText('Preguntas activas: 250 / 250', { exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await totalLimitAlert.count(), 0, '250 questions must be accepted by React validation');
+    await page.locator('[data-operation-config="sub"]').locator('input[inputmode="numeric"]').fill('2');
+    await page.getByText('Preguntas activas: 251 / 250', { exact: true }).waitFor({ state: 'visible' });
     await totalLimitAlert.waitFor({ state: 'visible' });
-    await page.locator('[data-operation-config="add"]').getByRole('spinbutton').fill('9');
-    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('1');
-    await page.locator('[data-operation-config="div"]').getByRole('spinbutton').fill('1');
-    await page.getByText('Preguntas activas: 180 / 180', { exact: true }).waitFor({ state: 'visible' });
-    assert.equal(await totalLimitAlert.count(), 0, '180 questions must be accepted by React validation');
-    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('2');
-    await page.getByText('Preguntas activas: 181 / 180', { exact: true }).waitFor({ state: 'visible' });
-    await totalLimitAlert.waitFor({ state: 'visible' });
-    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), '181 questions must be blocked by React validation');
-    await page.locator('[data-operation-config="add"]').getByRole('spinbutton').fill('7');
-    await page.locator('[data-operation-config="sub"]').getByRole('spinbutton').fill('10');
-    await page.locator('[data-operation-config="div"]').getByRole('spinbutton').fill('10');
+    assert(await page.getByRole('button', { name: /Guardar e iniciar/ }).isDisabled(), '251 questions must be blocked by React validation');
+    await page.locator('[data-operation-config="add"]').locator('input[inputmode="numeric"]').fill('7');
+    await page.locator('[data-operation-config="sub"]').locator('input[inputmode="numeric"]').fill('10');
+    await page.locator('[data-operation-config="div"]').locator('input[inputmode="numeric"]').fill('10');
     await section.getByRole('button', { name: 'Limpiar todo' }).click();
     await section.getByText('0 preguntas', { exact: true }).waitFor({ state: 'visible' });
     await page.locator('label').filter({ hasText: /^Presentaci/ }).locator('select').selectOption('random');
@@ -289,19 +306,164 @@ async function stop(child) {
     }
 
     await page.locator('input[maxlength="200"]').first().fill('Zero matrix fixture');
+    await page.locator('label').filter({ hasText: /^Presentaci/ }).locator('select').selectOption('ordered');
+    const orderRows = page.locator('[data-operation-order]');
+    const visibleBlockOrder = () => orderRows.evaluateAll(rows => rows.map(row => row.getAttribute('data-operation-order')));
+    assert.deepStrictEqual(await visibleBlockOrder(), ['mult', 'add', 'sub', 'div'], 'block order should start in the active operation order');
+    let divisionRow = page.locator('[data-operation-order="div"]');
+    assert(!(await divisionRow.getByRole('button', { name: 'Subir' }).isDisabled()), 'last block should be movable up');
+    assert(await divisionRow.getByRole('button', { name: 'Bajar' }).isDisabled(), 'last block should not move down');
+    await divisionRow.getByRole('button', { name: 'Subir' }).click();
+    assert.deepStrictEqual(await visibleBlockOrder(), ['mult', 'add', 'div', 'sub'], 'clicking Subir should immediately reorder the visible blocks');
+    divisionRow = page.locator('[data-operation-order="div"]');
+    await divisionRow.getByRole('button', { name: 'Subir' }).click();
+    assert.deepStrictEqual(await visibleBlockOrder(), ['mult', 'div', 'add', 'sub'], 'repeated Subir clicks should continue moving the selected block');
+    assert(await page.locator('[data-operation-order="mult"]').getByRole('button', { name: 'Subir' }).isDisabled(), 'first block should not move up');
+    assert(await page.locator('[data-operation-order="sub"]').getByRole('button', { name: 'Bajar' }).isDisabled(), 'last block should not move down');
+    const sense = page.locator('[data-number-sense-config]');
+    const writingToggle = sense.locator('[data-number-sense-activity="number-writing"]');
+    const readingToggle = sense.locator('[data-number-sense-activity="number-reading"]');
+    await writingToggle.click();
+    await readingToggle.focus(); await page.keyboard.press('Space');
+    assert.strictEqual(await readingToggle.getAttribute('aria-pressed'), 'true', 'Lectura de números can be enabled with the keyboard');
+    for (const activity of ['number-writing', 'number-reading']) for (let level = 1; level <= 6; level += 1) await sense.locator(`[data-number-sense-level-count="${activity}"][data-level="${level}"]`).fill('0');
+    await sense.locator('[data-number-sense-level-count="number-writing"][data-level="2"]').fill('2');
+    await sense.locator('[data-number-sense-level-count="number-reading"][data-level="4"]').fill('3');
+    assert.strictEqual(await sense.locator('[data-number-sense-total="number-writing"]').textContent(), 'Total: 2 preguntas');
+    assert.strictEqual(await sense.locator('[data-number-sense-total="number-reading"]').textContent(), 'Total: 3 preguntas');
+    const writingTiming = sense.locator('[data-mode-timing="number-writing"]');
+    const readingTiming = sense.locator('[data-mode-timing="number-reading"]');
+    await writingTiming.locator('[data-mode-timing-type="question"]').click();
+    await writingTiming.locator('input[type="number"]').fill('17');
+    await readingTiming.locator('[data-mode-timing-type="mode"]').click();
+    await readingTiming.locator('input[type="number"]').fill('4');
+    const summaryText = await page.locator('aside').filter({ hasText: 'Resumen y validación antes de aplicar' }).innerText();
+    assert(summaryText.includes('Sentido numérico · Escritura 17s por pregunta') && summaryText.includes('Sentido numérico · Lectura 4 min del modo'), `summary must show the independent number-sense timers: ${summaryText}`);
+    await writingToggle.click();
+    assert.strictEqual(await writingToggle.getAttribute('aria-pressed'), 'false', 'an activity can be excluded without deleting its configuration');
+    await writingToggle.click();
+    assert.strictEqual(await sense.locator('[data-number-sense-level-count="number-writing"][data-level="2"]').inputValue(), '2', 're-enabling an activity preserves its digit-level counts');
+    assert.strictEqual(await writingTiming.locator('[data-mode-timing-type="question"]').getAttribute('aria-pressed'), 'true', 're-enabling an activity preserves its own timer');
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport); await sense.scrollIntoViewIfNeeded(); await page.waitForTimeout(100);
+      const metrics = await page.evaluate(() => ({ width: innerWidth, page: document.documentElement.scrollWidth, config: document.querySelector('[data-number-sense-config]').getBoundingClientRect().width, writing: document.querySelector('[data-number-sense-activity="number-writing"]').getBoundingClientRect().toJSON(), reading: document.querySelector('[data-number-sense-activity="number-reading"]').getBoundingClientRect().toJSON() }));
+      assert(metrics.page <= metrics.width, `Sentido numérico ${viewport.width}x${viewport.height} should not cause page overflow: ${JSON.stringify(metrics)}`);
+      assert(metrics.writing.width >= 120 && metrics.reading.width >= 120, `activity controls stay usable at ${viewport.width}px: ${JSON.stringify(metrics)}`);
+      console.log(`Sentido numérico ${viewport.width}x${viewport.height}: ${JSON.stringify({ page: metrics.page, writingWidth: metrics.writing.width, readingWidth: metrics.reading.width })}`);
+      await sense.screenshot({ path: path.join(runDir, `number-sense-${viewport.width}x${viewport.height}.png`) });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: /Guardar borrador/ }).click();
-    await page.getByText(/Configuración y asignaciones guardadas/).waitFor({ state: 'visible' });
+    await page.getByText(/asignaciones guardadas/).waitFor({ state: 'visible' });
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'PRUEBAS' }).click();
     await page.getByRole('button', { name: 'Historial', exact: true }).click();
-    await page.locator('article').filter({ hasText: 'Zero matrix fixture' }).getByRole('button', { name: 'Abrir' }).click();
+    await page.locator('article').filter({ hasText: 'Zero matrix fixture' }).getByRole('button', { name: 'Abrir' }).click(); await confirmDiscard(page);
+    assert.deepStrictEqual(await visibleBlockOrder(), ['mult', 'div', 'add', 'sub'], 'block order should persist after save and reopening the draft');
     const reloadedMult = page.locator('[data-operation-config="mult"]');
+    const reloadedSense = page.locator('[data-number-sense-config]');
+    assert.strictEqual(await reloadedSense.locator('[data-number-sense-activity="number-writing"]').getAttribute('aria-pressed'), 'true', 'Writing selection survives saving and reopening the draft');
+    assert.strictEqual(await reloadedSense.locator('[data-number-sense-activity="number-reading"]').getAttribute('aria-pressed'), 'true', 'Reading selection survives saving and reopening the draft');
+    assert.strictEqual(await reloadedSense.locator('[data-number-sense-level-count="number-writing"][data-level="2"]').inputValue(), '2', 'Writing level quantities survive saving and reopening');
+    assert.strictEqual(await reloadedSense.locator('[data-number-sense-level-count="number-reading"][data-level="4"]').inputValue(), '3', 'Reading level quantities survive saving and reopening');
+    assert.strictEqual(await reloadedSense.locator('[data-mode-timing="number-writing"] [data-mode-timing-type="question"]').getAttribute('aria-pressed'), 'true', 'Writing question timer survives saving and reopening');
+    assert.strictEqual(await reloadedSense.locator('[data-mode-timing="number-writing"] input[type="number"]').inputValue(), '17', 'Writing timer seconds survive saving and reopening');
+    assert.strictEqual(await reloadedSense.locator('[data-mode-timing="number-reading"] [data-mode-timing-type="mode"]').getAttribute('aria-pressed'), 'true', 'Reading mode timer survives saving and reopening');
+    assert.strictEqual(await reloadedSense.locator('[data-mode-timing="number-reading"] input[type="number"]').inputValue(), '4', 'Reading mode timer minutes survive saving and reopening');
     assert.strictEqual(await reloadedMult.getByRole('button', { name: 'En desorden', exact: true }).getAttribute('aria-pressed'), 'true', 'manner selection should survive save/reload under global mixing');
     await page.locator('label').filter({ hasText: /^Presentaci/ }).locator('select').selectOption('ordered');
     assert.strictEqual(await reloadedMult.getByRole('button', { name: 'En desorden', exact: true }).getAttribute('aria-pressed'), 'true', 'saved manner should be ready when global mixing is turned off');
     assert(await reloadedMult.locator('input[type="checkbox"]').first().isChecked(), 'exact mode should survive save/reload');
     for (const label of ['0 por 5: incluida', '5 por 0: incluida', '0 por 0: incluida']) assert.strictEqual(await reloadedMult.getByRole('button', { name: label, exact: true }).getAttribute('aria-pressed'), 'true', `${label} should survive save/reload`);
 
+
+    await page.locator('[data-test-mode="operations"]').click();
+    const operationsMode = page.locator('[data-test-mode-config="operations"]');
+    const operationsModeSelector = operationsMode.locator('[aria-label="Selector de operaciones"]');
+    const modeOperationButtons = operationsMode.locator('[data-operation]');
+    assert.strictEqual(await modeOperationButtons.count(), 4, 'Operations mode should show all four operation selectors');
+    const modeAdd = operationsMode.locator('[data-operation="add"]');
+    assert.strictEqual(await modeAdd.getAttribute('aria-pressed'), 'false', 'new Operations mode should begin with its operations unselected');
+    assert.strictEqual((await modeAdd.locator('span').last().textContent()).trim(), 'Inactiva');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await operationsModeSelector.scrollIntoViewIfNeeded();
+    await modeAdd.focus(); await page.keyboard.press('Space');
+    await page.locator('[data-test-mode-config="operations"] [data-operation="add"][aria-pressed="true"]').waitFor({ state: 'visible' });
+    await page.waitForTimeout(250);
+    assert.strictEqual((await modeAdd.locator('span').last().textContent()).trim(), 'Activa', 'keyboard selection should expose the active state in Operations mode');
+    const operationsAddSettings = operationsMode.locator('[data-operations-addsub-settings="add"]');
+    const operationsAddDistribution = operationsMode.locator('[data-operations-addsub-settings="add"]');
+    await operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="1x1"]').fill('0');
+    await operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="2x2"]').fill('2');
+    await operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="3x3"]').fill('4');
+    await operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="4x4"]').fill('3');
+    await operationsMode.locator('[data-operations-addsub-kind="add"][data-value="carry"]').click();
+    assert.strictEqual(await operationsAddDistribution.locator('[data-operations-distribution-total="add"]').textContent(), 'Total: 9', 'addition total should sum the exact digit pairs');
+    assert.strictEqual(await operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="3x3"]').inputValue(), '4');
+    const fractionalCount = operationsAddDistribution.locator('[data-operations-distribution-count="add"][data-digit-pair="1x2"]');
+    await fractionalCount.fill('1.5');
+    assert.strictEqual(await fractionalCount.inputValue(), '1.5', 'the configurator must not silently truncate a fractional quantity');
+    await page.getByRole('alert').getByText(/revisa una cantidad de la distribuci[oó]n/i).waitFor({ state: 'visible' });
+    await fractionalCount.fill('0');
+    assert.strictEqual(await operationsMode.locator('[data-operations-addsub-kind="add"][data-value="carry"]').getAttribute('aria-pressed'), 'true');
+    await operationsMode.locator('[data-operation="sub"]').click();
+    const operationsSubDistribution = operationsMode.locator('[data-operations-addsub-settings="sub"]');
+    await operationsSubDistribution.locator('[data-operations-distribution-count="sub"][data-digit-pair="1x1"]').fill('4');
+    await operationsSubDistribution.locator('[data-operations-distribution-count="sub"][data-digit-pair="3x3"]').fill('4');
+    assert.strictEqual(await operationsSubDistribution.locator('[data-operations-distribution-total="sub"]').textContent(), 'Total: 8', 'subtraction total should sum exact digit pairs');
+    await operationsMode.locator('[data-operations-addsub-kind="sub"][data-value="both"]').click();
+    assert.strictEqual(await operationsMode.locator('[data-operations-addsub-kind="sub"][data-value="both"]').getAttribute('aria-pressed'), 'true');
+    await operationsMode.locator('[data-operation="mult"]').click();
+    await operationsMode.locator('[data-operations-distribution-count="mult"][data-digit-pair="1x1"]').fill('0');
+    await operationsMode.locator('[data-operations-distribution-count="mult"][data-digit-pair="4x3"]').fill('5');
+    assert.strictEqual(await operationsMode.locator('[data-operations-distribution-total="mult"]').textContent(), 'Total: 5');
+    await operationsMode.locator('[data-operation="div"]').click();
+    const operationsDivisionSettings = operationsMode.locator('[data-operations-division-settings]');
+    await operationsDivisionSettings.locator('[data-operations-distribution-count="div"][data-digit-pair="2x1"]').fill('3');
+    await operationsDivisionSettings.locator('[data-operations-distribution-count="div"][data-digit-pair="3x2"]').fill('2');
+    assert.strictEqual(await operationsDivisionSettings.locator('[data-operations-distribution-total="div"]').textContent(), 'Total: 5', 'division total should sum the configured exact digit pairs');
+    assert.strictEqual(await operationsMode.locator('[data-operation-config="div"] label').filter({ hasText: 'Cantidad de preguntas' }).count(), 0, 'division distribution must replace the single quantity field');
+    assert.strictEqual(await operationsMode.locator('[data-operation-config="div"] h4').getByText(/preguntas/i).count(), 0, 'division total must appear only once beside the distribution');
+    await operationsMode.locator('[data-operation-config="mult"]').scrollIntoViewIfNeeded();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: path.join(runDir, 'operations-mode-digit-settings-390x844.png'), fullPage: false });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.screenshot({ path: path.join(runDir, 'operations-mode-digit-settings-1366x768.png'), fullPage: false });
+    const individualMode = page.locator('[data-test-mode="individual"]');
+    if (await individualMode.getAttribute('aria-pressed') === 'true') await individualMode.click();
+    await page.getByRole('button', { name: /Guardar borrador/ }).click();
+    await page.getByText(/asignaciones guardadas/).waitFor({ state: 'visible' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'PRUEBAS' }).click();
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
+    await page.locator('article').filter({ hasText: 'Zero matrix fixture' }).getByRole('button', { name: 'Abrir' }).click(); await confirmDiscard(page);
+    const reloadedOperations = page.locator('[data-test-mode-config="operations"]');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-distribution-count="mult"][data-digit-pair="4x3"]').inputValue(), '5', 'exact digit-pair counts should survive save and reopening');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-addsub-settings="add"] [data-operations-distribution-count="add"][data-digit-pair="3x3"]').inputValue(), '4', 'addition distribution should survive reopening');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-addsub-settings="sub"] [data-operations-distribution-count="sub"][data-digit-pair="3x3"]').inputValue(), '4', 'subtraction distribution should survive reopening');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-distribution-count="div"][data-digit-pair="2x1"]').inputValue(), '3', 'division distribution should survive reopening');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-distribution-count="div"][data-digit-pair="3x2"]').inputValue(), '2', 'division distribution should retain additional digit pairs');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-addsub-kind="add"][data-value="carry"]').getAttribute('aria-pressed'), 'true', 'addition mode should survive save and reopening');
+    assert.strictEqual(await reloadedOperations.locator('[data-operations-addsub-kind="sub"][data-value="both"]').getAttribute('aria-pressed'), 'true', 'subtraction mode should survive save and reopening');
+    await page.getByRole('button', { name: 'Historial', exact: true }).click();
+    await page.locator('article').filter({ hasText: 'Invalid subtraction digits fixture' }).getByRole('button', { name: 'Abrir' }).click(); await confirmDiscard(page);
+    const invalidSavedSubtraction = page.locator('[data-operations-addsub-settings="sub"]');
+    assert.strictEqual(await invalidSavedSubtraction.locator('[data-operations-addsub-digits="sub-digitsA"][data-value="2"]').getAttribute('aria-pressed'), 'true', 'invalid stored minuend digit count must be preserved visibly');
+    assert.strictEqual(await invalidSavedSubtraction.locator('[data-operations-addsub-digits="sub-digitsB"][data-value="3"]').getAttribute('aria-pressed'), 'true', 'invalid stored subtrahend digit count must not be silently rewritten');
+    await invalidSavedSubtraction.getByRole('alert').getByText(/corrige esta combinaci[oó]n/i).waitFor({ state: 'visible' });
+    await invalidSavedSubtraction.locator('[data-operations-addsub-digits="sub-digitsA"][data-value="3"]').click();
+    assert.strictEqual(await invalidSavedSubtraction.locator('[data-operations-distribution-count="sub"][data-digit-pair="3x3"]').inputValue(), '3', 'repairing the minuend width must retain the old quantity under the corrected exact pair');
+    const focusedCardVisible = await modeAdd.evaluate(node => { const parent = node.closest('[aria-label="Selector de operaciones"]').getBoundingClientRect(), card = node.getBoundingClientRect(); return card.left >= parent.left - 1 && card.right <= parent.right + 1; });
+    assert(focusedCardVisible, 'selecting an operation on a narrow phone should bring its full card into view');
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport); await operationsModeSelector.scrollIntoViewIfNeeded();
+      if (viewport.width <= 390) await modeAdd.evaluate(node => node.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+      await page.waitForTimeout(80);
+      const layout = await page.evaluate(() => ({ width: innerWidth, page: document.documentElement.scrollWidth, client: document.querySelector('[data-test-mode-config="operations"] [aria-label="Selector de operaciones"]').clientWidth, scroll: document.querySelector('[data-test-mode-config="operations"] [aria-label="Selector de operaciones"]').scrollWidth }));
+      assert(layout.page <= layout.width, 'Operations mode selector must not overflow the page: ' + JSON.stringify(layout));
+      if (viewport.width <= 390) assert(layout.scroll > layout.client, 'narrow mobile should scroll within the Operations mode selector: ' + JSON.stringify(layout));
+      if ([390, 1366].some(width => width === viewport.width)) await page.screenshot({ path: path.join(runDir, 'operations-mode-selector-' + viewport.width + 'x' + viewport.height + '.png'), fullPage: false });
+    }
 
     const classicFixtureBefore = fs.readFileSync(path.join(dataDir, 'pruebas.json'), 'utf8');
     const classic = await browser.newPage({ viewport: { width: 390, height: 844 } });

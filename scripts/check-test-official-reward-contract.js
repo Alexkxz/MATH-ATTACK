@@ -7,14 +7,19 @@ const {validateTestConfiguration}=require('../src/server/exams/testValidation');
 
 const id=()=>randomUUID();
 const testId=id(),attemptId=id(),studentId=id(),officialId=id(),publicationId=id(),eventId=id();
-const config={version:1,multiplier:5,rewards:{aureos:10,experience:15,streak:{enabled:true,bonus:5},achievements:{perfect:{enabled:true,bonus:50}}}};
-const test=createTest({testId,title:'Contrato',creator:id(),status:'active',configuration:config});
+const config={version:1,multiplier:5,total:5,rewards:{aureos:10,experience:15,streak:{enabled:true,bonus:5},achievements:{perfect:{enabled:true,bonus:50}}}};
+const test=createTest({testId,title:'Contrato',creator:id(),status:'finished',configuration:config});
 const attempt=createAttempt({attemptId,testId,accountPlayerId:studentId,status:'finished',configurationSnapshot:JSON.parse(JSON.stringify(config))});
 const result={resultId:id(),testId,attemptId,accountPlayerId:studentId,name:'Ana',grade:'5A',score:100,correct:10,incorrect:0,wrong:0,total:10,pct:100,complete:true};
 const root={schemaVersion:1,tests:[test],assignments:[],attempts:[attempt],checkpoints:[],results:[result],events:[],officialAttempts:[{officialAttemptId:officialId,testId,attemptId,accountPlayerId:studentId,resultId:result.resultId,resultSnapshot:result}],rankingPublications:[{rankingPublicationId:publicationId,testId,attemptId,officialAttemptId:officialId,accountPlayerId:studentId,record:{...result,id:publicationId,rankingPublicationId:publicationId}}]};
 const player={id:studentId,name:'Ana',aureos:0,experiencia:0,dailyStreak:{current:0,best:0,lastDate:'01/01/2000'},achievements:[],gamesPlayed:3};
 let players=[player],normalCalls=0;
 const service=createOfficialRewardService({root,loadPlayers:()=>players,savePlayers:value=>{players=value;},loadRanking:()=>[],persist:()=>{},logAureosTx:()=>{},calculateGameRewards:()=>{normalCalls+=1;return {earnedAureos:999,earnedExperience:999};},calculateDailyStreak:state=>({dailyStreak:{...state,current:state.current+1},bonus:999}),checkNewAchievements:()=>['perfect'],achievementsDef:[{id:'perfect',bonus:999}]});
+
+test.status='active';
+assert.throws(()=>service.preview({testId,attemptId}),/prueba debe detenerse/);
+assert.throws(()=>service.settle({testId,attemptId,officialAttemptId:officialId,rankingPublicationId:publicationId,eventId:id(),actor:'admin',reason:'antes de detener'}),/prueba debe detenerse/);
+test.status='finished';
 
 validateTestConfiguration(config);
 for(const invalid of [{...config,multiplier:0},{...config,multiplier:1.5},{...config,rewards:{aureos:-1}},{...config,rewards:{unknown:1}},{...config,rewards:{streak:{enabled:true,extra:1}}}])assert.throws(()=>validateTestConfiguration(invalid));

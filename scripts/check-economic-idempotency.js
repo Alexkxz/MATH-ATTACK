@@ -245,7 +245,7 @@ assert.equal(deductState.notifications.filter(item => item.message.type === 'pot
 report('pot_deduct mensaje repetido', initial, deductMessage, final, 'se procesa dos veces; sin deduplicacion');
 assert.notDeepEqual(afterFirstDeduct, final);
 
-const saveState = makeEconomyState([{ id: 'legacy-ana', accountPlayerId: 'acct-1', name: 'Ana', aureos: 0, experiencia: 0, gamesPlayed: 0 }]);
+const saveState = makeEconomyState([{ id: '11111111-1111-4111-8111-111111111111', name: 'Ana', aureos: 0, experiencia: 0, gamesPlayed: 0 }]);
 saveState.ranking = [];
 saveState.resultIdempotency = createResultIdempotency();
 const saveContext = {
@@ -282,7 +282,7 @@ const save = createSaveResultMessages({
   L: { rank: value => saveState.transactions.push({ message: value }) },
   resultIdempotency: saveState.resultIdempotency,
 });
-const saveWs = { playerId: 'session-1', roomId: 'room-save', readyState: 1, playerName: 'Ana' };
+const saveWs = { playerId: 'session-1', _studentAccountPlayerId: '11111111-1111-4111-8111-111111111111', roomId: 'room-save', readyState: 1, playerName: 'Ana' };
 const saveMessage = { type: 'save_result', id: 'result-1', accountPlayerId: 'acct-1', name: 'Ana', gameId: 'game-save', gameMode: 'online', mpGameMode: 'race', score: 10 };
 initial = snapshot(saveState);
 assert.equal(save.handleSaveResult(saveWs, saveMessage), true);

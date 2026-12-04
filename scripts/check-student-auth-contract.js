@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('assert');const {STUDENT_SESSION_TTL_MS,authorizeStudentSession,assessExistingWsIdentity}=require('../src/server/exams/studentAuthContract');
 const account='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',now=1000000;
+assert.equal(STUDENT_SESSION_TTL_MS,30*60*1000,"student session TTL is 30 minutes");
 const session={kind:'student-authenticated',accountPlayerId:account,expiresAt:now+STUDENT_SESSION_TTL_MS,connectionIds:['conn-a']};
 assert.equal(authorizeStudentSession(session,{now,accountPlayerId:account,connectionId:'conn-a'}).ok,true);
 assert.equal(authorizeStudentSession(null,{now,accountPlayerId:account}).code,'STUDENT_AUTH_REQUIRED');

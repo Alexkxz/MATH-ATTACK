@@ -34,15 +34,20 @@ const safeRemoveTemp = dir => {
 async function launch(dataDir) {
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
+  // El proceso de prueba no hereda rutas MATH_ATTACK_* de una consola o
+  // servidor local. Todos los almacenes persistentes apuntan al fixture temporal.
+  const isolatedEnv = { ...process.env };
+  Object.keys(isolatedEnv).forEach(key => { if (key.toUpperCase().startsWith('MATH_ATTACK_')) delete isolatedEnv[key]; });
   const child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
     env: {
-      ...process.env,
+      ...isolatedEnv,
       PORT: String(port),
       MATH_ATTACK_DATA_PATH: dataDir,
       MATH_ATTACK_TESTS_PATH: path.join(dataDir, 'pruebas.json'),
       MATH_ATTACK_GROUPS_PATH: path.join(dataDir, 'groups.json'),
       MATH_ATTACK_LOG_PATH: path.join(dataDir, 'server.log'),
+      MATH_ATTACK_PROBLEMS_FILE: path.join(dataDir, 'problems.json'),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
@@ -260,7 +265,10 @@ async function setState(base, testId, action, revision, cookie) {
     assert.strictEqual(beforeEntry.attempt.progress.timeLeft, 90, `server should retain durable question timer before entry: ${JSON.stringify(beforeEntry.attempt.progress)}`);
     await advanced.page.locator('#examBannerStep1 .exam-apply-btn').click();
     await advanced.page.waitForFunction(() => document.querySelector('#gameScreen')?.classList.contains('active'), null, { timeout: 10000 });
-    await wait(1200); // allow the real application to finish countdown/initGame and checkpoint its first resumed tick
+    const resumedEntry = await advanced.page.evaluate(() => ({ curtainActive: document.querySelector('#cntScreen')?.classList.contains('active'), question: document.querySelector('#questionText')?.innerText || '' }));
+    assert.strictEqual(resumedEntry.curtainActive, false, 'resuming an active attempt must not run the entry curtain countdown and consume its saved question time');
+    assert(resumedEntry.question, 'resuming an active attempt should reveal its question immediately');
+    await wait(1200); // allow initGame to checkpoint its first resumed tick
     const afterEntry = await advanced.page.evaluate(async ({ testId, attemptId }) => {
       const response = await fetch(`/api/student/tests/${testId}/attempts/${attemptId}`, { credentials: 'same-origin' });
       const body = await response.json();

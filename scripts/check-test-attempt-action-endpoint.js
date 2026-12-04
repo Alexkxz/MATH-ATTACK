@@ -11,7 +11,8 @@ async function ready(base){for(let i=0;i<40;i++){try{if((await fetch(base+'/api/
 (async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'math-attack-attempt-actions-http-')),file=path.join(dir,'pruebas.json');
  const root=createRoot(),test=createTest({title:'Acciones HTTP',creator:uuid.creator,status:'active'}),other=createTest({title:'Otra',creator:uuid.creator,status:'active'});
- const first=createAttempt({testId:test.testId,accountPlayerId:uuid.student,status:'in_progress'}),second=createAttempt({testId:test.testId,accountPlayerId:uuid.student,status:'disconnected'});
+ // El arranque del servidor recupera los intentos in_progress como disconnected (recoverAfterRestart), por eso se parte de disconnected.
+ const first=createAttempt({testId:test.testId,accountPlayerId:uuid.student,status:'disconnected'}),second=createAttempt({testId:test.testId,accountPlayerId:uuid.student,status:'disconnected'});
  root.tests.push(test,other);root.attempts.push(first,second);root.checkpoints.push(createCheckpoint({attemptId:first.attemptId,index:7}));fs.writeFileSync(file,JSON.stringify(root));
  let child,port;
  try{
@@ -21,16 +22,18 @@ async function ready(base){for(let i=0;i<40;i++){try{if((await fetch(base+'/api/
   assert.equal((await call(`/api/maestro/tests/${test.testId}/attempts/${first.attemptId}/actions`,{password:'alumno',action:'pause',revision:2,eventId:event(1),reason:'x'})).status,401);
   const cfg=JSON.parse(fs.readFileSync('config.json','utf8')),baseData={password:cfg.adminPassword,pwd:'secreto',token:'secreto',cookies:'secreto'};
   const act=async(attemptId,action,revision,n,reason='motivo')=>{const r=await call(`/api/maestro/tests/${test.testId}/attempts/${attemptId}/actions`,{...baseData,action,revision,eventId:event(n),reason});assert.equal(r.status,200);const j=await r.json();assert.equal(JSON.stringify(j).includes('secreto'),false);return j;};
-  assert.equal((await act(first.attemptId,'pause',2,2)).attempt.status,'paused');
-  assert.equal((await act(first.attemptId,'resume',3,3)).attempt.status,'in_progress');
-  assert.equal((await act(first.attemptId,'close',4,4)).attempt.status,'finished');
-  assert.equal((await act(first.attemptId,'reopen',5,5)).attempt.status,'reopened');
-  assert.equal((await act(first.attemptId,'close',6,6)).attempt.status,'finished');
-  const restarted=await act(first.attemptId,'restart',7,7);assert(restarted.newAttempt);assert.equal(restarted.newAttempt.parentAttemptId,first.attemptId);
-  const duplicate=await act(first.attemptId,'restart',8,7);assert.equal(duplicate.duplicate,true);assert.equal(duplicate.newAttempt,null);
-  assert.equal((await act(second.attemptId,'allowReentry',2,8)).attempt.status,'reconnected');
-  assert.equal((await act(second.attemptId,'markIncomplete',3,9)).attempt.status,'incomplete');
-  assert.equal((await act(second.attemptId,'reopen',4,10)).attempt.status,'reopened');
+  assert.equal((await act(first.attemptId,'allowReentry',2,2)).attempt.status,'reconnected');
+  assert.equal((await act(first.attemptId,'resume',3,30)).attempt.status,'in_progress');
+  assert.equal((await act(first.attemptId,'pause',4,31)).attempt.status,'paused');
+  assert.equal((await act(first.attemptId,'resume',5,3)).attempt.status,'in_progress');
+  assert.equal((await act(first.attemptId,'close',6,4)).attempt.status,'finished');
+  assert.equal((await act(first.attemptId,'reopen',7,5)).attempt.status,'reopened');
+  assert.equal((await act(first.attemptId,'close',8,6)).attempt.status,'finished');
+  const restarted=await act(first.attemptId,'restart',9,7);assert(restarted.newAttempt);assert.equal(restarted.newAttempt.parentAttemptId,first.attemptId);
+  const duplicate=await act(first.attemptId,'restart',10,7);assert.equal(duplicate.duplicate,true);assert.equal(duplicate.newAttempt,null);
+  assert.equal((await act(second.attemptId,'allowReentry',2,32)).attempt.status,'reconnected');
+  assert.equal((await act(second.attemptId,'markIncomplete',3,33)).attempt.status,'incomplete');
+  assert.equal((await act(second.attemptId,'reopen',4,34)).attempt.status,'reopened');
   assert.equal((await call(`/api/maestro/tests/${test.testId}/attempts/${first.attemptId}/actions`,{...baseData,action:'unknown',revision:8,eventId:event(11),reason:'x'})).status,400);
   assert.equal((await call(`/api/maestro/tests/${test.testId}/attempts/${'99999999-9999-4999-8999-999999999999'}/actions`,{...baseData,action:'pause',revision:2,eventId:event(12),reason:'x'})).status,404);
   assert.equal((await call(`/api/maestro/tests/${'99999999-9999-4999-8999-999999999999'}/attempts/${first.attemptId}/actions`,{...baseData,action:'pause',revision:8,eventId:event(13),reason:'x'})).status,404);

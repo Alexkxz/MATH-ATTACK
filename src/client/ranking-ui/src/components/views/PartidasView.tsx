@@ -12,6 +12,9 @@ interface PartidasViewProps {
   onSelectStudent: (name: string) => void;
   onDeleteGame: (id: number) => void;
   playerAvatarMap: Map<string, any>;
+  studentRecordLabel?: 'partida' | 'prueba';
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 const OP_ICONS: Record<string, string> = {
@@ -46,15 +49,18 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
   onToggleSelect,
   onSelectStudent,
   onDeleteGame,
-  playerAvatarMap
+  playerAvatarMap,
+  studentRecordLabel = 'partida',
+  emptyTitle = 'No se encontraron partidas',
+  emptyDescription = 'Ajusta los filtros de búsqueda o cambia la categoría para visualizar resultados.'
 }) => {
   if ((viewMode === 'tabla' && !rows.length) || (viewMode === 'tarjetas' && !studentAggregates.length)) {
     return (
       <div className="text-center py-16 bg-slate-900/50 border border-dashed border-slate-800 rounded-3xl">
         <div className="text-4xl mb-3">🏆</div>
-        <h3 className="text-base font-bold text-slate-300">No se encontraron partidas</h3>
+        <h3 className="text-base font-bold text-slate-300">{emptyTitle}</h3>
         <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-          Ajusta los filtros de búsqueda o cambia la categoría para visualizar resultados.
+          {emptyDescription}
         </p>
       </div>
     );
@@ -102,7 +108,9 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                       <span className="font-semibold text-slate-300">{st.grade || 'Sin grado'}</span>
                       <span>·</span>
                       <span>
-                        {st.games.length} {st.games.length === 1 ? 'partida' : 'partidas'}
+                        {st.games.length} {studentRecordLabel === 'prueba'
+                          ? st.games.length === 1 ? 'prueba' : 'pruebas'
+                          : st.games.length === 1 ? 'partida' : 'partidas'}
                       </span>
                       {st.maxStreak > 0 && (
                         <>
@@ -132,7 +140,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                     </div>
                   </div>
                   <div className="p-2 rounded-xl bg-slate-950/60 border border-slate-800/80 text-center">
-                    <div className="text-[10px] uppercase font-bold text-slate-500">Promedio</div>
+                    <div className="text-[10px] uppercase font-bold text-slate-500">Precisión</div>
                     <div
                       className={`text-sm font-bold font-mono mt-0.5 ${
                         st.avgPct >= 80
@@ -165,7 +173,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                           />
                         </div>
                         <span
-                          className={`w-9 text-right font-mono text-[11px] ${
+                          className={`w-[82px] text-right font-mono text-[10px] tabular-nums ${
                             pct === null
                               ? 'text-slate-600'
                               : pct >= 80
@@ -175,7 +183,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                               : 'text-rose-400 font-medium'
                           }`}
                         >
-                          {pct !== null ? `${pct}%` : '—'}
+                          {pct !== null ? `${pct}% · ${r.correct}/${r.total}` : '—'}
                         </span>
                       </div>
                     );

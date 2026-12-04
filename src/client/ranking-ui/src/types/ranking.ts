@@ -11,9 +11,21 @@ export type TableDetailMap = Record<string, Record<string, OpResult>>;
 
 export interface QuestionDetailItem {
   question: string;
+  operation?: string;
   table?: string | number;
+  a?: number | null;
   b?: number;
+  dividend?: number | null;
   status: 'correct' | 'wrong' | 'timeout';
+  mode?: 'individual' | 'operations' | 'problems' | 'unclassified' | string;
+  activityMode?: 'number-writing' | 'number-reading' | string | null;
+  digitLevel?: number | null;
+  numberSense?: boolean;
+  problemKind?: string | null;
+  answerMode?: string | null;
+  studentAnswer?: unknown;
+  expectedAnswer?: unknown;
+  elapsedMs?: number | null;
 }
 
 export type QuestionDetailMap = Record<string, QuestionDetailItem[]>;
@@ -27,6 +39,7 @@ export type StepDetailMap = Record<string, Record<string, StepCategoryStats>>;
 
 export interface StepErrorDetail {
   operation: OperationType;
+  questionMode?: 'individual' | 'operations' | 'problems' | 'unclassified' | string;
   questionNumber: number;
   question: string;
   table?: string | number | null;
@@ -72,6 +85,7 @@ export interface PlayerAccount {
   name: string;
   grade?: string;
   group?: string;
+  groupLabel?: string;
   avatar?: AvatarConfig;
   gamesPlayed?: number;
   avgPct?: number;
@@ -80,6 +94,7 @@ export interface PlayerAccount {
 export interface RankingRow {
   id: number;
   name: string;
+  playerId?: string | null;
   grade?: string;
   score: number;
   pct: number;
@@ -87,10 +102,14 @@ export interface RankingRow {
   wrong: number;
   timeout: number;
   total?: number;
+  duration?: number;
   streak: number;
   gameMode: 'solo' | 'duel' | 'online' | 'operations' | string;
   setupMode?: string;
   mpGameMode?: string;
+  gameId?: string | number | null;
+  sessionId?: string | null;
+  isWinner?: boolean;
   gameType?: string;
   difficulty?: string;
   vs?: string;
@@ -106,6 +125,7 @@ export interface RankingRow {
   questionDetail?: QuestionDetailMap;
   stepDetail?: StepDetailMap;
   stepErrors?: StepErrorDetail[];
+  problemResults?: ProblemResultSummary | null;
   // Pruebas oficiales
   testId?: string;
   testTitle?: string;
@@ -122,6 +142,45 @@ export interface RankingRow {
   rewardSettlement?: {
     status: 'completed' | 'pending' | 'applied' | string;
   };
+}
+
+export interface ProblemAttempt {
+  stage: 'keyword' | 'operation' | 'solve' | string;
+  response: string;
+  correct: boolean;
+  expected: string;
+  at?: number;
+}
+
+export interface ProblemResultItem {
+  problemId: string;
+  operation: OperationType;
+  problem: string;
+  completed: boolean;
+  firstTryCorrect: boolean;
+  needsRetry: boolean;
+  attemptCount?: number;
+  elapsedMs: number;
+  identificationCorrect: boolean;
+  solvingAttempted: boolean;
+  solvingCorrect: boolean;
+  attempts: ProblemAttempt[];
+}
+
+export interface ProblemResultSummary {
+  modality: 'keywords' | 'operation' | 'complete' | string;
+  answerMode: 'options' | 'write' | string;
+  targetCount: number;
+  completedCount: number;
+  retryCount: number;
+  retryAttempts: number;
+  firstTryCorrectCount: number;
+  firstTryAccuracy: number;
+  averageTimeMs: number;
+  bestStreak: number;
+  identification: { attempted: number; correct: number; accuracy: number };
+  solving: { attempted: number; correct: number; accuracy: number };
+  items: ProblemResultItem[];
 }
 
 export interface StudentAggregated {

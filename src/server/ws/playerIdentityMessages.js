@@ -1,10 +1,12 @@
 'use strict';
+const { getCurrentMedalPoints, getMedalLevel } = require('../../client/shared/medalProgress');
 
 function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliverPendingPotMsg, schedulePanelBroadcast, testService }) {
   const gameSessions = wsContext.gameSessions;
   const { getSessionId, findActiveSession } = wsContext.identity;
   const { resolveAccountPlayer } = wsContext.identity;
   const { loadPlayers = () => [] } = wsContext.persistence || {};
+  const { loadRanking = () => [] } = wsContext.persistence || {};
   const activeStudentSockets=new Map();
 
   function reviveSession(ws, name) {
@@ -29,6 +31,28 @@ function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliv
     return session;
   }
 
+  function sendExamAnswerValidation(ws, saved, message) {
+    const attempt=saved?.attempt;
+    if(!attempt||!Array.isArray(attempt.progress?.answers)||!Array.isArray(message?.examQuestions))return;
+    const binding=`${attempt.testId}:${attempt.attemptId}`;
+    if(ws._examValidationBinding!==binding){ws._examValidationBinding=binding;ws._examValidatedQuestionIds=new Set();}
+    const validated=ws._examValidatedQuestionIds;
+    const answers=new Map(attempt.progress.answers.map(row=>[row.questionId,row]));
+    const results=[];
+    for(const submitted of message.examQuestions){
+      if(!submitted||typeof submitted.questionId!=='string'||validated.has(submitted.questionId))continue;
+      if(submitted.answer===undefined&&submitted.status!=='timeout')continue;
+      const answer=answers.get(submitted.questionId);
+      if(!answer)continue;
+      results.push({questionId:answer.questionId,correct:answer.corrected===true,timeout:answer.timeout===true});
+    }
+    if(!results.length||ws.readyState!==1)return;
+    try{
+      ws.send(JSON.stringify({type:'exam_answer_validation',testId:attempt.testId,attemptId:attempt.attemptId,results}));
+      for(const result of results)validated.add(result.questionId);
+    }catch(_){ }
+  }
+
   function handlePlayerIdentify(ws, message) {
     const authenticated=ws._studentAccountPlayerId?resolveAccountPlayer(loadPlayers(),{accountPlayerId:ws._studentAccountPlayerId}):null;
     const claimedName=String(message?.name||'').trim().toLocaleLowerCase();
@@ -46,6 +70,8 @@ function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliv
     session.grade = authenticated?.grade || message.grade || session.grade || '';
     ws.playerName = session.name;
     ws.grade = session.grade;
+    const medalPoints = getCurrentMedalPoints(loadRanking(), session.name);
+    if (ws.readyState === 1 && typeof ws.send === 'function') ws.send(JSON.stringify({ type: 'player_medal_level', medalPoints, level: getMedalLevel(medalPoints) }));
     if (!session.gameMode) session.gameMode = 'idle';
     checkExamNotify(ws, session.grade);
     deliverPendingPotMsg(session);
@@ -97,7 +123,7 @@ function createPlayerIdentityMessages({ wsContext, genId, checkExamNotify, deliv
         // The account ID comes from the authenticated HTTP session attached at
         // the WebSocket handshake; never accept it from the student message.
         const saved=testService.recordLiveExamProgress({ testId: session.examTestId, accountPlayerId: ws._studentAccountPlayerId, studentSnapshot: { name: session.name, grade: session.grade || '' }, message });
-        if(saved?.attempt)ws._examAttemptBinding={testId:session.examTestId,attemptId:saved.attempt.attemptId,accountPlayerId:ws._studentAccountPlayerId};
+        if(saved?.attempt){ws._examAttemptBinding={testId:session.examTestId,attemptId:saved.attempt.attemptId,accountPlayerId:ws._studentAccountPlayerId};sendExamAnswerValidation(ws,saved,message);}
       } catch (error) { console.error('No se pudo guardar el avance de la prueba:',error.message); }
     }
     schedulePanelBroadcast();

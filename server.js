@@ -15,14 +15,20 @@
 const http = require('http');
 const net = require('net');
 const WebSocket = require('ws');
+const crypto = require('crypto');
 const os   = require('os');
 const fs   = require('fs');
 const path = require('path');
 const { createJsonStore } = require('./src/data/jsonStore');
+const { createPinChangeNotifications } = require('./src/server/pinChangeNotifications');
+const { createMonthlyRankingBackup } = require('./src/data/monthlyRankingBackup');
 const { createTestStore } = require('./src/server/exams/testStore');
 const { createTestService } = require('./src/server/exams/testService');
 const { publicQuestion } = require('./src/server/exams/studentTestFlowService');
+const { createStudentAttemptView } = require('./src/server/exams/studentAttemptProjection');
 const { createStudentHttpSessionStore } = require('./src/server/exams/studentHttpSession');
+const { THEMES, getThemeState, selectTheme, purchaseTheme } = require('./src/game/themeService');
+const { STUDENT_SESSION_TTL_MS } = require('./src/server/exams/studentAuthContract');
 const { createAttemptCheckpointService } = require('./src/server/exams/attemptCheckpointService');
 const { createAttemptActionService } = require('./src/server/exams/attemptActionService');
 const { createOfficialAttemptService } = require('./src/server/exams/officialAttemptService');
@@ -36,6 +42,7 @@ const { createGroupService } = require('./src/server/groups/groupService');
 const { buildLegacyIdentityMap,resolveAccountPlayerId } = require('./src/server/exams/legacyIdentityAdapter');
 const { createHtmlPages } = require('./src/server/htmlPages');
 const { createHttpAdminRoutes } = require('./src/server/http/adminRoutes');
+const { createProblemBankService } = require('./src/server/exams/problemBankService');
 const {
   getPlayerExperience,
   ensurePlayerExperience,
@@ -43,16 +50,20 @@ const {
 } = require('./src/game/playerLevels');
 const {
   REGISTRATION_REQUIRED_ERROR,
+  INVALID_PLAYER_NAME_ERROR,
   findPlayerById,
   findPlayerIndexById,
   findPlayerByName,
+  sanitizePlayerName,
   preparePlayerRegistration,
   authenticatePlayer,
+  consumePasswordMigrationFlag,
+  verifyPlayerPassword,
+  normalizePlayerPassword,
   buildPlayerProfile,
   normalizeAdminPin,
   updatePlayerPin,
   updatePlayerGrade,
-  updatePlayerThemeColor,
   updatePlayerAvatar,
   addPlayerInventoryItem,
   setPlayerInventoryQuantity,
@@ -69,6 +80,7 @@ const {
   importRankingRows,
   removePlayerResults,
   removeRankingResult,
+  removeRankingResults,
   upsertCompletedResult,
 } = require('./src/game/ranking');
 const { upsertCheckpoint } = require('./src/game/checkpoints');
@@ -97,6 +109,7 @@ const { calculateMultiplayerPotSettlement } = require('./src/server/ws/multiplay
 const { createEconomicIdempotency } = require('./src/server/ws/economicIdempotency');
 const { createStealPower } = require('./src/server/ws/stealPower');
 const { createCoinRobMessages } = require('./src/server/ws/coinRobMessages');
+const { settleStealPenalty } = require('./src/server/ws/stealSettlement');
 const { createMaestroAnnouncementMessages } = require('./src/server/ws/maestroAnnouncementMessages');
 const { createKickPlayerMessages } = require('./src/server/ws/kickPlayerMessages');
 const {
@@ -125,6 +138,26 @@ function resolveAuthenticatedWalletPlayer(players, accountPlayerId){
     const identityMap=buildLegacyIdentityMap(players);
     return (Array.isArray(players)?players:[]).find(player=>resolveAccountPlayerId(player,identityMap)===accountPlayerId)||null;
   }catch(_){return null;}
+}
+function broadcastWalletUpdate(player){
+  if(!player)return;
+  let accountPlayerId=getAccountPlayerId(player)||player.id||null;
+  try{accountPlayerId=resolveAccountPlayerId(player,buildLegacyIdentityMap(loadPlayers()))||accountPlayerId;}catch(_){}
+  const payload={type:'wallet_update',aureos:Number(player.aureos)||0,inventory:player.inventory||{},cosmetics:player.cosmetics||{}};
+  for(const client of wss?.clients||[]){
+    if(client.readyState===WebSocket.OPEN&&accountPlayerId&&client._studentAccountPlayerId===accountPlayerId)
+      send(client,payload);
+  }
+  for(const client of maestroClients||[]){
+    if(client.readyState===WebSocket.OPEN)send(client,{type:'students_updated'});
+  }
+}
+function compactLobbyRoomSlots(room){
+  if(!room||room.status!=='lobby')return;
+  room.players.forEach((player,idx)=>{player.idx=idx;if(player.ws)player.ws.playerIdx=idx;});
+  const playerList=room.players.map(({name,idx})=>({name,idx}));
+  const colorList=room.players.filter(player=>player.color).map(player=>({playerId:String(player.idx),color:player.color,name:player.name}));
+  room.players.forEach(player=>send(player.ws,{type:'room_roster',playerList,colorList,playerCount:room.players.length,maxPlayers:room.maxPlayers,playerIdx:player.idx}));
 }
 
 // ── Estado del modo examen ────────────────────────────────────
@@ -160,6 +193,16 @@ function isBrokenPipeError(err){
 }
 function log(color,icon,...a){
   logToFile(icon,a);
+  const consoleMessage=a.map(value=>typeof value==='string'?value:String(value??'')).join(' ');
+  const routineConnectionLog=icon.includes('CONN')&&(
+    consoleMessage.startsWith('Cliente #')||
+    consoleMessage.startsWith('[MATH_ATTACK_DEVICE_CONNECTED]')||
+    consoleMessage.startsWith('[STUDENT_WS] event=authenticated ')
+  );
+  const routineDisconnectLog=icon.includes('DISC')&&(
+    consoleMessage.startsWith('[STUDENT_WS] event=closed ')||/desconectado(?: \([^)]*\))? - activos:/.test(consoleMessage)
+  );
+  if(routineConnectionLog||routineDisconnectLog) return;
   if(!process.stdout || process.stdout.destroyed || process.stdout.writableEnded) return;
   try{
     console.log(`${ts()} ${color}${icon}${C.reset}`,...a);
@@ -196,7 +239,7 @@ const recoveredExamConnections=testService.recoverAfterRestart();
 if(recoveredExamConnections)L.game(`Intentos de prueba congelados al recuperar servidor: ${recoveredExamConnections}`);
 function buildExamModeFromTest(test){
   const c=test.configurationSnapshot||test.configuration||{};
-  return {grade:c.grade||'',tables:c.tables||[],op:c.op||'mixed',ops:c.ops||Object.keys(c.opsConfig||{}),opsConfig:c.opsConfig||{},timeLimit:Number(c.timeLimit)||0,timePerQuestion:Number(c.timePerQuestion)||0,total:Number(c.total)||20,answerMode:c.answerMode||'options',testId:test.testId,audienceAccountPlayerIds:testService.listEligibleAccountPlayerIds(test.testId),startedAt:Date.parse(test.updatedAt)||Date.now(),paused:test.status==='paused'};
+  return {grade:c.grade||'',tables:c.tables||[],op:c.op||'mixed',ops:c.ops||Object.keys(c.opsConfig||{}),opsConfig:c.opsConfig||{},modes:Array.isArray(c.modes)?c.modes:['individual'],operationsModeConfig:c.operationsModeConfig||{},problemConfig:c.problemConfig||null,timeLimit:Number(c.timeLimit)||0,timePerQuestion:Number(c.timePerQuestion)||0,modeTiming:c.modeTiming||null,total:Number(c.total)||20,answerMode:c.answerMode||'options',testId:test.testId,audienceAccountPlayerIds:testService.listEligibleAccountPlayerIds(test.testId),startedAt:Date.parse(test.updatedAt)||Date.now(),paused:test.status==='paused'};
 }
 function resolveStudentTestIdentifier(identifier){
   const value=String(identifier||'').trim();
@@ -208,7 +251,8 @@ function resolveStudentTestIdentifier(identifier){
 }
 const attemptCheckpointService=createAttemptCheckpointService({store:testStore});
 const attemptActionRoot=testStore.load();
-const attemptActionService=createAttemptActionService({root:attemptActionRoot,store:testStore,persist:data=>testStore.save(data)});
+// officialRewardService se crea más abajo; se resuelve al llamarse (M19: liquidaciones pendientes de cuentas borradas).
+const attemptActionService=createAttemptActionService({root:attemptActionRoot,store:testStore,persist:data=>testStore.save(data),cancelOrphanSettlements:args=>officialRewardService.cancelOrphanSettlements(args)});
 const testSupervisionService=createTestSupervisionService({store:testStore});
 const testLibraryService=createTestLibraryService({loadRoot:()=>testStore.load()});
 const studentTestStatsService=createStudentTestStatsService({loadRoot:()=>testStore.load()});
@@ -218,9 +262,21 @@ const groupService=createGroupService({store:groupStore,resolveAccountPlayer:acc
   const players=loadPlayers();
   try{return buildLegacyIdentityMap(players).byAccountId.has(accountPlayerId);}catch(_){return false;}
 }});
-const studentHttpSessions=createStudentHttpSessionStore();
 const DATA_STORE_PATH=process.env.MATH_ATTACK_DATA_PATH||__dirname;
+const NUMBER_SENSE_ATTEMPT_TTL_MS=Math.max(1000,Number(process.env.MATH_ATTACK_NUMBER_SENSE_ATTEMPT_TTL_MS)||30*60*1000);
+const numberSenseAttempts=new Map();
+const ARCADE_GAMES=Object.freeze({
+  'zona-asteroide':{file:'Zona Asteroide.html',name:'Zona Asteroide',playerNameKey:'zaName'},
+  'laser-numerico':{file:'Láser Numérico.html',name:'Láser Numérico'},
+  'abduccion-total':{file:'Abducción Total.html',name:'Abducción Total'},
+  'granja-topos':{file:'Granja Topos.html',name:'Granja Topos'}
+});
+const arcadeLaunchTokens=new Map();
+const arcadeLaunchTokensByRequest=new Map();
 const dataStore = createJsonStore({ baseDir: DATA_STORE_PATH, logger: L });
+const RUNTIME_STATE_PATH=path.join(DATA_STORE_PATH,'.runtime');
+const studentHttpSessions=createStudentHttpSessionStore({file:path.join(RUNTIME_STATE_PATH,'studentSessions.json'),logger:L});
+const pinChangeNotifications = createPinChangeNotifications(path.join(DATA_STORE_PATH, 'pinChangeNotifications.json'));
 const htmlPages = createHtmlPages({ baseDir: __dirname, logger: L });
 const {
   loadRanking,
@@ -232,6 +288,17 @@ const {
   flushSync,
   logAureosTx,
 } = dataStore;
+const monthlyRankingBackup=createMonthlyRankingBackup({dataDir:DATA_STORE_PATH,loadRanking,logger:L});
+function ensureMonthlyRankingBackup(){
+  try{return monthlyRankingBackup.ensureCurrentMonthBackup();}
+  catch(error){L.err(`No se pudo crear el respaldo mensual del ranking: ${error.message||error}`);return null;}
+}
+const monthlyRankingBackupAtStartup=ensureMonthlyRankingBackup();
+if(monthlyRankingBackupAtStartup?.reason==='already-exists'){
+  L.game('Respaldo mensual del ranking ya existe: '+path.relative(DATA_STORE_PATH,monthlyRankingBackupAtStartup.file));
+}
+const rankingBackupInterval=setInterval(ensureMonthlyRankingBackup,60*60*1000);
+rankingBackupInterval.unref?.();
 for(const test of testService.list().filter(item=>item.status==='active'||item.status==='paused'||item.status==='closed')){
   const resumable=test.status==='closed'&&testService.listAttempts(test.testId).some(attempt=>['started','in_progress','disconnected','reconnected','paused'].includes(attempt.status));
   if(test.status==='closed'&&!resumable)continue;
@@ -287,6 +354,8 @@ const officialRewardService=createOfficialRewardService({
   achievementsDef:ACHIEVEMENTS_DEF,
   validateApproval:input=>testService.canApproveRewards(input),
 });
+// M17: si el servidor cayó entre guardar pruebas.json y ranking.json, completa el ranking al arrancar (idempotente).
+try{officialAttemptService.reconcileAll();}catch(error){console.error('No se pudo reconciliar el ranking oficial:',error&&error.message);}
 const _config = dataStore.loadConfig();
 let ADMIN_USERNAME = _config.adminUsername || 'admin';
 let ADMIN_PASSWORD = _config.adminPassword || 'admin';
@@ -298,12 +367,47 @@ function sendJson(res,status,obj){
   res.writeHead(status,{'Content-Type':'application/json'});
   res.end(JSON.stringify(obj));
 }
+function readNumberSenseProgressStore(){
+  const file=path.join(DATA_STORE_PATH,'numberSenseProgress.json');
+  try{const parsed=JSON.parse(fs.readFileSync(file,'utf8'));return parsed&&typeof parsed==='object'?parsed:{players:{}};}
+  catch(error){if(error.code==='ENOENT')return {players:{}};throw error;}
+}
+function normalizeNumberSenseProgress(value){
+  const progress={unlockedDigits:Math.max(1,Math.min(6,Number(value?.unlockedDigits)||1)),bestByLevel:{}};
+  for(let level=1;level<=6;level++){const best=Number(value?.bestByLevel?.[level]);if(Number.isFinite(best)&&best>=0)progress.bestByLevel[level]=Math.min(100,best);}
+  return progress;
+}
+function saveNumberSenseProgressStore(root){
+  const file=path.join(DATA_STORE_PATH,'numberSenseProgress.json');
+  const tempPath=`${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(tempPath,JSON.stringify(root,null,2),'utf8');
+  fs.renameSync(tempPath,file);
+}
+function numberSenseNumberToSpanish(value){
+  const number=Math.max(0,Math.floor(Number(value)||0));
+  const units=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+  const tens={30:'treinta',40:'cuarenta',50:'cincuenta',60:'sesenta',70:'setenta',80:'ochenta',90:'noventa'};
+  const hundreds={1:'ciento',2:'doscientos',3:'trescientos',4:'cuatrocientos',5:'quinientos',6:'seiscientos',7:'setecientos',8:'ochocientos',9:'novecientos'};
+  if(number<30)return units[number];
+  if(number<100){const ten=Math.floor(number/10)*10,rest=number%10;return tens[ten]+(rest?` y ${units[rest]}`:'');}
+  if(number===100)return 'cien';
+  if(number<1000){const hundred=Math.floor(number/100),rest=number%100;return hundreds[hundred]+(rest?` ${numberSenseNumberToSpanish(rest)}`:'');}
+  const thousands=Math.floor(number/1000),rest=number%1000;
+  const thousandsWords=numberSenseNumberToSpanish(thousands).replace(/veintiuno$/,'veintiún').replace(/uno$/,'un');
+  return (thousands===1?'mil':`${thousandsWords} mil`)+(rest?` ${numberSenseNumberToSpanish(rest)}`:'');
+}
+function normalizeNumberSenseWords(value){
+  return String(value??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+function checkNumberSenseAnswer(attempt,questionIndex,answer){
+  if(attempt.mode==='number-writing'){
+    const normalized=String(answer??'').replace(/[\s,]/g,'');
+    return /^(0|[1-9]\d*)$/.test(normalized)&&normalized===String(attempt.questions[questionIndex].value);
+  }
+  return normalizeNumberSenseWords(answer)===normalizeNumberSenseWords(numberSenseNumberToSpanish(attempt.questions[questionIndex].value));
+}
 function studentAttemptView(attempt,test){
-  const view={...attempt,configurationSnapshot:attempt.configurationSnapshot?{...attempt.configurationSnapshot,rewards:undefined}:null,progress:{...(attempt.progress||{})}};
-  if(view.configurationSnapshot)delete view.configurationSnapshot.rewards;
-  view.progress.questions=Array.isArray(attempt.progress?.questions)?attempt.progress.questions.map(publicQuestion):[];
-  if(attempt.status==='in_progress'&&attempt.progress?.timeSavedAt){const elapsed=Math.max(0,(Date.now()-Date.parse(attempt.progress.timeSavedAt))/1000);view.progress.timeLeft=Math.max(0,(Number(attempt.progress.timeLeft)||0)-elapsed);view.progress.questionElapsedMs=Math.max(0,(Number(attempt.progress.questionElapsedMs)||0)+elapsed*1000);view.progress.globalRemainingMs=Math.max(0,(Number(attempt.progress.globalRemainingMs)||0)-elapsed*1000);}
-  return { ...view, test:{testId:test.testId,title:test.title,description:test.description,status:test.status} };
+  return createStudentAttemptView(attempt,test);
 }
 function enrichSupervisionAttempt(attempt,players,identityMap,root){
   if(!attempt)return attempt;
@@ -311,23 +415,35 @@ function enrichSupervisionAttempt(attempt,players,identityMap,root){
   const player=findPlayerById(players,attempt.accountPlayerId)||players.find(item=>{try{return resolveAccountPlayerId(item,identityMap)===attempt.accountPlayerId;}catch(_){return false;}});
   if(player)profile={avatar:player.avatar&&typeof player.avatar==='object'?player.avatar:{},themeColor:String(player.themeColor||'')};
   const stored=root.attempts?.find(item=>item.attemptId===attempt.attemptId&&item.testId===attempt.testId);
-  const progress=stored?.progress||{},questions=Array.isArray(progress.questions)?progress.questions:[],index=Math.max(0,Number(progress.currentIndex)||0);
-  const question=stored&&['started','in_progress','reconnected','disconnected','paused'].includes(stored.status)&&questions[index]?publicQuestion(questions[index]):null;
+  const progress=stored?.progress||{},questions=Array.isArray(progress.questions)?progress.questions:[],index=Math.max(0,Number(progress.currentIndex)||0),question=questions[index]||null;
+  const active=stored&&['started','in_progress','reconnected','disconnected','paused'].includes(stored.status);
+  const visibleQuestion=active&&question?publicQuestion(question):null;
   const savedAt=Date.parse(progress.timeSavedAt||'');
   const elapsed=Number.isFinite(savedAt)&&['in_progress','reconnected'].includes(stored?.status)?Math.max(0,Date.now()-savedAt):0;
-  const finite=(value)=>Number.isFinite(Number(value))?Number(value):null;
+  const finite=(value)=>value===null||value===undefined||value===''||!Number.isFinite(Number(value))?null:Number(value);
+  const config=stored?.configurationSnapshot||{},mode=question?.activityMode||question?.questionMode||progress.currentActivityMode||progress.currentQuestionMode||null;
+  const timing=mode?config.modeTiming?.[mode]:null,type=timing?.type||(timing?.enabled===false?'none':'question');
+  const configuredQuestionSeconds=timing?(type==='question'?Number(timing.questionSeconds??timing.seconds)||0:0):Number(config.enableTimePerQuestion===true?(config.questionTimeSeconds||config.timePerQuestion):config.timePerQuestion)||0;
+  const questionElapsed=finite(progress.questionElapsedMs)===null?null:Math.max(0,finite(progress.questionElapsedMs)+elapsed);
+  let questionTimeLeft=finite(progress.timeLeft);
+  let questionTimeIncludesElapsed=false;
+  if(type==='none')questionTimeLeft=null;
+  if(questionTimeLeft===null&&active&&configuredQuestionSeconds>0&&type!=='none'){questionTimeLeft=Math.max(0,configuredQuestionSeconds-(questionElapsed||0)/1000);questionTimeIncludesElapsed=true;}
   const timers={
-    questionElapsedMs:finite(progress.questionElapsedMs)===null?null:Math.max(0,finite(progress.questionElapsedMs)+elapsed),
-    timeLeft:finite(progress.timeLeft)===null?null:Math.max(0,finite(progress.timeLeft)-elapsed/1000),
-    globalRemainingMs:finite(progress.globalRemainingMs)===null?null:Math.max(0,finite(progress.globalRemainingMs)-elapsed)
+    questionElapsedMs:questionElapsed,
+    timeLeft:questionTimeLeft===null?null:Math.max(0,questionTimeLeft-(questionTimeIncludesElapsed?0:elapsed/1000)),
+    globalRemainingMs:finite(progress.globalRemainingMs)===null?null:Math.max(0,finite(progress.globalRemainingMs)-elapsed),
+    modeRemainingMs:{...(progress.modeRemainingMs||{})}
   };
-  return {...attempt,...(profile||{}),currentQuestion:question?.text||null,currentQuestionIndex:question?index:null,timers};
+  const activeMode=mode,activeModeTiming=config.modeTiming?.[activeMode];
+  if(activeModeTiming?.type==='mode'&&Number.isFinite(Number(timers.modeRemainingMs[activeMode]))&&elapsed)timers.modeRemainingMs[activeMode]=Math.max(0,Number(timers.modeRemainingMs[activeMode])-elapsed);
+  return {...attempt,...(profile||{}),currentQuestion:visibleQuestion?.text||null,currentQuestionIndex:visibleQuestion?index:null,currentQuestionMode:mode,timers};
 }
 function getStudentSessionToken(req){
   const cookie=String(req.headers.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith('math_attack_student_session='));
   return cookie?decodeURIComponent(cookie.slice('math_attack_student_session='.length)):'';
 }
-function studentSessionCookie(token,req,maxAge=900){
+function studentSessionCookie(token,req,maxAge=Math.floor(STUDENT_SESSION_TTL_MS/1000)){
   const secure=req.socket.encrypted||String(req.headers['x-forwarded-proto']||'').toLowerCase()==='https';
   return `math_attack_student_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure?'; Secure':''}`;
 }
@@ -414,7 +530,7 @@ function settleApuestasRoom(room, { abandonedPlayerIdx = null, abandonedHost = f
   if(!room||room.mpGameMode!=='apuestas'||!room.gameId)return false;
   const roomId=[...rooms.entries()].find(([,candidate])=>candidate===room)?.[0];
   const gameKey=`${roomId||'?'}_${room.gameId}`;
-  if(_awardedPotGames.has(gameKey))return false;
+  if(_awardedPotGames.has(gameKey))return true;
   const calculated=calculateMultiplayerPotSettlement({
     players:room.players,
     scores:room.scoreByPlayer||room.finishedByPlayer,
@@ -425,7 +541,10 @@ function settleApuestasRoom(room, { abandonedPlayerIdx = null, abandonedHost = f
   });
   if(!calculated)return false;
   const allPlayers=loadPlayers();
-  const walletRows=room.players.map(slot=>({slot,player:findPlayerByName(allPlayers,slot.name)}));
+  const walletRows=room.players.map(slot=>({slot,player:slot.walletPlayerId
+    ?findPlayerById(allPlayers,slot.walletPlayerId)
+    :slot.accountPlayerId?resolveAuthenticatedWalletPlayer(allPlayers,slot.accountPlayerId)
+    :findPlayerByName(allPlayers,slot.name)}));
   if(walletRows.some(row=>!row.player))return false;
   const snapshots=walletRows.map(({player})=>({player,value:{...player}}));
   const hostRow=abandonedHost?walletRows.find(row=>row.slot.idx===Number(abandonedPlayerIdx)):null;
@@ -448,7 +567,8 @@ function settleApuestasRoom(room, { abandonedPlayerIdx = null, abandonedHost = f
     const betResult={result,tie:calculated.tie,tiedWinner:tieWinner,amount,payout:amount,netAmount:amount-room.betAmount-penalty,penalty};
     if(amount>0)logAureosTx(player,amount,'apuesta_ganada');
     if(slot.idx===Number(abandonedPlayerIdx)&&hostPenalty>0)logAureosTx(player,-hostPenalty,'abandono_apuesta_anfitrion');
-    _sendOrQueueMsg(slot.name,{type:'pot_result',...betResult,result,amount:reportedAmount,reportedAmount,payout:amount,total:player.aureos,gameId:room.gameId,abandonedHost:slot.idx===Number(abandonedPlayerIdx)&&abandonedHost});
+    _sendOrQueueMsg(slot.name,{type:'pot_result',...betResult,result,amount:reportedAmount,reportedAmount,payout:amount,total:player.aureos,gameId:room.gameId,abandonedHost:slot.idx===Number(abandonedPlayerIdx)&&abandonedHost},slot.accountPlayerId);
+    broadcastWalletUpdate(player);
     recordMultiplayerReward(roomId,room.gameId,slot.name,{betResult,abandonedHost:slot.idx===Number(abandonedPlayerIdx)&&abandonedHost});
   });
   _awardedPotGames.add(gameKey);
@@ -490,6 +610,7 @@ function settleNormalAbandonment(room){
     _mpEarnedByGame.delete(earnedKey);
     _sendOrQueueMsg(slot.name,{type:'mp_abandon_reward',amount:delta,total:player.aureos,target,base,gameId:room.gameId,draw,winner:!draw&&slot.idx===winners[0].slot.idx});
     recordMultiplayerReward(roomId,room.gameId,slot.name,{baseAmount:target,winnerBonus:0,draw,known:true});
+    broadcastWalletUpdate(player);
   });
   _awardedBonusGames.add(gameKey);
   L.game(`Partida [${roomId||'?'}] liquidada por abandono del anfitrión; ${draw?'empate':`ganador ${winners[0].slot.name}`}`);
@@ -531,7 +652,21 @@ function readBody(req,res,cb){
     }
     body+=d;
   });
-  req.on('end',()=>{ if(!res.writableEnded) cb(body); });
+  req.on('end',()=>{
+    if(res.writableEnded) return;
+    try{ cb(body); }
+    catch(e){
+      console.error('readBody callback error:',e&&e.message);
+      if(!res.headersSent){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Error interno'}));}
+      else if(!res.writableEnded){try{res.end();}catch(_){}}
+    }
+  });
+}
+// Parsea JSON y exige objeto plano (no null/array/primitivo). Lanza si no lo es.
+function parseJsonObject(body){
+  const v=JSON.parse(body);
+  if(!v||typeof v!=='object'||Array.isArray(v)) throw new Error('El cuerpo debe ser un objeto JSON');
+  return v;
 }
 // ── Stats generales por operación (caché invalidada al guardar partida) ──
 // ── Broadcast panel state to all maestro clients ─────────────
@@ -732,16 +867,49 @@ const server=http.createServer((req,res)=>{
   }
 
   // Música ambiental creada para la pantalla de acceso y el escritorio del alumno.
-  if(req.method==='GET'&&url==='/assets/math-attack-ambient.wav'){
+  // Se sirven solo estos archivos (lista cerrada): un tema por sección del escritorio y la pista anterior de respaldo.
+  // Con Content-Length y rangos (206) el navegador conoce la duración y no descarga el archivo varias veces.
+  const MENU_MUSIC_FILES={
+    '/assets/math-attack-menu-theme.wav':'math-attack-menu-theme.wav',
+    '/assets/math-attack-challenge-theme.wav':'math-attack-challenge-theme.wav',
+    '/assets/math-attack-battle-theme.wav':'math-attack-battle-theme.wav',
+    '/assets/math-attack-duel-theme.wav':'math-attack-duel-theme.wav',
+    '/assets/math-attack-ambient.wav':'math-attack-ambient.wav',
+  };
+  if((req.method==='GET'||req.method==='HEAD')&&Object.prototype.hasOwnProperty.call(MENU_MUSIC_FILES,url)){
     try{
-      const audio=fs.readFileSync(path.join(__dirname,'assets','math-attack-ambient.wav'));
-      res.writeHead(200,{'Content-Type':'audio/wav','Cache-Control':'public, max-age=86400'});
-      res.end(audio);
+      const file=path.join(__dirname,'assets',MENU_MUSIC_FILES[url]);
+      const size=fs.statSync(file).size;
+      const headers={'Content-Type':'audio/wav','Cache-Control':'public, max-age=86400','Accept-Ranges':'bytes'};
+      const range=/^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range||''));
+      let start=0,end=size-1,status=200;
+      if(range&&(range[1]!==''||range[2]!=='')){
+        if(range[1]===''){start=Math.max(0,size-Number(range[2]));}
+        else{start=Number(range[1]);if(range[2]!=='')end=Math.min(Number(range[2]),size-1);}
+        if(start>end||start>=size){res.writeHead(416,{'Content-Range':`bytes */${size}`});res.end();return;}
+        status=206;headers['Content-Range']=`bytes ${start}-${end}/${size}`;
+      }
+      headers['Content-Length']=end-start+1;
+      res.writeHead(status,headers);
+      if(req.method==='HEAD'){res.end();return;}
+      const stream=fs.createReadStream(file,{start,end});
+      stream.on('error',()=>res.destroy());
+      stream.pipe(res);
     }catch(_){res.writeHead(404);res.end('');}
     return;
   }
 
   // ── Assets frontend del maestro (directorio y extensiones restringidos) ──
+  // Banco externo de problemas matemáticos para mantener liviano el HTML del juego.
+  if(req.method==='GET'&&url==='/data/problemas.json'){
+    try{
+      const problems=problemBankService.readRaw();
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});
+      res.end(problems);
+    }catch(_){res.writeHead(404,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({ok:false,error:'Banco de problemas no disponible'}));}
+    return;
+  }
+
   if(req.method==='GET'&&url.startsWith(MAESTRO_FRONTEND_ASSET_ROUTE)){
     sendMaestroFrontendAsset(res,url);
     return;
@@ -755,6 +923,41 @@ const server=http.createServer((req,res)=>{
   // ── Serve game HTML ──
   if(req.method==='GET'&&(url==='/'||url==='/math-attack.html'||url==='/juego')){
     htmlPages.sendGame(req,res);
+    return;
+  }
+
+  const arcadeRouteMatch=url.match(/^\/arcade\/([a-z0-9-]+)$/);
+  if(req.method==='GET'&&arcadeRouteMatch&&ARCADE_GAMES[arcadeRouteMatch[1]]){
+    try{
+      const gameId=arcadeRouteMatch[1],gameConfig=ARCADE_GAMES[gameId];
+      const ticket=new URL(req.url,'http://localhost').searchParams.get('ticket')||'';
+      const grant=arcadeLaunchTokens.get(ticket);
+      const launch=grant&&arcadeLaunchTokensByRequest.get(grant.requestKey);
+      if(!grant||grant.gameId!==gameId||grant.expiresAt<=Date.now()||!launch||launch.used||launch.gameToken!==ticket){
+        arcadeLaunchTokens.delete(ticket);
+        // Ticket usado, vencido (2 min) o inválido: casi siempre es una recarga (F5) de la ventana del juego.
+        res.writeHead(403,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+        res.end('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pase de juego usado</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#080b1a;color:#e2e8f0;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box"><main style="max-width:420px"><h1 style="font-size:22px;color:#c4b5fd;margin:0 0 12px">Este pase de juego ya se usó</h1><p>Cada pago abre una sola partida. Si recargaste la ventana, o el pase venció (dura 2 minutos), no se puede volver a abrir.</p><p>Cierra esta ventana y vuelve a <strong>Misiones</strong> para empezar una partida nueva.</p><button type="button" onclick="if(window.parent!==window)window.parent.postMessage({type:\'mathattack-arcade-finished\'},location.origin);window.close()" style="margin-top:8px;padding:10px 18px;border-radius:10px;border:1px solid #6d5bd0;background:#2a2260;color:#fff;font:700 15px system-ui,sans-serif;cursor:pointer">Volver al panel</button></main></body></html>');
+        return;
+      }
+      // Se lee primero: si falla, el pase sigue vigente y el alumno puede reintentar sin volver a pagar.
+      const game=fs.readFileSync(path.join(__dirname,'recursos',gameConfig.file),'utf8');
+      arcadeLaunchTokens.delete(ticket);
+      launch.used=true;
+      launch.gameToken='';
+      const player=resolveAuthenticatedWalletPlayer(loadPlayers(),grant.accountPlayerId);
+      const arcadeName=String(player?.name||'JUGADOR').replace(/[^\wÁÉÍÓÚÑáéíóúñ ]/g,'').trim().slice(0,8).toUpperCase()||'JUGADOR';
+      const safeArcadeName=JSON.stringify(arcadeName).replace(/</g,'\\u003c');
+      const nameBootstrap=gameConfig.playerNameKey?`<script>try{localStorage.setItem(${JSON.stringify(gameConfig.playerNameKey)},${safeArcadeName})}catch(e){}</script>`:'';
+      const openingBody=game.toLowerCase().indexOf('<body');
+      const bodyEnd=openingBody>=0?game.indexOf('>',openingBody):-1;
+      const namedGame=bodyEnd>=0?`${game.slice(0,bodyEnd+1)}${nameBootstrap}${game.slice(bodyEnd+1)}`:`${nameBootstrap}${game}`;
+      const finishNotice='<script>(()=>{let sent=false;const notify=()=>{if(sent)return;sent=true;const target=window.parent!==window?window.parent:window.opener;target?.postMessage({type:"mathattack-arcade-finished"},location.origin)};const check=()=>{if(sent)return;const overlay=document.getElementById("ov")||document.getElementById("over")||document.getElementById("overOv"),title=overlay?.querySelector("h1,h2"),label=title?.textContent?.trim().toUpperCase();if(overlay&&!overlay.hidden&&(label==="FIN DE LA PARTIDA"||label==="FIN DEL JUEGO"||label==="¡GRACIAS POR JUGAR!"||label==="¡GANASTE!"||label==="¡NUEVO RÉCORD!"||label==="OVNI DERRIBADO"))notify()};document.addEventListener("click",event=>{if(event.target?.closest?.("#bQuit,[data-a=exit]"))notify()},true);new MutationObserver(check).observe(document.documentElement,{subtree:true,childList:true,attributes:true,characterData:true});setInterval(check,400)})();</script>';
+      const closingBody=namedGame.toLowerCase().lastIndexOf('</body>');
+      const playableGame=closingBody>=0?`${namedGame.slice(0,closingBody)}${finishNotice}${namedGame.slice(closingBody)}`:`${namedGame}${finishNotice}`;
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+      res.end(playableGame);
+    }catch(_){sendJson(res,404,{ok:false,error:'El juego arcade no está disponible'});}
     return;
   }
 
@@ -780,17 +983,170 @@ const server=http.createServer((req,res)=>{
   // ── Sesion HTTP temporal de alumno; no participa aun en WebSocket ──
   if(req.method==='POST'&&url==='/api/student/auth'){
     return readBody(req,res,body=>{
-      let data;try{data=JSON.parse(body);}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
-      if(!data||typeof data.name!=='string'||(typeof data.pin!=='string'&&typeof data.pin!=='number'))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
-      const player=authenticatePlayer(loadPlayers(),data.name,data.pin);
+      let data;try{data=parseJsonObject(body);}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
+      const submittedPassword=data?.password??data?.pin;
+      if(!data||typeof data.name!=='string'||(typeof submittedPassword!=='string'&&typeof submittedPassword!=='number'))return sendJson(res,400,{ok:false,error:'Solicitud inválida'});
+      const players=loadPlayers(),player=authenticatePlayer(players,data.name,String(submittedPassword));
       if(!player)return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});
+      if(consumePasswordMigrationFlag(player))savePlayers(players);
       let accountPlayerId;try{accountPlayerId=resolveAccountPlayerId(player,buildLegacyIdentityMap(loadPlayers()));}catch(_){return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});}
+      const playerNameKey=String(player.name||'').trim().toLocaleLowerCase();
+      const activeGame=gameSessions.listSessions().find(session=>{
+        const sameAccount=session.accountPlayerId===accountPlayerId;
+        const sameName=String(session.name||'').trim().toLocaleLowerCase()===playerNameKey;
+        return (sameAccount||sameName)&&session.status==='playing'&&session.ws?.readyState===WebSocket.OPEN;
+      });
+      if(activeGame)return sendJson(res,409,{ok:false,code:'STUDENT_GAME_ACTIVE',error:'Ya hay una partida activa para esta cuenta. Termínala antes de iniciar sesión en otro dispositivo.'});
       const issued=studentHttpSessions.createStudentSession(accountPlayerId);
+      L.conn(`[STUDENT_SESSION] event=created account=${accountPlayerId} session=${issued.session.sessionId} expiresAt=${new Date(issued.session.expiresAt).toISOString()} replaced=${issued.revokedSessionIds.length}`);
+      for(const client of wss.clients){if(issued.revokedSessionIds?.includes(client._studentAuthSessionId)){try{client.close(4004,'student session replaced');}catch(_){}}}
       res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie(issued.token,req)});
       res.end(JSON.stringify({ok:true,student:{name:player.name},expiresAt:issued.session.expiresAt}));
     });
   }
-  // Historial personal terminado: la identidad viene solo de la sesión autenticada.
+  if(req.method==='POST'&&url==='/api/student/change-pin'){
+    const studentToken=getStudentSessionToken(req),auth=studentHttpSessions.validateStudentSession(studentToken);
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Inicia sesión nuevamente para cambiar tu PIN.'});
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida.'});}
+      const currentPassword=String(data?.currentPassword??data?.currentPin??''),newPassword=String(data?.newPassword??data?.newPin??''),confirmPassword=String(data?.confirmPassword??data?.confirmPin??'');
+      const passwordValidation=normalizePlayerPassword(newPassword);
+      if(!passwordValidation.ok)return sendJson(res,400,{ok:false,error:passwordValidation.error});
+      if(confirmPassword!==newPassword)return sendJson(res,422,{ok:false,error:'Las contraseñas nuevas no coinciden.'});
+      const players=loadPlayers();
+      let player=findPlayerById(players,auth.session.accountPlayerId);
+      if(!player){try{const identity=buildLegacyIdentityMap(players).byAccountId.get(auth.session.accountPlayerId);if(identity)player=players.find(item=>item.id===identity.publicPlayerId)||null;}catch(_){}}
+      if(!player)return sendJson(res,404,{ok:false,error:'No se encontró la cuenta del alumno.'});
+      if(!verifyPlayerPassword(player,currentPassword))return sendJson(res,401,{ok:false,error:'La contraseña actual es incorrecta.'});
+      if(verifyPlayerPassword(player,newPassword))return sendJson(res,422,{ok:false,error:'La contraseña nueva debe ser diferente a la actual.'});
+      try{pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'student'});}
+      catch(error){return sendJson(res,500,{ok:false,error:'No se pudo registrar el aviso; el PIN no se modificó.'});}
+      updatePlayerPin(player,newPassword);
+      try{savePlayers(players);}catch(error){return sendJson(res,500,{ok:false,error:'No se pudo guardar el nuevo PIN.'});}
+      const sessionId=auth.session.sessionId;
+      studentHttpSessions.revokeStudentSession(studentToken);
+      if(sessionId)for(const client of wss.clients){if(client._studentAuthSessionId===sessionId){try{client.close(4005,'student pin changed');}catch(_){}}}
+      res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie('',req,0)});
+      return res.end(JSON.stringify({ok:true,requiresLogin:true,message:'Contraseña actualizada. Inicia sesión con la nueva contraseña.'}));
+    });
+  }
+  const studentThemeMatch=url.match(/^\/api\/student\/themes(?:\/(purchase|select))?$/);
+  if(studentThemeMatch){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Inicia sesión para administrar tus temas.'});
+    const players=loadPlayers(),player=resolveAuthenticatedWalletPlayer(players,auth.session.accountPlayerId);
+    if(!player)return sendJson(res,404,{ok:false,error:'No se encontró la cuenta del jugador.'});
+    if(req.method==='GET'){
+      const state=getThemeState(player);
+      return sendJson(res,200,{ok:true,catalog:THEMES,themeId:state.active,ownedThemes:state.owned,aureos:Number(player.aureos)||0});
+    }
+    if(req.method!=='POST')return sendJson(res,405,{ok:false,error:'Método no permitido.'});
+    const action=studentThemeMatch[1];
+    if(!action)return sendJson(res,404,{ok:false,error:'Acción de tema no válida.'});
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida.'});}
+      const result=action==='purchase'?purchaseTheme(player,data.themeId):selectTheme(player,data.themeId);
+      if(!result.ok)return sendJson(res,result.error==='Áureos insuficientes'?409:422,{ok:false,...result});
+      if(action==='purchase')logAureosTx(player,-result.price,`compra_tema:${result.themeId}`);
+      try{savePlayers(players);}catch(error){return sendJson(res,500,{ok:false,error:'No se pudo guardar el cambio. Inténtalo de nuevo.'});}
+      if(action==='purchase')broadcastWalletUpdate(player);
+      const state=getThemeState(player);
+      return sendJson(res,200,{ok:true,themeId:state.active,ownedThemes:state.owned,aureos:Number(player.aureos)||0});
+    });
+  }
+  const numberSenseProgressUrl='/api/student/number-sense-progress';
+  if(req.method==='POST'&&url.split('?')[0]===numberSenseProgressUrl){
+    return sendJson(res,410,{ok:false,error:'El envío directo de conteos fue deshabilitado; completa una evaluación Subir nivel'});
+  }
+  if(req.method==='POST'&&url.split('?')[0]==='/api/student/number-sense-attempts'){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      const {mode,level}=data||{};
+      if(!['number-writing','number-reading'].includes(mode)||!Number.isInteger(level)||level<1||level>6)return sendJson(res,400,{ok:false,error:'Modo o nivel de evaluación invalido'});
+      const now=Date.now();
+      for(const [id,attempt] of numberSenseAttempts)if(attempt.expiresAt<=now)numberSenseAttempts.delete(id);
+      try{
+        const root=readNumberSenseProgressStore(),progress=normalizeNumberSenseProgress(root.players?.[auth.session.accountPlayerId]?.[mode]);
+        if(level!==progress.unlockedDigits)return sendJson(res,409,{ok:false,error:`Debes completar el nivel ${progress.unlockedDigits} actualmente desbloqueado`});
+        const activeCount=[...numberSenseAttempts.values()].filter(attempt=>attempt.accountPlayerId===auth.session.accountPlayerId&&attempt.status==='in_progress'&&attempt.expiresAt>now).length;
+        if(activeCount>=3)return sendJson(res,429,{ok:false,error:'Ya tienes demasiadas evaluaciones en curso'});
+        const min=level===1?0:Math.pow(10,level-1),max=Math.pow(10,level)-1;
+        let values;
+        if(level===1){
+          const domain=Array.from({length:10},(_,index)=>index);values=[];
+          while(values.length<20){
+            const cycle=domain.slice();
+            for(let index=cycle.length-1;index>0;index--){const swap=crypto.randomInt(index+1);[cycle[index],cycle[swap]]=[cycle[swap],cycle[index]];}
+            values.push(...cycle.slice(0,20-values.length));
+          }
+        }else values=Array.from({length:20},()=>crypto.randomInt(min,max+1));
+        const questions=values.map(value=>{
+          return {value,prompt:mode==='number-writing'?numberSenseNumberToSpanish(value):value.toLocaleString('es-MX')};
+        });
+        const attemptId=crypto.randomBytes(24).toString('base64url');
+        numberSenseAttempts.set(attemptId,{attemptId,accountPlayerId:auth.session.accountPlayerId,mode,level,questions,answers:[],createdAt:now,expiresAt:now+NUMBER_SENSE_ATTEMPT_TTL_MS,status:'in_progress'});
+        return sendJson(res,201,{ok:true,attemptId,mode,level,total:20,expiresAt:now+NUMBER_SENSE_ATTEMPT_TTL_MS,questions:questions.map((question,index)=>({index,prompt:question.prompt}))});
+      }catch(error){L.err(`No se pudo iniciar evaluación de sentido numerico: ${error.message}`);return sendJson(res,500,{ok:false,error:'No se pudo iniciar la evaluación'});}
+    });
+  }
+  const numberSenseAttemptMatch=url.match(/^\/api\/student\/number-sense-attempts\/([A-Za-z0-9_-]+)\/(answer|finish)$/);
+  if(req.method==='POST'&&numberSenseAttemptMatch){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    const [,attemptId,action]=numberSenseAttemptMatch;
+    const attempt=numberSenseAttempts.get(attemptId);
+    if(!attempt)return sendJson(res,404,{ok:false,error:'Evaluación no encontrada'});
+    if(attempt.accountPlayerId!==auth.session.accountPlayerId)return sendJson(res,404,{ok:false,error:'Evaluación no encontrada'});
+    if(attempt.expiresAt<=Date.now()){numberSenseAttempts.delete(attemptId);return sendJson(res,410,{ok:false,error:'La evaluación expiró; inicia una nueva'});}
+    if(attempt.status!=='in_progress')return sendJson(res,409,{ok:false,error:'La evaluación ya fue cerrada'});
+    if(action==='answer'){
+      return readBody(req,res,body=>{
+        if(attempt.expiresAt<=Date.now()){numberSenseAttempts.delete(attemptId);return sendJson(res,410,{ok:false,error:'La evaluación expiró; inicia una nueva'});}
+        if(attempt.status!=='in_progress')return sendJson(res,409,{ok:false,error:'La evaluación ya fue cerrada'});
+        let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+        if(!Number.isInteger(data?.index)||(typeof data?.answer!=='string'&&typeof data?.answer!=='number')||String(data.answer).length>100)return sendJson(res,400,{ok:false,error:'Respuesta invalida'});
+        if(data.index!==attempt.answers.length)return sendJson(res,409,{ok:false,error:`Se esperaba la pregunta ${attempt.answers.length}`,expected:attempt.answers.length});
+        try{
+          const progress=normalizeNumberSenseProgress(readNumberSenseProgressStore().players?.[auth.session.accountPlayerId]?.[attempt.mode]);
+          if(progress.unlockedDigits!==attempt.level)return sendJson(res,409,{ok:false,error:'El nivel desbloqueado cambió; inicia otra evaluación'});
+        }catch(error){L.err(`No se pudo validar nivel de evaluación: ${error.message}`);return sendJson(res,500,{ok:false,error:'No se pudo validar la evaluación'});}
+        const correct=checkNumberSenseAnswer(attempt,data.index,data.answer);
+        attempt.answers.push(correct);
+        return sendJson(res,200,{ok:true,index:data.index,correct,answered:attempt.answers.length,total:20});
+      });
+    }
+    return readBody(req,res,body=>{
+      if(attempt.expiresAt<=Date.now()){numberSenseAttempts.delete(attemptId);return sendJson(res,410,{ok:false,error:'La evaluación expiró; inicia una nueva'});}
+      if(attempt.status!=='in_progress')return sendJson(res,409,{ok:false,error:'La evaluación ya fue cerrada'});
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      if(data&&typeof data==='object'&&Object.keys(data).length)return sendJson(res,400,{ok:false,error:'El cierre no acepta conteos enviados por el cliente'});
+      if(attempt.answers.length!==20)return sendJson(res,409,{ok:false,error:`La evaluación requiere 20 respuestas; llevas ${attempt.answers.length}`});
+      try{
+        const root=readNumberSenseProgressStore();if(!root.players||typeof root.players!=='object')root.players={};
+        const modes=root.players[auth.session.accountPlayerId]||{};const progress=normalizeNumberSenseProgress(modes[attempt.mode]);
+        if(progress.unlockedDigits!==attempt.level)return sendJson(res,409,{ok:false,error:'El nivel desbloqueado cambió; esta evaluación no puede avanzar'});
+        const correct=attempt.answers.filter(Boolean).length,total=20,accuracyExact=correct/total*100,accuracy=Math.floor(accuracyExact*10)/10,passed=accuracyExact>=95;
+        progress.bestByLevel[attempt.level]=Math.max(Number(progress.bestByLevel[attempt.level])||0,accuracy);
+        const unlockedNext=passed&&attempt.level===progress.unlockedDigits&&attempt.level<6;
+        if(unlockedNext)progress.unlockedDigits=attempt.level+1;
+        modes[attempt.mode]=progress;root.players[auth.session.accountPlayerId]=modes;
+        saveNumberSenseProgressStore(root);
+        attempt.status='finished';attempt.finishedAt=Date.now();
+        const result={correct,total,accuracy,passed,unlockedNext,completedAll:attempt.level===6&&passed,progress};attempt.result=result;
+        return sendJson(res,200,{ok:true,attemptId,mode:attempt.mode,level:attempt.level,...result});
+      }catch(error){L.err(`No se pudo guardar progreso de sentido numerico: ${error.message}`);return sendJson(res,500,{ok:false,error:'No se pudo guardar el progreso'});}
+    });
+  }
+  if(req.method==='GET'&&url.split('?')[0]===numberSenseProgressUrl){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    try{
+      const root=readNumberSenseProgressStore(),modes=root.players?.[auth.session.accountPlayerId]||{};
+      return sendJson(res,200,{ok:true,progress:{'number-writing':normalizeNumberSenseProgress(modes['number-writing']),'number-reading':normalizeNumberSenseProgress(modes['number-reading'])}});
+    }catch(error){L.err(`No se pudo leer progreso de sentido numerico: ${error.message}`);return sendJson(res,500,{ok:false,error:'No se pudo leer el progreso'});}
+  }  // Historial personal terminado: la identidad viene solo de la sesión autenticada.
   if(req.method==='GET'&&url.split('?')[0]==='/api/student/tests/recent-results'){
     const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
     if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
@@ -836,7 +1192,7 @@ const server=http.createServer((req,res)=>{
     const run=data=>{try{let result;if(action==='answer')result=testService.answerStudentQuestion({...data,...input});else if(action==='disconnect')result={attempt:testService.disconnectStudentAttempt(input),duplicate:false};else if(action==='reconnect')result={attempt:testService.reconnectStudentAttempt(input),duplicate:false};else result=testService.finishStudentAttempt({...data,...input});const test=testService.get(input.testId);return sendJson(res,200,{ok:true,duplicate:result.duplicate===true,correct:result.correct,attempt:studentAttemptView(result.attempt,test),result:result.result||null});}catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrado/.test(msg)?404:/no elegible/.test(msg)?403:/contradictorio|ya respondida/.test(msg)?409:/no activo|no finalizable|invalida/.test(msg)?422:422,{ok:false,error:msg});}};
     if(req.method!=='POST')return sendJson(res,405,{ok:false,error:'Metodo no permitido'});
     if(action==='disconnect'||action==='reconnect')return run({});
-    return readBody(req,res,body=>{let data;try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}return run(data);});
+    return readBody(req,res,body=>{let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}return run(data);});
   }
   const checkpointMatch=url.match(/^\/api\/student\/tests\/([A-Za-z0-9-]+)\/attempts\/([0-9a-f-]+)\/checkpoint(?:\/(\d+))?$/i);
   if(checkpointMatch){
@@ -844,7 +1200,7 @@ const server=http.createServer((req,res)=>{
     if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
     let resolvedTestId;try{resolvedTestId=resolveStudentTestIdentifier(checkpointMatch[1]);}catch(error){return sendJson(res,404,{ok:false,error:error.message});}const input={testId:resolvedTestId,attemptId:checkpointMatch[2],accountPlayerId:auth.session.accountPlayerId};
     try{
-      if(req.method==='POST')return readBody(req,res,body=>{let data;try{data=JSON.parse(body);}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}try{testService.assertStudentEligible(input.testId,input.accountPlayerId);const result=attemptCheckpointService.saveAttemptCheckpoint({...data,...input});return sendJson(res,result.duplicate?200:201,{ok:true,checkpoint:result.checkpoint,duplicate:result.duplicate});}catch(e){return sendJson(res,/no elegible/.test(e.message)?403:/antigua/.test(e.message)?409:/propietario/.test(e.message)?403:422,{ok:false,error:e.message});}});
+      if(req.method==='POST')return readBody(req,res,body=>{let data;try{data=parseJsonObject(body);}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}try{testService.assertStudentEligible(input.testId,input.accountPlayerId);const result=attemptCheckpointService.saveAttemptCheckpoint({...data,...input});return sendJson(res,result.duplicate?200:201,{ok:true,checkpoint:result.checkpoint,duplicate:result.duplicate});}catch(e){return sendJson(res,/no elegible/.test(e.message)?403:/antigua/.test(e.message)?409:/propietario/.test(e.message)?403:422,{ok:false,error:e.message});}});
       if(req.method==='GET'){testService.assertStudentEligible(input.testId,input.accountPlayerId);const checkpoint=checkpointMatch[3]?attemptCheckpointService.getAttemptCheckpointByRevision({...input,revision:Number(checkpointMatch[3])}):attemptCheckpointService.getLatestAttemptCheckpoint(input);return checkpoint?sendJson(res,200,{ok:true,checkpoint}):sendJson(res,404,{ok:false,error:'Checkpoint no encontrado'});}
     }catch(e){return sendJson(res,/no elegible|propietario/.test(e.message)?403:404,{ok:false,error:/no elegible/.test(e.message)?e.message:'Checkpoint no encontrado'});}
     return sendJson(res,404,{ok:false,error:'Ruta no encontrada'});
@@ -863,7 +1219,7 @@ const server=http.createServer((req,res)=>{
   }
   if(req.method==='DELETE'&&url==='/api/maestro/tests/purge-finished'){
     return readBody(req,res,body=>{
-      let data={};try{data=body?JSON.parse(body):{};}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data={};try{data=body?parseJsonObject(body):{};}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!requireAdmin(req,res,data))return;
       if(data.confirmation!=='DELETE_FINISHED_TESTS')return sendJson(res,400,{ok:false,error:'Confirmacion requerida'});
       try{return sendJson(res,200,{ok:true,...testService.deleteFinishedTests(),rankingPublicationsPreserved:true});}
@@ -872,14 +1228,31 @@ const server=http.createServer((req,res)=>{
   }
   if(supervisionMatch&&req.method==='GET'){
     if(!requireAdmin(req,res))return;
-    const raw=new URL('http://x'+req.url).searchParams,allowed=['status','groupId','accountPlayerId','connectionState','sort','order','limit','pwd','password'];for(const key of raw.keys())if(!allowed.includes(key))return sendJson(res,400,{ok:false,error:'Parametro invalido'});const filters={};for(const key of ['status','groupId','accountPlayerId','connectionState','sort','limit'])if(raw.has(key))filters[key]=raw.get(key);if(raw.has('order'))filters.direction=raw.get('order');
+    const raw=new URL('http://x'+req.url).searchParams,allowed=['status','groupId','accountPlayerId','connectionState','sort','order','limit','offset','pwd','password'];for(const key of raw.keys())if(!allowed.includes(key))return sendJson(res,400,{ok:false,error:'Parametro invalido'});const filters={};for(const key of ['status','groupId','accountPlayerId','connectionState','sort','limit','offset'])if(raw.has(key))filters[key]=raw.get(key);if(raw.has('order'))filters.direction=raw.get('order');
     try{const players=loadPlayers(),identityMap=buildLegacyIdentityMap(players),root=testStore.load(),value=supervisionMatch[2]?testSupervisionService.getTestAttempt(supervisionMatch[1],supervisionMatch[2]):testSupervisionService.listTestAttempts(supervisionMatch[1],filters);const enrich=supervisionMatch[2]?enrichSupervisionAttempt(value,players,identityMap,root):value.map(item=>enrichSupervisionAttempt(item,players,identityMap,root));return sendJson(res,200,supervisionMatch[2]?{ok:true,attempt:enrich}:{ok:true,attempts:enrich});}catch(e){return sendJson(res,/no encontrada|no encontrado/.test(e.message)?404:422,{ok:false,error:e.message});}
+  }
+  const participationDeleteMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/participants\/([0-9a-f-]+)\/participation$/i);
+  if(participationDeleteMatch){
+    if(req.method!=='DELETE')return sendJson(res,405,{ok:false,error:'Metodo no permitido'});
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      if(!data||typeof data!=='object'||Array.isArray(data))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
+      if(!requireAdmin(req,res,data))return;
+      const [testId,accountPlayerId]=participationDeleteMatch.slice(1);
+      if(typeof data.eventId!=='string'||data.eventId.length>100)return sendJson(res,400,{ok:false,error:'eventId invalido'});
+      if(typeof data.reason!=='string'||!data.reason.trim()||data.reason.length>500)return sendJson(res,400,{ok:false,error:'motivo obligatorio'});
+      if(!attemptActionRoot.tests.some(test=>test.testId===testId))return sendJson(res,404,{ok:false,error:'Prueba no encontrada'});
+      try{
+        const result=attemptActionService.deleteParticipation({testId,accountPlayerId,actor:'admin',eventId:data.eventId,reason:data.reason.trim()});
+        return sendJson(res,200,{ok:true,duplicate:!!result.duplicate,deletedCount:result.duplicate?0:result.attempts.length});
+      }catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrada|no encontrado/.test(msg)?404:/autorizado/.test(msg)?403:422,{ok:false,error:msg});}
+    });
   }
   const attemptActionMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/attempts\/([0-9a-f-]+)\/actions$/i);
   if(attemptActionMatch){
     if(req.method!=='POST')return sendJson(res,405,{ok:false,error:'Metodo no permitido'});
     return readBody(req,res,body=>{
-      let data;try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!data||typeof data!=='object'||Array.isArray(data))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
       if(!requireAdmin(req,res,data))return;
       const [testId,attemptId]=attemptActionMatch.slice(1);
@@ -915,7 +1288,7 @@ const server=http.createServer((req,res)=>{
     }
     if(req.method!=='POST')return sendJson(res,405,{ok:false,error:'Metodo no permitido'});
     return readBody(req,res,body=>{
-      let data;try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!data||typeof data!=='object'||Array.isArray(data))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
       if(!requireAdmin(req,res,data))return;
       const testId=(officialAttemptMatch||publicationMatch)[1],attemptId=(officialAttemptMatch||publicationMatch)[2];
@@ -925,11 +1298,11 @@ const server=http.createServer((req,res)=>{
       try{
         if(officialAttemptMatch){const result=officialAttemptService.officialize({...input});return sendJson(res,200,{ok:true,officialAttempt:result.officialAttempt,duplicate:!!result.duplicate});}
         const result=officialAttemptService.publish({...input});return sendJson(res,200,{ok:true,publication:result.publication?{rankingPublicationId:result.publication.rankingPublicationId,testId:result.publication.testId,attemptId:result.publication.attemptId,officialAttemptId:result.publication.officialAttemptId,publishedAt:result.publication.publishedAt,actor:result.publication.actor}:null,duplicate:!!result.duplicate});
-      }catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrada|no encontrado/.test(msg)?404:/autorizado/.test(msg)?403:/ya existe|contradictorio|inconsistente/.test(msg)?409:/no oficializable|no publicable|resultado invalido|motivo obligatorio/.test(msg)?422:400,{ok:false,error:msg});}
+      }catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrada|no encontrado/.test(msg)?404:/autorizado/.test(msg)?403:/prueba debe detenerse|ya existe|contradictorio|inconsistente/.test(msg)?409:/no oficializable|no publicable|resultado invalido|motivo obligatorio/.test(msg)?422:400,{ok:false,error:msg});}
     });
   }
   const rewardPreviewMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/attempts\/([0-9a-f-]+)\/rewards\/preview$/i);
-  if(req.method==='GET'&&rewardPreviewMatch){if(!requireAdmin(req,res))return;try{return sendJson(res,200,{ok:true,preview:officialRewardService.preview({testId:rewardPreviewMatch[1],attemptId:rewardPreviewMatch[2]})});}catch(e){return sendJson(res,/no encontrado/.test(e.message)?404:422,{ok:false,error:e.message});}}
+  if(req.method==='GET'&&rewardPreviewMatch){if(!requireAdmin(req,res))return;try{return sendJson(res,200,{ok:true,preview:officialRewardService.preview({testId:rewardPreviewMatch[1],attemptId:rewardPreviewMatch[2]})});}catch(e){return sendJson(res,/no encontrado/.test(e.message)?404:/prueba debe detenerse/.test(e.message)?409:422,{ok:false,error:e.message});}}
   const rewardSettlementMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/attempts\/([0-9a-f-]+)\/rewards$/i);
   if(rewardSettlementMatch){
     if(!requireAdmin(req,res))return;
@@ -945,7 +1318,7 @@ const server=http.createServer((req,res)=>{
     }
     if(req.method!=='POST')return sendJson(res,405,{ok:false,error:'Metodo no permitido'});
     return readBody(req,res,body=>{
-      let data;try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!data||typeof data!=='object'||Array.isArray(data))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
       if(!requireAdmin(req,res,data))return;
       if(data.testId!==undefined&&data.testId!==testId||data.attemptId!==undefined&&data.attemptId!==attemptId)return sendJson(res,400,{ok:false,error:'Identificador inconsistente'});
@@ -960,17 +1333,38 @@ const server=http.createServer((req,res)=>{
         return sendJson(res,result.duplicate?200:201,{ok:true,settlement:result.settlement,duplicate:!!result.duplicate});
       }catch(e){
         const msg=e.message||'Solicitud invalida';
-        return sendJson(res,/no encontrado|no liquidable/.test(msg)?404:/autorizado/.test(msg)?403:/ya existe|contradictorio|inconsistente|pertenece/.test(msg)?409:/motivo|invalido/.test(msg)?422:400,{ok:false,error:msg});
+        return sendJson(res,/no encontrado|no liquidable/.test(msg)?404:/autorizado/.test(msg)?403:/prueba debe detenerse|ya existe|contradictorio|inconsistente|pertenece/.test(msg)?409:/motivo|invalido/.test(msg)?422:400,{ok:false,error:msg});
       }
     });
   }
   if(req.method==='POST'&&url==='/api/student/logout'){
-    const token=getStudentSessionToken(req);studentHttpSessions.revokeStudentSession(token);
+    const token=getStudentSessionToken(req),session=studentHttpSessions.getStudentSession(token);
+    studentHttpSessions.revokeStudentSession(token);
+    if(session)L.conn(`[STUDENT_SESSION] event=logout account=${session.accountPlayerId} session=${session.sessionId}`);
+    if(session?.sessionId)for(const client of wss.clients){if(client._studentAuthSessionId===session.sessionId){try{client.close(1000,'student logout');}catch(_){}}}
     res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie('',req,0)});res.end(JSON.stringify({ok:true}));return;
   }
+  if(req.method==='POST'&&url==='/api/players/sync'){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
+      if(!data||typeof data!=='object'||Array.isArray(data))return sendJson(res,400,{ok:false,error:'Solicitud invalida'});
+      const players=loadPlayers();
+      const player=findPlayerById(players,auth.session.accountPlayerId)||players.find(item=>{
+        try{return resolveAccountPlayerId(item,buildLegacyIdentityMap(players))===auth.session.accountPlayerId;}catch(_){return false;}
+      });
+      if(!player)return sendJson(res,404,{ok:false,error:'Cuenta no encontrada'});
+      if(data.id!=null&&String(data.id)!==String(player.id))return sendJson(res,403,{ok:false,error:'La cuenta no coincide con la sesion'});
+      return sendJson(res,200,{ok:true,aureos:Math.max(0,Number(player.aureos)||0)});
+    });
+  }
   if(req.method==='POST'&&url==='/api/student/session/refresh'){
-    const rotated=studentHttpSessions.rotateStudentSession(getStudentSessionToken(req));
-    if(!rotated.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    const token=getStudentSessionToken(req),previous=studentHttpSessions.validateStudentSession(token);
+    const rotated=studentHttpSessions.rotateStudentSession(token);
+    if(!rotated.ok){L.disc(`[STUDENT_SESSION] event=refresh_failed code=${rotated.code||'UNKNOWN'} session=${previous.session?.sessionId||'unknown'}`);return sendJson(res,401,{ok:false,error:'Sesion no valida'});}
+    if(previous.ok)for(const client of wss.clients){if(client._studentAuthSessionId===previous.session.sessionId)client._studentAuthSessionId=rotated.session.sessionId;}
+    L.conn(`[STUDENT_SESSION] event=refreshed account=${rotated.session.accountPlayerId} session=${rotated.session.sessionId} expiresAt=${new Date(rotated.session.expiresAt).toISOString()} wsUpdated=${previous.ok}`);
     res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie(rotated.token,req)});
     res.end(JSON.stringify({ok:true,expiresAt:rotated.session.expiresAt}));return;
   }
@@ -983,7 +1377,7 @@ const server=http.createServer((req,res)=>{
   const verifyPendingMatch=url.match(/^\/api\/maestro\/tests\/([0-9a-f-]+)\/verify-pending$/i);
   if(verifyPendingMatch&&req.method==='POST'){
     return readBody(req,res,body=>{
-      let data={};try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
+      let data={};try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
       if(!requireAdmin(req,res,data))return;
       try{
         const report=testService.verifyPending(verifyPendingMatch[1]);
@@ -1036,7 +1430,7 @@ const server=http.createServer((req,res)=>{
   const testValidationMatch=url.match(/^\/api\/exams\/([0-9a-f-]+)\/validate-configuration$/i);
   if(testValidationMatch&&req.method==='POST'){
     return readBody(req,res,body=>{
-      let data={};try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data={};try{data=parseJsonObject(body||'{}');}catch(_){if(!requireAdmin(req,res,null))return;return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!requireAdmin(req,res,data))return;
       try{
         const test=testService.get(testValidationMatch[1]);
@@ -1052,14 +1446,14 @@ const server=http.createServer((req,res)=>{
   const testStateApiMatch=url.match(/^\/api\/exams\/([0-9a-f-]+)\/(schedule|state)$/i);
   if(testStateApiMatch&&req.method==='POST'){
     return readBody(req,res,body=>{
-      let data;try{data=JSON.parse(body);}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data;try{data=parseJsonObject(body);}catch(_){if(!requireAdmin(req,res,null))return;return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       if(!requireAdmin(req,res,data))return;
       const testId=testStateApiMatch[1],kind=testStateApiMatch[2].toLowerCase();
       try{
         if(!Number.isInteger(data.revision)||data.revision<1)return sendJson(res,400,{ok:false,error:'revision invalida'});
         let test;
         if(kind==='schedule') test=testService.schedule(testId,data.revision,{startsAt:data.startsAt,closesAt:data.closesAt,entryToleranceMinutes:data.entryToleranceMinutes||0});
-        else { const actions={start:'start',pause:'pause',resume:'resume',close:'close',finish:'finish',cancel:'cancel',unschedule:'unschedule'}; const method=actions[data.action]; if(data.action==='finish_legacy') test=testService.finishLegacy(testId,data.revision,data.reason); else { if(!method)return sendJson(res,400,{ok:false,error:'accion de estado invalida'}); test=method==='start'?testService.start(testId,data.revision,{now:data.now||new Date().toISOString(),force:data.force===true}):testService[method](testId,data.revision); } }
+        else { const actions={start:'start',pause:'pause',resume:'resume',close:'close',finish:'finish',cancel:'cancel',unschedule:'unschedule'}; const method=(typeof data.action==='string'&&Object.prototype.hasOwnProperty.call(actions,data.action))?actions[data.action]:undefined; if(data.action==='finish_legacy') test=testService.finishLegacy(testId,data.revision,data.reason); else { if(!method)return sendJson(res,400,{ok:false,error:'accion de estado invalida'}); test=method==='start'?testService.start(testId,data.revision,{now:data.now||new Date().toISOString(),force:data.force===true}):testService[method](testId,data.revision); } }
         if(kind==='schedule'&&test.status==='active')syncTestExamMode(test,{notifyStudents:true});
         if(kind==='state'&&['start','close','finish','cancel','unschedule'].includes(data.action))syncTestExamMode(test,{notifyStudents:data.action==='start'});
         if(kind==='state'&&(data.action==='pause'||data.action==='resume')){
@@ -1070,25 +1464,26 @@ const server=http.createServer((req,res)=>{
           gameSessions.listSessions().forEach(session=>{if(audience.has(session.accountPlayerId||session.playerId)&&session.ws?.readyState===WebSocket.OPEN)session.ws.send(payload);});
         }
         return sendJson(res,200,{ok:true,test});
-      }catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrada/.test(msg)?404:/stale|no editable|Transici/.test(msg)?409:422,{ok:false,error:msg});}
+      }catch(e){const msg=e.message||'Solicitud invalida';return sendJson(res,/no encontrada/.test(msg)?404:/stale|antigua|duplicada|no editable|Transici/i.test(msg)?409:422,{ok:false,error:msg});}
     });
   }
   const restoreArchivedMatch=url.match(/^\/api\/exams\/([0-9a-f-]+)\/restore$/i);
   if(restoreArchivedMatch&&req.method==='POST'){
-    return readBody(req,res,body=>{let data={};try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}if(!requireAdmin(req,res,data))return;if(!Number.isInteger(data.revision))return sendJson(res,400,{ok:false,error:'revision obligatoria'});try{return sendJson(res,200,{ok:true,test:testService.restore(restoreArchivedMatch[1],data.revision)});}catch(e){return sendJson(res,/no encontrada/.test(e.message)?404:/stale/.test(e.message)?409:422,{ok:false,error:e.message||'No se pudo restaurar la prueba'});}});
+    return readBody(req,res,body=>{let data={};try{data=parseJsonObject(body||'{}');}catch(_){if(!requireAdmin(req,res,null))return;return sendJson(res,400,{ok:false,error:'JSON invalido'});}if(!requireAdmin(req,res,data))return;if(!Number.isInteger(data.revision))return sendJson(res,400,{ok:false,error:'revision obligatoria'});try{return sendJson(res,200,{ok:true,test:testService.restore(restoreArchivedMatch[1],data.revision)});}catch(e){return sendJson(res,/no encontrada/.test(e.message)?404:/stale|antigua|duplicada|no editable/i.test(e.message)?409:422,{ok:false,error:e.message||'No se pudo restaurar la prueba'});}});
   }
   const deleteDraftMatch=url.match(/^\/api\/exams\/([0-9a-f-]+)\/draft$/i);
   if(deleteDraftMatch&&req.method==='DELETE'){
-    return readBody(req,res,body=>{let data={};try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}if(!requireAdmin(req,res,data))return;if(!Number.isInteger(data.revision))return sendJson(res,400,{ok:false,error:'revision obligatoria'});try{return sendJson(res,200,{ok:true,...testService.deleteDraft(deleteDraftMatch[1],data.revision)});}catch(e){return sendJson(res,/no encontrada/.test(e.message)?404:/stale/.test(e.message)?409:422,{ok:false,error:e.message||'No se pudo eliminar el borrador'});}});
+    return readBody(req,res,body=>{let data={};try{data=parseJsonObject(body||'{}');}catch(_){if(!requireAdmin(req,res,null))return;return sendJson(res,400,{ok:false,error:'JSON invalido'});}if(!requireAdmin(req,res,data))return;if(!Number.isInteger(data.revision))return sendJson(res,400,{ok:false,error:'revision obligatoria'});try{return sendJson(res,200,{ok:true,...testService.deleteDraft(deleteDraftMatch[1],data.revision)});}catch(e){return sendJson(res,/no encontrada/.test(e.message)?404:/stale|antigua|duplicada|no editable/i.test(e.message)?409:422,{ok:false,error:e.message||'No se pudo eliminar el borrador'});}});
   }
-  const examApiMatch=url.match(/^\/api\/exams(?:\/([0-9a-f-]+)(?:\/assignments)?)?$/i);
+  if(/^\/api\/exams(?:\/|$)/i.test(url)&&!/^\/api\/exams(?:\/[^/?#]+(?:\/assignments)?)?$/i.test(url)) return sendJson(res,404,{ok:false,error:'Ruta de pruebas no encontrada'});
+  const examApiMatch=url.match(/^\/api\/exams(?:\/([^/?#]+)(?:\/assignments)?)?$/i);
   if(examApiMatch){
     const testId=examApiMatch[1]||null;
     const assignments=url.endsWith('/assignments');
     const respondError=(status,error)=>sendJson(res,status,{ok:false,error});
     const run=(body,action)=>{
       try{ if(!requireAdmin(req,res,body)) return; action(body||{}); }
-      catch(e){ const msg=e.message||'Solicitud inválida'; respondError(/no encontrada/.test(msg)?404:/revisión antigua|no editable/.test(msg)?409:422,msg); }
+      catch(e){ const msg=e.message||'Solicitud inválida'; respondError(/no encontrada/.test(msg)?404:/stale|revisión antigua|antigua|duplicada|no editable/i.test(msg)?409:422,msg); }
     };
     if(req.method==='GET'&&!testId){
       if(!requireAdmin(req,res)) return;
@@ -1096,16 +1491,23 @@ const server=http.createServer((req,res)=>{
     }
     if(req.method==='GET'&&testId&&assignments){
       if(!requireAdmin(req,res))return;
-      try{return sendJson(res,200,{ok:true,assignments:testService.listAssignments(testId).map(item=>({assignmentId:item.assignmentId,testId:item.testId,targetType:item.targetType,groupId:item.groupId||null,sourceGroupId:item.sourceGroupId||null,accountPlayerId:item.accountPlayerId||null,startsAt:item.startsAt||null,closesAt:item.closesAt||null,createdAt:item.createdAt,revision:item.revision}))});}catch(e){return respondError(/no encontrada/.test(e.message)?404:422,e.message);}
+      try{return sendJson(res,200,{ok:true,assignments:testService.listAssignments(testId).map(item=>({assignmentId:item.assignmentId,testId:item.testId,targetType:item.targetType,groupId:item.groupId||null,sourceGroupId:item.sourceGroupId||null,accountPlayerId:item.accountPlayerId||null,startsAt:item.startsAt||null,closesAt:item.closesAt||null,createdAt:item.createdAt,revision:item.revision}))});}catch(e){return respondError(/no encontrada|UUID válido/.test(e.message)?404:422,e.message);}
     }
     if(req.method==='GET'&&testId&&!assignments){
       if(!requireAdmin(req,res)) return;
-      try{return sendJson(res,200,{ok:true,test:testService.get(testId)});}catch(e){return respondError(/no encontrada/.test(e.message)?404:422,e.message);}
+      try{return sendJson(res,200,{ok:true,test:testService.get(testId)});}catch(e){return respondError(/no encontrada|UUID válido/.test(e.message)?404:422,e.message);}
     }
-    if(req.method==='POST'&&!testId){return readBody(req,res,body=>{let data;try{data=JSON.parse(body);}catch(_){return respondError(400,'JSON inválido');}const {testId: _ignoredTestId, ...createData}=data;run(createData,d=>sendJson(res,201,{ok:true,test:testService.create(d)}));});}
-    if(req.method==='PATCH'&&testId&&!assignments){return readBody(req,res,body=>{let data;try{data=JSON.parse(body);}catch(_){return respondError(400,'JSON inválido');}if(data.revision==null)return respondError(400,'revision obligatoria');run(data,d=>sendJson(res,200,{ok:true,test:testService.update(testId,d.revision,d)}));});}
-    if(req.method==='DELETE'&&testId&&!assignments){return readBody(req,res,body=>{let data={};try{data=body?JSON.parse(body):{};}catch(_){return respondError(400,'JSON inválido');}if(data.revision==null)return respondError(400,'revision obligatoria');run(data,d=>sendJson(res,200,{ok:true,test:testService.archive(testId,d.revision)}));});}
-    if(req.method==='PUT'&&testId&&assignments){return readBody(req,res,body=>{let data;try{data=JSON.parse(body);}catch(_){return respondError(400,'JSON inválido');}if(!Array.isArray(data.assignments))return respondError(400,'assignments obligatorias');run(data,d=>sendJson(res,200,{ok:true,assignments:testService.replaceAssignments(testId,d.assignments)}));});}
+    const withBody=(allowEmpty,cb)=>readBody(req,res,body=>{
+      let data,parseError=null;
+      try{ data=(allowEmpty&&!String(body||'').trim())?{}:parseJsonObject(body); }catch(e){ parseError=e; }
+      if(!requireAdmin(req,res,parseError?null:data)) return;
+      if(parseError) return respondError(400,/objeto/.test(parseError.message)?parseError.message:'JSON inválido');
+      try{ cb(data); }catch(e){ const msg=e.message||'Solicitud inválida'; respondError(/no encontrada/.test(msg)?404:/stale|antigua|duplicada|no editable/i.test(msg)?409:422,msg); }
+    });
+    if(req.method==='POST'&&!testId){return withBody(false,data=>{const {testId: _ignoredTestId, ...createData}=data;run(createData,d=>sendJson(res,201,{ok:true,test:testService.create(d)}));});}
+    if(req.method==='PATCH'&&testId&&!assignments){return withBody(false,data=>{if(data.revision==null)return respondError(400,'revision obligatoria');run(data,d=>sendJson(res,200,{ok:true,test:testService.update(testId,d.revision,d)}));});}
+    if(req.method==='DELETE'&&testId&&!assignments){return withBody(true,data=>{if(data.revision==null)return respondError(400,'revision obligatoria');run(data,d=>sendJson(res,200,{ok:true,test:testService.archive(testId,d.revision)}));});}
+    if(req.method==='PUT'&&testId&&assignments){return withBody(false,data=>{if(!Array.isArray(data.assignments))return respondError(400,'assignments obligatorias');run(data,d=>sendJson(res,200,{ok:true,assignments:testService.replaceAssignments(testId,d.assignments,{revision:d.revision})}));});}
     return respondError(404,'Ruta de pruebas no encontrada');
   }
 
@@ -1113,7 +1515,7 @@ const server=http.createServer((req,res)=>{
   if(req.method==='POST'&&url==='/api/exam/start'){
     readBody(req, res, body=>{
       try{
-        const d=JSON.parse(body);
+        const d=parseJsonObject(body);
         if(!requireAdmin(req,res,d)) return;
         const _now=Date.now();
         if(_now-_lastExamStartAt<2000&&examMode?.testId===d.testId){
@@ -1167,13 +1569,17 @@ const server=http.createServer((req,res)=>{
           tables=authoritativeConfig.tables||tables;
           timeLimit=authoritativeConfig.timeLimit??timeLimit;
           timePerQuestion=authoritativeConfig.timePerQuestion??timePerQuestion;
+          d.modeTiming=authoritativeConfig.modeTiming||null;
           if(authoritativeConfig.opsConfig&&typeof authoritativeConfig.opsConfig==='object')opsConfig=authoritativeConfig.opsConfig;
+          d.modes=Array.isArray(authoritativeConfig.modes)?authoritativeConfig.modes:['individual'];
+          d.operationsModeConfig=authoritativeConfig.operationsModeConfig||{};
+          d.problemConfig=authoritativeConfig.problemConfig||null;
           // En una prueba administrada, el snapshot guardado gobierna tambien
           // la forma de respuesta; el body no puede contradecir la configuracion
           // que recibieron los avisos de disponibilidad y los intentos.
           answerMode=['options','write','voice'].includes(authoritativeConfig.answerMode)?authoritativeConfig.answerMode:'options';
         }
-        examMode={grade:grade||'',tables:tables||[],op,ops,enabledOperations:Array.isArray(d.enabledOperations)?d.enabledOperations:ops,operationOrder:Array.isArray(d.operationOrder)?d.operationOrder:ops,order:d.order==='ordered'?'ordered':'random',repeat:d.repeat===true,opsConfig,timeLimit:Number(timeLimit)||0,timePerQuestion:Number(timePerQuestion)||0,total,answerMode,testId:startedTestId,audienceAccountPlayerIds:configuredAudience,startedAt:Date.now()};
+        examMode={grade:grade||'',tables:tables||[],op,ops,enabledOperations:Array.isArray(d.enabledOperations)?d.enabledOperations:ops,operationOrder:Array.isArray(d.operationOrder)?d.operationOrder:ops,order:d.order==='ordered'?'ordered':'random',repeat:d.repeat===true,opsConfig,modes:Array.isArray(d.modes)?d.modes:['individual'],operationsModeConfig:d.operationsModeConfig||{},problemConfig:d.problemConfig||null,timeLimit:Number(timeLimit)||0,timePerQuestion:Number(timePerQuestion)||0,modeTiming:d.modeTiming||null,total,answerMode,testId:startedTestId,audienceAccountPlayerIds:configuredAudience,startedAt:Date.now()};
         examModes.set(startedTestId||String(examMode.startedAt),examMode);
         const payload=JSON.stringify({type:'exam_start',config:examMode});
         gameSessions.listSessions().forEach(s=>{
@@ -1199,7 +1605,7 @@ const server=http.createServer((req,res)=>{
   // ── Modo Examen: desactivar ──
   if(req.method==='POST'&&url==='/api/exam/stop'){
     readBody(req, res, body=>{
-      let parsed={}; try{ parsed=JSON.parse(body||'{}'); }catch(e){}
+      let parsed={}; try{ parsed=parseJsonObject(body||'{}'); }catch(e){}
       if(!requireAdmin(req,res,parsed)) return;
       const stoppedTestId=typeof parsed.testId==='string'?parsed.testId:'';
       const stopped=stoppedTestId?examModes.get(stoppedTestId):null;
@@ -1215,6 +1621,22 @@ const server=http.createServer((req,res)=>{
           L.err(`No se pudo cerrar la prueba ${stoppedTestId}: ${e.message||e}`);
           return sendJson(res,422,{ok:false,error:e.message||'No se pudo cerrar la prueba'});
         }
+        try{
+          const stoppedTest=testService.get(stoppedTestId),configuration=stoppedTest.configurationSnapshot||stoppedTest.configuration||{};
+          if(configuration.publicationPolicy==='automatic'){
+            const latestByStudent=new Map();
+            for(const attempt of testService.listAttempts(stoppedTestId,{status:'finished'})){
+              if(attempt.accountPlayerId&&testService.latestFinishedAttempt(stoppedTestId,attempt.accountPlayerId)?.attemptId===attempt.attemptId)latestByStudent.set(attempt.accountPlayerId,attempt);
+            }
+            for(const attempt of latestByStudent.values()){
+              const reason='Publicación automática configurada al detener la prueba.';
+              try{
+                officialAttemptService.officialize({testId:stoppedTestId,attemptId:attempt.attemptId,actor:'admin',eventId:crypto.randomUUID(),reason});
+                officialAttemptService.publish({testId:stoppedTestId,attemptId:attempt.attemptId,actor:'admin',eventId:crypto.randomUUID(),reason});
+              }catch(error){L.err(`No se pudo publicar automáticamente el resultado ${attempt.attemptId} al detener ${stoppedTestId}: ${error.message||error}`);}
+            }
+          }
+        }catch(error){L.err(`No se pudieron completar las publicaciones automáticas al detener ${stoppedTestId}: ${error.message||error}`);}
       }
       const payload=JSON.stringify({type:'exam_stop',testId:stoppedTestId||null});
       let stopAudience=stopped;
@@ -1266,19 +1688,23 @@ const server=http.createServer((req,res)=>{
 });
 
 const wss=new WebSocket.Server({server});
+const problemBankService=createProblemBankService();
 const adminRoutes = createHttpAdminRoutes({
   readBody, sendJson, requireAdmin, send, WebSocket, wss, maestroClients, connLog,
   getSessionId, getExternalPlayerId, getConnectionId, findActiveSession, gameSessions,
   loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults,
-  removeRankingResult, persistCheckpoint, L, loadPlayers, savePlayers,
+  removeRankingResult, removeRankingResults, persistCheckpoint, L, loadPlayers, savePlayers,
   calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById,
-  findPlayerByName, preparePlayerRegistration, authenticatePlayer, REGISTRATION_REQUIRED_ERROR,
+   findPlayerByName, preparePlayerRegistration, authenticatePlayer, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR,
   getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem,
   setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin,
-  updatePlayerPin, updatePlayerGrade, updatePlayerThemeColor, updatePlayerAvatar,
+  updatePlayerPin, updatePlayerGrade, updatePlayerAvatar,
   ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx,
   resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory,
-  testService,
+  testService, broadcastWalletUpdate, problemBankService,
+  consumePasswordMigrationFlag, verifyPlayerPassword,
+  getStudentAccountId: req=>{const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));return auth.ok?auth.session.accountPlayerId:null;},
+  pinChangeNotifications,
   groupService,
   adminState: { get username(){ return ADMIN_USERNAME; }, set username(value){ ADMIN_USERNAME=value; },
     get password(){ return ADMIN_PASSWORD; }, set password(value){ ADMIN_PASSWORD=value; } },
@@ -1296,7 +1722,7 @@ server.on('error',err=>{
 // ── WebSocket connections ────────────────────────────────────
 wss.on('connection',(ws,req)=>{
   const studentAuth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
-  if(studentAuth.ok){ws._studentAccountPlayerId=studentAuth.session.accountPlayerId;ws._studentAuthIssuedAt=studentAuth.session.createdAt||0;}
+  if(studentAuth.ok){ws._studentAccountPlayerId=studentAuth.session.accountPlayerId;ws._studentAuthSessionId=studentAuth.session.sessionId;ws._studentAuthIssuedAt=studentAuth.session.createdAt||0;L.conn(`[STUDENT_WS] event=authenticated account=${ws._studentAccountPlayerId} session=${ws._studentAuthSessionId} remote=${req.socket.remoteAddress||'unknown'}`);}
   const url=connectionLifecycle.initialize(ws,req);
 
   // ── Ranking en vivo WebSocket (solo {name, score, grade} — sin datos sensibles) ──
@@ -1350,7 +1776,7 @@ wss.on('connection',(ws,req)=>{
     handle(ws,msg);
   });
   connectionLifecycle.attachCloseAndError(ws,{
-    onClose:()=>{ if(ws._closed) return; ws._closed=true; finalizePlayerDisconnect(ws); },
+    onClose:(code,reason)=>{ if(ws._closed) return; ws._closed=true; const details=`code=${code??'unknown'} reason=${Buffer.isBuffer(reason)?reason.toString('utf8'):String(reason||'')} account=${ws._studentAccountPlayerId||'anonymous'} session=${ws._studentAuthSessionId||'none'} lastPong=${ws._lastPongAt?new Date(ws._lastPongAt).toISOString():'unknown'}`;L.disc(`[STUDENT_WS] event=closed ${details}`);finalizePlayerDisconnect(ws,{reason:`ws_close_${code??'unknown'}`}); },
     onError:e=>{ if(ws._closed) return; ws._closed=true; L.err('WebSocket error:',e.message); finalizePlayerDisconnect(ws,{reason:'error'}); try{ ws.terminate(); }catch(_){} },
   });
 });
@@ -1372,7 +1798,7 @@ const heartbeatInterval = setInterval(()=>{
         pushConnLog('disconnect','🖥 Panel Maestro desconectado (timeout)');
         L.panel('Panel del maestro perdi\u00F3 conexi\u00F3n (heartbeat timeout)');
       } else {
-        L.disc('Conexion muerta detectada - terminando');
+        L.disc(`[STUDENT_WS] event=heartbeat_timeout conn=${ws._connId||'unknown'} account=${ws._studentAccountPlayerId||'anonymous'} session=${ws._studentAuthSessionId||'none'} lastPong=${ws._lastPongAt?new Date(ws._lastPongAt).toISOString():'unknown'} latencyMs=${ws._latency??'unknown'} timeoutMs=${HEARTBEAT_TIMEOUT}`);
         finalizePlayerDisconnect(ws,{reason:'timeout'});
       }
       return ws.terminate();
@@ -1442,7 +1868,7 @@ const wsContext = createWsContext({
   },
   economy: economyContext,
 });
-const resultIdempotency = createResultIdempotency();
+const resultIdempotency = createResultIdempotency({ file: path.join(RUNTIME_STATE_PATH, 'processedResults.json'), logger: L });
 
 const connectionLifecycle = createConnectionLifecycle({
   wsContext,
@@ -1481,23 +1907,28 @@ const saveResultMessages = createSaveResultMessages({
   testService,
   officialAttemptService,
   groupService,
-  onMultiplayerReward:(ws,message,baseAmount)=>{
-    if(message.gameMode==='online'&&message.mpGameMode!=='apuestas'&&message.gameId)
+  onMultiplayerReward:(ws,message,baseAmount,player)=>{
+    if(Number.isFinite(baseAmount)&&message.gameMode==='online'&&message.mpGameMode!=='apuestas'&&message.gameId)
       recordMultiplayerReward(ws.roomId,message.gameId,ws.playerName||message.name,{baseAmount:Math.round((Number(baseAmount)||0)*(message.isWinner?3:1.5)),winnerBonus:0});
+    if(player)broadcastWalletUpdate(player);
+    else if(ws._studentAccountPlayerId)broadcastWalletUpdate(resolveAuthenticatedWalletPlayer(loadPlayers(),ws._studentAccountPlayerId));
   },
 });
 
 const potDeductMessages = createPotDeductMessages({
   wsContext,
   findPlayerByName,
+  findPlayerById,
+  findPlayerByAccountId:resolveAuthenticatedWalletPlayer,
   ensurePlayerExperience,
   logAureosTx,
   L,
-  onDeduct:(ws,message)=>{
+  onDeduct:(ws,message,player)=>{
     const room=rooms.get(ws.roomId);
     const slot=room?.players.find(candidate=>candidate.ws===ws);
     if(room?.mpGameMode==='apuestas'&&room.gameStarted&&String(message.gameId||'')===String(room.gameId)&&slot)
       (room.stakesPaid??=new Set()).add(slot.idx);
+    broadcastWalletUpdate(player);
   },
 });
 
@@ -1507,7 +1938,10 @@ const potAwardMessages = createPotAwardMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
-  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
+  onReward:(ws,message,playerName,details)=>{
+    recordMultiplayerReward(ws.roomId,message.gameId,playerName,details);
+    broadcastWalletUpdate(resolveAccountPlayer(loadPlayers(),{name:playerName}));
+  },
 });
 const potDrawMessages = createPotDrawMessages({
   wsContext,
@@ -1515,7 +1949,10 @@ const potDrawMessages = createPotDrawMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
-  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
+  onReward:(ws,message,playerName,details)=>{
+    recordMultiplayerReward(ws.roomId,message.gameId,playerName,details);
+    broadcastWalletUpdate(resolveAccountPlayer(loadPlayers(),{name:playerName}));
+  },
 });
 const mpWinnerBonusMessages = createMpWinnerBonusMessages({
   wsContext,
@@ -1523,7 +1960,10 @@ const mpWinnerBonusMessages = createMpWinnerBonusMessages({
   ensurePlayerExperience,
   logAureosTx,
   L,
-  onReward:(ws,message,playerName,details)=>recordMultiplayerReward(ws.roomId,message.gameId,playerName,details),
+  onReward:(ws,message,playerName,details)=>{
+    recordMultiplayerReward(ws.roomId,message.gameId,playerName,details);
+    broadcastWalletUpdate(resolveAccountPlayer(loadPlayers(),{name:playerName}));
+  },
 });
 const stealPower = createStealPower({ send, L });
 const coinRobMessages = createCoinRobMessages({
@@ -1531,6 +1971,7 @@ const coinRobMessages = createCoinRobMessages({
   findPlayerByName,
   consumePlayerInventoryItem,
   logAureosTx,
+  onBalanceUpdate:(attacker,victim)=>{broadcastWalletUpdate(attacker);broadcastWalletUpdate(victim);},
   send,
   L,
 });
@@ -1581,6 +2022,8 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
 
     case 'player_identify':
       playerIdentityMessages.handlePlayerIdentify(ws,msg);
+      if(ws._studentAccountPlayerId)
+        broadcastWalletUpdate(resolveAuthenticatedWalletPlayer(loadPlayers(),ws._studentAccountPlayerId));
       break;
 
     case 'session_update':
@@ -1588,7 +2031,19 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       break;
 
     case 'save_result': {
-      saveResultMessages.handleSaveResult(ws,msg);
+      const multiplayerRoom=msg.gameMode==='online'&&ws.roomId?rooms.get(ws.roomId):null;
+      if(multiplayerRoom?.gameId){
+        const playerName=String(msg.name||ws.playerName||'').trim().toLocaleLowerCase();
+        const opponents=multiplayerRoom.players.map(player=>String(player.name||'').trim())
+          .filter(name=>name&&name.toLocaleLowerCase()!==playerName);
+        saveResultMessages.handleSaveResult(ws,{
+          ...msg,
+          gameMode:'online',
+          gameId:multiplayerRoom.gameId,
+          mpGameMode:multiplayerRoom.mpGameMode||msg.mpGameMode||'',
+          vs:opponents.join(', '),
+        });
+      }else saveResultMessages.handleSaveResult(ws,msg);
       break;
     }
 
@@ -1629,7 +2084,7 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         send(ws,{type:'error',code:'student_auth_required',message:'Inicia sesión con tu cuenta para crear una sala de Apuestas'});
         return;
       }
-      const hostName=String(authenticatedHost?.name||msg.playerName||ws.playerName||'Jugador 1');
+      const hostName=sanitizePlayerName(authenticatedHost?.name||msg.playerName||ws.playerName||'Jugador 1','Jugador 1');
       if(mpGameMode==='apuestas'){
         const hostWallet=authenticatedHost;
         const balance=Math.max(0,Number(hostWallet?.aureos)||0);
@@ -1642,6 +2097,7 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         const _oldRoom=rooms.get(ws.roomId);
         _oldRoom.players=_oldRoom.players.filter(p=>p.ws!==ws);
         _oldRoom.players.forEach(p=>send(p.ws,{type:'player_left',name:ws.playerName,idx:ws.playerIdx,remaining:_oldRoom.players.length}));
+        compactLobbyRoomSlots(_oldRoom);
         if(_oldRoom.players.length===0) rooms.delete(ws.roomId);
       }
       let rid;
@@ -1651,7 +2107,7 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       const config={...rawConfig,qpt,qptPerTable,ops:operations,tables,mpGameMode,mpBetAmount:betAmount};
       const room={name:msg.roomName||`Sala de ${ws.playerName}`,hostName:ws.playerName,maxPlayers:maxP,
                   mpGameMode,betAmount,config,configLocked:true,
-                  players:[{ws,name:ws.playerName,idx:0,role:'host',color:hostColor}],status:'lobby',gameStarted:false,
+                  players:[{ws,name:ws.playerName,accountPlayerId:ws._studentAccountPlayerId||null,walletPlayerId:authenticatedHost?.id||null,idx:0,role:'host',color:hostColor}],status:'lobby',gameStarted:false,
                   stakesPaid:new Set(),scoreByPlayer:new Map(),
                   replayVotes:new Map(),replayTimer:null,finishedByPlayer:new Map(),rewardsByPlayer:new Map()};
       rooms.set(rid,room);
@@ -1669,7 +2125,7 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         send(ws,{type:'error',code:'student_auth_required',message:'Inicia sesión con tu cuenta para entrar a una sala de Apuestas'});
         return;
       }
-      const joiningName=String(authenticatedGuest?.name||msg.playerName||ws.playerName||`Jugador ${room.players.length+1}`);
+      const joiningName=sanitizePlayerName(authenticatedGuest?.name||msg.playerName||ws.playerName||`Jugador ${room.players.length+1}`,`Jugador ${room.players.length+1}`);
       if(room.mpGameMode==='apuestas'){
         const guestWallet=authenticatedGuest;
         const balance=Math.max(0,Number(guestWallet?.aureos)||0);
@@ -1686,8 +2142,11 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         if(_oldRoom.players.length===0) rooms.delete(ws.roomId);
       }
       ws.roomId=msg.roomId; ws.playerName=joiningName;
-      ws.role='guest'; ws.playerIdx=room.players.length;
-      room.players.push({ws,name:ws.playerName,idx:ws.playerIdx,role:'guest',color:null});
+      ws.role='guest';
+      const occupiedIdxs=new Set(room.players.map(player=>player.idx));
+      ws.playerIdx=Array.from({length:room.maxPlayers},(_,idx)=>idx).find(idx=>!occupiedIdxs.has(idx));
+      if(ws.playerIdx==null){send(ws,{type:'error',message:'Sala no disponible'});return;}
+      room.players.push({ws,name:ws.playerName,accountPlayerId:ws._studentAccountPlayerId||null,walletPlayerId:authenticatedGuest?.id||null,idx:ws.playerIdx,role:'guest',color:null});
       L.room(`${ws.playerName} se unio [${msg.roomId}] (${room.players.length}/${room.maxPlayers})`);
       const playerList=room.players.map(p=>({name:p.name,idx:p.idx}));
       const colorList=room.players.filter(player=>player.color).map(player=>({playerId:String(player.idx),color:player.color,name:player.name}));
@@ -1705,6 +2164,7 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       room.players=room.players.filter(candidate=>candidate!==player);
       ws.roomId=null; ws.role=null; ws.playerIdx=null;
       room.players.forEach(candidate=>send(candidate.ws,{type:'player_left',name:player.name,idx:player.idx,remaining:room.players.length,maxPlayers:room.maxPlayers}));
+      compactLobbyRoomSlots(room);
       send(ws,{type:'room_left',ok:true});
       broadcastRoomsList();
       break;
@@ -1729,11 +2189,14 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
     case 'rejoin_room': {
       const room=rooms.get(msg.roomId);
       if(!room||room.status!=='playing'){ send(ws,{type:'error',message:'Sala no disponible'}); return; }
-      const slot=room.players.find(p=>p.name===msg.playerName);
+      const requestedName=sanitizePlayerName(msg.playerName,'');
+      const slot=room.players.find(p=>p.accountPlayerId&&p.accountPlayerId===ws._studentAccountPlayerId)
+        ||room.players.find(p=>!p.accountPlayerId&&requestedName&&p.name===requestedName);
       if(!slot){ send(ws,{type:'error',message:'No perteneces a esta sala'}); return; }
+      if(room.mpGameMode==='apuestas'&&slot.accountPlayerId!==ws._studentAccountPlayerId){send(ws,{type:'error',code:'room_identity_mismatch',message:'Esta cuenta no pertenece a ese puesto'});return;}
       if(slot._disconnectTimer){ clearTimeout(slot._disconnectTimer); slot._disconnectTimer=null; }
       if(room._emptyTimer){ clearTimeout(room._emptyTimer); room._emptyTimer=null; }
-      slot.ws=ws; slot.disconnected=false; ws.roomId=msg.roomId; ws.playerName=msg.playerName; ws.playerIdx=slot.idx; ws.role=slot.role||ws.role;
+      slot.ws=ws; slot.disconnected=false; ws.roomId=msg.roomId; ws.playerName=slot.name; ws.playerIdx=slot.idx; ws.role=slot.role||ws.role;
       const playerList=room.players.map(player=>({name:player.name,idx:player.idx}));
       const scoreProgress=Object.fromEntries([...(room.scoreByPlayer||new Map())].map(([idx,value])=>[idx,value]));
       send(ws,{type:'rejoined',roomId:msg.roomId,idx:slot.idx,playerList,maxPlayers:room.maxPlayers,scoreProgress,nextQuestionIndex:Math.max(0,Number(slot.lastQuestionIndex)||0)+1});
@@ -1800,12 +2263,14 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         if(TWO_PLAYER_ONLY_MODES.has(room.mpGameMode)&&room.players.length!==2){send(ws,{type:'error',message:'Este modo requiere exactamente 2 jugadores'});return;}
         const requestedSeed=String(d.cfg?.seed||'');
         d.cfg={...d.cfg,...room.config,seed:requestedSeed,mpGameMode:room.mpGameMode,mpBetAmount:room.betAmount||0,
-          hostColor:d.cfg?.hostColor,guestColor:d.cfg?.guestColor,p2Name:d.cfg?.p2Name};
+          hostColor:d.cfg?.hostColor,guestColor:d.cfg?.guestColor,p2Name:d.cfg?.p2Name,
+          mpPlayerCount:room.players.length,mpPlayers:room.players.map(({name,idx})=>({name,idx}))};
         const nextGameId=String(d.cfg?.seed||'');
         if(!room.gameStarted||room.gameId!==nextGameId){
           room.gameId=nextGameId||String(Date.now());
           room.coinRobUses=new Set();
           room.coinRobSettled=new Set();
+          room.stealAnswers=new Set();
           room.finishedByPlayer=new Map();
           room.rewardsByPlayer=new Map();
           room.scoreByPlayer=new Map();
@@ -1824,6 +2289,39 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
           return;
         }
       }
+      else if(d.type==='ans'&&room.gameStarted&&room.mpGameMode==='steal'){
+        const slot=room.players.find(player=>player.ws===ws);
+        if(!slot||Number(d.player)!==Number(slot.idx)||!['correct','wrong','timeout'].includes(d.res)||(d.gameId&&String(d.gameId)!==String(room.gameId)))break;
+        room.scoreByPlayer??=new Map();
+        const questionIndex=Math.max(0,Math.floor(Number(d.q)||0));
+        room.stealAnswers??=new Set();
+        const answerKey=`${slot.idx}:${questionIndex}`;
+        if(room.stealAnswers.has(answerKey))break;
+        room.stealAnswers.add(answerKey);
+        const progress=room.scoreByPlayer.get(slot.idx)||{score:0};
+        const answer={...d,player:slot.idx,q:questionIndex,gameId:room.gameId};
+        if(d.res==='correct'){
+          const score=Math.max(0,Math.floor(Number(d.score)||0));
+          room.scoreByPlayer.set(slot.idx,{...progress,score,questionIndex,updatedAt:Date.now()});
+          answer.score=score;
+        }else{
+          const reportedScore=Math.max(0,Math.floor(Number(d.score)||0));
+          if(!room.scoreByPlayer.has(slot.idx))room.scoreByPlayer.set(slot.idx,{score:reportedScore,questionIndex,updatedAt:Date.now()});
+          const settlement=settleStealPenalty(room.players,room.scoreByPlayer,slot.idx);
+          answer.stealSettlement=settlement;
+          Object.entries(settlement.scores).forEach(([idx,score])=>{
+            const playerIdx=Number(idx),prior=room.scoreByPlayer.get(playerIdx)||{};
+            room.scoreByPlayer.set(playerIdx,{...prior,score,questionIndex:playerIdx===slot.idx?questionIndex:prior.questionIndex||0,updatedAt:Date.now()});
+          });
+          answer.score=settlement.scores[slot.idx];
+        }
+        room.players.filter(player=>player.ws!==ws).forEach(player=>send(player.ws,{type:'game_msg',data:answer}));
+        if(answer.stealSettlement){
+          const result={type:'steal_settlement',gameId:room.gameId,player:slot.idx,...answer.stealSettlement};
+          room.players.forEach(player=>send(player.ws,{type:'game_msg',data:result}));
+        }
+        break;
+      }
       else if(d.type==='score_progress'&&room.gameStarted&&String(d.gameId||'')===String(room.gameId)&&Number(d.player)===Number(ws.playerIdx)){
         room.scoreByPlayer??=new Map();
         const questionIndex=Math.max(0,Math.floor(Number(d.questionIndex)||0));
@@ -1835,7 +2333,9 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       else if(d.type==='peer_finished') {
         L.game(`${ws.playerName} termino`);
         if(room.gameStarted&&(!d.gameId||String(d.gameId)===String(room.gameId))){
-          const finished={type:'peer_finished',gameId:room.gameId,player:ws.playerIdx,finalScore:Number(d.finalScore)||0,name:ws.playerName,
+          const reportedFinalScore=Number(d.finalScore)||0;
+          const authoritativeScore=room.mpGameMode==='steal'?room.scoreByPlayer?.get(ws.playerIdx)?.score:undefined;
+          const finished={type:'peer_finished',gameId:room.gameId,player:ws.playerIdx,finalScore:Number.isFinite(Number(authoritativeScore))?Math.max(0,Number(authoritativeScore)):reportedFinalScore,name:ws.playerName,
             correct:Math.max(0,Number(d.correct)||0),wrong:Math.max(0,Number(d.wrong)||0),timeout:Math.max(0,Number(d.timeout)||0)};
           room.finishedByPlayer??=new Map();
           room.finishedByPlayer.set(ws.playerIdx,finished);
@@ -1867,6 +2367,8 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
       } else {
         room.players.filter(p=>p.ws!==ws).forEach(p=>send(p.ws,{type:'game_msg',data:msg.data}));
       }
+      if(d.type==='peer_finished'&&room.mpGameMode==='apuestas'&&room.finishedByPlayer?.size===room.players.length)
+        settleApuestasRoom(room);
       break;
     }
 
@@ -1877,7 +2379,55 @@ function handle(ws,msg){ // Procesa todos los mensajes entrantes de los clientes
         send(ws,{type:'pot_deduct_result',ok:false,error:'La apuesta no pertenece a esta partida'});
         break;
       }
-      potDeductMessages.handlePotDeduct(ws,{...msg,name:slot.name,amount:room.betAmount,id:msg.id||`${ws.roomId}:${room.gameId}:${slot.idx}`});
+      potDeductMessages.handlePotDeduct(ws,{...msg,name:slot.name,accountPlayerId:slot.walletPlayerId||null,amount:room.betAmount,id:msg.id||`${ws.roomId}:${room.gameId}:${slot.idx}`});
+      break;
+    }
+
+    case 'arcade_game_start': {
+      const accountPlayerId=ws._studentAccountPlayerId;
+      const requestId=String(msg.requestId||'').trim().slice(0,80);
+      const gameId=String(msg.gameId||'zona-asteroide');
+      if(!ARCADE_GAMES[gameId]){
+        send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'Ese juego arcade no está disponible.'});
+        break;
+      }
+      if(!accountPlayerId||!requestId){
+        send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'Inicia sesión con tu cuenta de alumno para pagar con Áureos.'});
+        break;
+      }
+      const arcadePlayer=resolveAuthenticatedWalletPlayer(loadPlayers(),accountPlayerId);
+      if(!arcadePlayer){
+        send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'No se pudo encontrar la cuenta del alumno. Vuelve a iniciar sesión.'});
+        break;
+      }
+      // Si el archivo del juego no se puede leer, no se cobra: el alumno no perdería Áureos sin poder jugar.
+      try{fs.accessSync(path.join(__dirname,'recursos',ARCADE_GAMES[gameId].file),fs.constants.R_OK);}
+      catch(_){send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'Este juego no está disponible ahora mismo. No se descontaron Áureos.'});break;}
+      const requestKey=`${accountPlayerId}:${gameId}:${requestId}`;
+      let launch=arcadeLaunchTokensByRequest.get(requestKey);
+      if(launch?.used||launch&&launch.expiresAt<=Date.now()){
+        send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'Esta entrada ya expiró o fue utilizada. Solicita una nueva partida.'});
+        break;
+      }
+      if(launch&&(!arcadeLaunchTokens.has(launch.gameToken)||arcadeLaunchTokens.get(launch.gameToken).expiresAt<=Date.now())){
+        for(const [key,value] of arcadeLaunchTokens)if(value.expiresAt<=Date.now())arcadeLaunchTokens.delete(key);
+        send(ws,{type:'arcade_game_start_result',requestId,ok:false,error:'El pase de esta partida venció. Inicia una compra nueva para volver a jugar.'});
+        break;
+      }
+      const getResultExtra=()=>{
+        if(!launch){
+          const gameToken=crypto.randomBytes(24).toString('base64url');
+          launch={gameToken,gameId,expiresAt:Date.now()+2*60*1000,used:false};
+          arcadeLaunchTokensByRequest.set(requestKey,launch);
+          arcadeLaunchTokens.set(gameToken,{accountPlayerId,gameId,requestKey,expiresAt:launch.expiresAt});
+        }
+        return {gameToken:launch.gameToken,gameId:launch.gameId};
+      };
+      potDeductMessages.handlePotDeduct(ws,{
+        type:'pot_deduct',resultType:'arcade_game_start_result',reason:`juego_arcade_${gameId}`,
+        requestId,getResultExtra,name:arcadePlayer.name,accountPlayerId,amount:50,
+        id:`arcade:${accountPlayerId}:${gameId}:${requestId}`
+      });
       break;
     }
 
@@ -2041,18 +2591,20 @@ function handleResultsExit(ws,room){
 // Si el jugador tiene una sesión abierta lo notifica ya; si no, la deja en cola (puede
 // acumular más de un mensaje — p.ej. pozo de apuestas y bono de ganador casi a la vez) para
 // entregarla en cuanto vuelva a identificarse (p.ej. ya está jugando otra partida)
-function _sendOrQueueMsg(name, payload){
-  const key=(name||'').toLowerCase();
+function _sendOrQueueMsg(name, payload, accountPlayerId=null){
+  const key=accountPlayerId?`account:${accountPlayerId}`:(name||'').toLowerCase();
   if(!key) return;
-  const session=gameSessions.listSessions().find(s=>s.name&&s.name.toLowerCase()===key);
+  const session=gameSessions.listSessions().find(s=>accountPlayerId?s.accountPlayerId===accountPlayerId:(s.name&&s.name.toLowerCase()===key));
   if(session?.ws?.readyState===WebSocket.OPEN){ send(session.ws,payload); }
   else { const q=pendingPotMsgs.get(key)||[]; q.push(payload); pendingPotMsgs.set(key,q); }
 }
 function _deliverPendingPotMsg(s){
   if(!s||!s.name) return;
-  const key=s.name.toLowerCase();
-  const q=pendingPotMsgs.get(key);
-  if(q&&q.length&&s.ws?.readyState===WebSocket.OPEN){
+  const keys=[s.accountPlayerId?`account:${s.accountPlayerId}`:null,s.name.toLowerCase()].filter(Boolean);
+  const queued=keys.map(key=>[key,pendingPotMsgs.get(key)]).find(([,q])=>q&&q.length);
+  if(!queued)return;
+  const [key,q]=queued;
+  if(s.ws?.readyState===WebSocket.OPEN){
     q.forEach(payload=>send(s.ws,payload));
     pendingPotMsgs.delete(key);
   }
@@ -2125,6 +2677,7 @@ function onDisconnect(ws){ // Marca la sesión como desconectada; la borra en 15
         room.players=room.players.filter(p=>p.ws!==ws);
         const remaining=room.players.length;
         room.players.forEach(p=>send(p.ws,{type:'player_left',name:ws.playerName,idx:ws.playerIdx,remaining}));
+        compactLobbyRoomSlots(room);
         if(remaining===0) rooms.delete(ws.roomId);
       }
       broadcastRoomsList();
@@ -2191,6 +2744,7 @@ function shutdown(){
   panelBroadcaster.stop();
   clearInterval(testScheduleInterval);
   clearInterval(heartbeatInterval);
+  clearInterval(rankingBackupInterval);
   try{const frozenAttempts=testService.prepareForShutdown();if(frozenAttempts)L.game(`Intentos de prueba congelados al detener servidor: ${frozenAttempts}`);}catch(error){L.err(`No se pudo congelar el avance de pruebas al detener servidor: ${error.message}`);}
   testStore.flushSync();
   // Por si quedó algo en cola sin escribir todavía (las escrituras son asíncronas)

@@ -1,7 +1,10 @@
 'use strict';
 
 const { randomUUID, createHash } = require('crypto');
-const { assertUuid, assertRevision } = require('../exams/testValidation');
+const { assertUuid, assertRevision: baseAssertRevision } = require('../exams/testValidation');
+const MAX_GROUP_NAME = 120;
+const assertRevision = value => { baseAssertRevision(value); if (!Number.isInteger(value) || value < 1 || value > 1e9) throw Error('revision fuera de rango (1..1000000000)'); };
+const assertNameLength = name => { if (String(name).length > MAX_GROUP_NAME) throw Error('nombre de grupo demasiado largo (max ' + MAX_GROUP_NAME + ')'); };
 const { createGroup, now } = require('./groupModel');
 
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -32,7 +35,7 @@ function createGroupService({ store, resolveAccountPlayer, actor = 'admin' } = {
   function list() { return getRoot().groups.filter(group => group.status === 'active').map(clone); }
   function getOne(groupId) { return clone(get(getRoot(), groupId)); }
   function create(input = {}) {
-    requireActor(input); const root = getRoot(); const payload = { name: String(input.name || '').trim(), grade: String(input.grade || ''), schoolYear: String(input.schoolYear || '') };
+    requireActor(input); const root = getRoot(); const payload = { name: String(input.name || '').trim(), grade: String(input.grade || ''), schoolYear: String(input.schoolYear || '') }; assertNameLength(payload.name);
     const prior = verifyEvent(root, input, 'group_created', null, null, payload); if (prior) return { group: clone(root.groups.find(group => group.groupId === prior.groupId)), duplicate: true };
     if (root.groups.some(group => group.status === 'active' && group.name.toLocaleLowerCase() === payload.name.toLocaleLowerCase() && group.grade === payload.grade && group.schoolYear === payload.schoolYear)) throw Error('grupo duplicado');
     const group = createGroup(payload); root.groups.push(group); audit(root, input, 'group_created', null, null, payload);
@@ -41,7 +44,7 @@ function createGroupService({ store, resolveAccountPlayer, actor = 'admin' } = {
   }
   function update(input = {}) {
     requireActor(input); assertUuid(input.groupId, 'groupId'); assertRevision(input.revision); const root = getRoot(); const group = get(root, input.groupId);
-    const payload = { name: input.name === undefined ? group.name : String(input.name).trim(), grade: input.grade === undefined ? group.grade : String(input.grade), schoolYear: input.schoolYear === undefined ? group.schoolYear : String(input.schoolYear) };
+    const payload = { name: input.name === undefined ? group.name : String(input.name).trim(), grade: input.grade === undefined ? group.grade : String(input.grade), schoolYear: input.schoolYear === undefined ? group.schoolYear : String(input.schoolYear) }; assertNameLength(payload.name);
     const prior = verifyEvent(root, input, 'group_updated', group.groupId, null, payload); if (prior) return { group: clone(group), duplicate: true };
     if (input.revision <= group.revision) throw Error('revision antigua');
     if (root.groups.some(item => item.groupId !== group.groupId && item.status === 'active' && item.name.toLocaleLowerCase() === payload.name.toLocaleLowerCase() && item.grade === payload.grade && item.schoolYear === payload.schoolYear)) throw Error('grupo duplicado');

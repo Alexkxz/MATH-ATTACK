@@ -162,7 +162,7 @@ async function auditWizards(page) {
           if (await digits.count()) await digits.click();
         }
         if (panel === 'quantities' && mode === 'solo' && (await page.locator('#workspaceWizardHost [data-wizard-action="table"], #workspaceWizardHost [data-wizard-action="tblmode"]').count())) {
-          if (!(await page.locator('#workspaceQptTableSlider').count())) throw new Error(`Falta cantidad por tabla en modo individual (${type})`);
+          if (!(await page.locator('#workspaceQptTableSlider').count())) throw new Error(`Falta cantidad por tabla en Cálculo Mental (${type})`);
         }
         if (panel === 'advanced' && mode === 'duel') await page.locator('#workspacePlayer2Name').fill('Segundo alumno con nombre largo');
         await inspect(page, `${mode}-${type}-${panel}`, '#studentWorkspace', type === 'free');

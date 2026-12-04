@@ -23,9 +23,8 @@ function createFixture(dir) {
   const officialAttemptId = id();
   const rankingPublicationId = id();
   const eventId = id();
-  // La prueba puede estar activa; la publicación oficial se representa en
-  // root.rankingPublications, no como un estado adicional del test.
-  const test = createTest({ testId, title: 'Recuperación', status: 'active', creator: id() });
+  // La prueba debe estar detenida para liquidar o reanudar recompensas.
+  const test = createTest({ testId, title: 'Recuperación', status: 'finished', creator: id() });
   const attempt = createAttempt({ attemptId, testId, accountPlayerId, status: 'finished', finishedAt: new Date().toISOString() });
   const result = createResult({ resultId: id(), attemptId, testId, accountPlayerId, score: 500, correct: 5, incorrect: 0 });
   Object.assign(result, {

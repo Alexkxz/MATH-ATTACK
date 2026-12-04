@@ -824,7 +824,8 @@ body.proj-mode .q-display{font-size:48px;letter-spacing:4px}
     <h2>➕ Agregar nuevo alumno</h2>
     <div class="asm-field"><label>Nombre completo</label><input id="asmName" type="text" placeholder="Ej. Juan Pérez" autocomplete="off"></div>
     <div class="asm-field"><label>Grado escolar</label><select id="asmGrade"><option value="">— Selecciona grado —</option><option>1° Grado</option><option>2° Grado</option><option>3° Grado</option><option>4° Grado</option><option>5° Grado</option><option>6° Grado</option></select></div>
-    <div class="asm-field"><label>Contraseña (4 dígitos)</label><input id="asmPin" type="number" placeholder="0000" min="0" max="9999"></div>
+    <div class="asm-field"><label>Contraseña (8–64 caracteres, letras y números)</label><input id="asmPin" type="password" autocomplete="new-password" maxlength="64" placeholder="Crea una contraseña"></div>
+    <div class="asm-field"><label>Confirmar contraseña</label><input id="asmPin2" type="password" autocomplete="new-password" maxlength="64" placeholder="Repite la contraseña"></div>
     <div class="asm-msg" id="asmMsg"></div>
     <div class="asm-actions">
       <button class="btn-reg" style="flex:1" onclick="registerStudent()">✅ Registrar</button>

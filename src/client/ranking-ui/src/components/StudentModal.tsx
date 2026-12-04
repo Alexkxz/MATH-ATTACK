@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { RankingRow, OperationType } from '../types/ranking';
 import { TabId } from './TabsNav';
 import { StudentAvatar } from './StudentAvatar';
+import { CalculationMentalProgress } from './CalculationMentalProgress';
+import { OperationModeProgress } from './OperationModeProgress';
 import { Chart, registerables } from 'chart.js';
 import { X, Printer, Trash2, Award, Flame, Calendar, TrendingUp } from 'lucide-react';
 
@@ -15,7 +17,9 @@ interface StudentModalProps {
   allGames: RankingRow[];
   playerAvatarMap: Map<string, any>;
   onDeleteGame: (id: number) => void;
-  onRequestDeleteStudent: (name: string) => void;
+  onRequestDeleteStudent: (name: string, ids: number[]) => void;
+  /** Limita el historial a estas partidas (distingue alumnos homónimos). */
+  onlyIds?: number[] | null;
 }
 
 const OP_LIST: OperationType[] = ['×', '+', '−', '÷'];
@@ -46,7 +50,8 @@ export const StudentModal: React.FC<StudentModalProps> = ({
   allGames,
   playerAvatarMap,
   onDeleteGame,
-  onRequestDeleteStudent
+  onRequestDeleteStudent,
+  onlyIds
 }) => {
   const chartCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const chartInstanceRef = useRef<Chart | null>(null);
@@ -55,14 +60,17 @@ export const StudentModal: React.FC<StudentModalProps> = ({
     return allGames
       .filter((g) => {
         if (g.name.toLowerCase() !== studentName.toLowerCase()) return false;
-        if (sourceTab === 'partidas') return !g.isExam && g.gameMode !== 'online';
+        if (onlyIds && !onlyIds.includes(g.id)) return false;
+        if (sourceTab === 'partidas') return !g.isExam && g.gameMode !== 'online' && g.setupMode !== 'operations' && g.gameMode !== 'operations' && g.setupMode !== 'problems';
         if (sourceTab === 'multijugador') return !g.isExam && g.gameMode === 'online';
         if (sourceTab === 'modo-operaciones') return !g.isExam && (g.setupMode === 'operations' || g.gameMode === 'operations');
+        if (sourceTab === 'problemas') return !g.isExam && g.setupMode === 'problems';
         if (sourceTab === 'pruebas') return !!g.isExam;
-        return true;
+        if (sourceTab === 'alumnos' || sourceTab === 'salon' || sourceTab === 'calor' || sourceTab === 'graficas') return !g.isExam;
+        return !g.isExam && g.setupMode !== 'problems';
       })
       .sort((a, b) => b.id - a.id);
-  }, [allGames, studentName, sourceTab]);
+  }, [allGames, studentName, sourceTab, onlyIds]);
 
   const playerAccount = playerAvatarMap.get(studentName.toLowerCase());
 
@@ -277,11 +285,12 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               <span>Imprimir Ficha</span>
             </button>
             <button
-              onClick={() => onRequestDeleteStudent(studentName)}
+              onClick={() => onRequestDeleteStudent(studentName, studentGames.map(game => game.id))}
+              disabled={!studentGames.length}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30 transition-all"
             >
               <Trash2 className="w-4 h-4" />
-              <span>Eliminar</span>
+              <span>Eliminar estas {studentGames.length}</span>
             </button>
             <button
               onClick={onClose}
@@ -334,6 +343,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           </div>
         </div>
 
+        {sourceTab === 'partidas' && <CalculationMentalProgress games={studentGames} />}
+        {sourceTab === 'modo-operaciones' && <OperationModeProgress games={studentGames} />}
+
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 lg:gap-6 items-start">
         {/* Chart View */}
         <div className="min-w-0 xl:col-start-1 xl:row-start-1">
@@ -347,7 +359,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
         </div>
 
         {/* Operation Mastery Cards */}
-        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+        {sourceTab !== 'partidas' && sourceTab !== 'modo-operaciones' && <div className="min-w-0 xl:col-start-2 xl:row-start-1">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
             Dominio por Operación
           </h3>
@@ -399,10 +411,10 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               );
             })}
           </div>
-        </div>
+        </div>}
 
         {/* Table & Digits Breakdown */}
-        {Object.keys(tblDetailAgg).length > 0 && (
+        {sourceTab !== 'partidas' && sourceTab !== 'modo-operaciones' && Object.keys(tblDetailAgg).length > 0 && (
           <div className="min-w-0 xl:col-start-2 xl:row-start-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
               Desglose de Tablas y Cifras
@@ -495,7 +507,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     {game.date} · {game.time}
                   </span>
                   <span className="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-semibold text-slate-300">
-                    {game.isExam ? '📝 Prueba' : game.gameMode === 'online' ? '🌐 LAN' : '🧑 Solo'}
+                    {game.isExam ? '📝 Prueba' : game.gameMode === 'online' ? '🌐 Multijugador' : game.setupMode === 'problems' ? '🧩 Problemas' : game.setupMode === 'operations' || game.gameMode === 'operations' ? '⚙️ Modo Operaciones' : '🧠 Cálculo Mental'}
                   </span>
                   {game.streak > 0 && (
                     <span className="text-orange-400 font-semibold">🔥 {game.streak}</span>
@@ -520,7 +532,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   <button
                     onClick={() => onDeleteGame(game.id)}
                     className="p-1 rounded text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors print:hidden"
-                    title="Eliminar partida"
+                    title={game.gameMode === 'online' ? 'Eliminar sesi\u00F3n multijugador completa' : 'Eliminar partida'}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -553,7 +565,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             ))}
             {!studentGames.length && (
               <div className="p-5 rounded-xl bg-slate-950/50 border border-slate-800/80 text-sm text-slate-400 text-center">
-                Aún no hay partidas individuales registradas.
+                {sourceTab === 'problemas' ? 'Aún no hay partidas de Problemas registradas.' : 'Aún no hay partidas de Cálculo Mental registradas.'}
               </div>
             )}
           </div>

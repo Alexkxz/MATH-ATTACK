@@ -1,7 +1,7 @@
 'use strict';
 
 // Pure contract: intentionally not wired to HTTP or WebSocket production paths.
-const STUDENT_SESSION_TTL_MS=15*60*1000;
+const STUDENT_SESSION_TTL_MS=30*60*1000;
 function authorizeStudentSession(session,{now=Date.now(),accountPlayerId,connectionId}={}){
   if(!session||session.kind!=='student-authenticated')return {ok:false,code:'STUDENT_AUTH_REQUIRED'};
   if(!session.accountPlayerId||session.accountPlayerId!==accountPlayerId)return {ok:false,code:'STUDENT_IDENTITY_MISMATCH'};

@@ -1,8 +1,14 @@
 'use strict';
 
 const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
 const { createRoot, createTest, createAssignment } = require('../src/server/exams/testModel');
 const { createTestService } = require('../src/server/exams/testService');
+const gameHtml = fs.readFileSync(path.join(__dirname, '..', 'math-attack.html'), 'utf8');
+assert.match(gameHtml, /if\(_examGlobalDeadline&&Date\.now\(\)>=_examGlobalDeadline\)\{[^}]*_finishExamImmediately\(\);setTimeout\(\(\)=>showResults\('global_timeout'\)/s, 'el vencimiento global completa como timeout las preguntas pendientes antes de enviar el resultado.');
+assert.match(gameHtml, /finishReason:_examPlaythrough\?finishReason:undefined/, 'el cliente identifica el cierre por vencimiento global.');
+assert.match(gameHtml, /function handleExamResultSaved\(msg\)[\s\S]*?_clearExamCheckpoint\(\)/, 'el checkpoint se limpia al recibir confirmación de guardado.');
 
 const testId = '11111111-1111-4111-8111-111111111111';
 const accountPlayerId = '22222222-2222-4222-8222-222222222222';
@@ -20,17 +26,55 @@ const first = service.recordLiveExamProgress({ testId, accountPlayerId, studentS
 assert.equal(root.attempts.length, 1);
 assert.equal(first.attempt.status, 'in_progress');
 assert.equal(first.attempt.progress.currentIndex, 3);
+assert.equal(root.results.length, 0, 'el intento permanece abierto mientras se reporta avance parcial');
 
 const second = service.recordLiveExamProgress({ testId, accountPlayerId, studentSnapshot: { name: 'Adrian', grade: '4°' }, message: { examStartedAt: startedAt, qIndex: 6, totalQ: 10, correct: 4, wrong: 2, score: 40, examQuestions:states(6,4) } });
 assert.equal(second.attempt.attemptId, first.attempt.attemptId);
 assert.equal(root.attempts.length, 1);
 assert.equal(second.attempt.progress.currentIndex, 6);
+assert.equal(second.attempt.status, 'in_progress');
+assert.equal(root.results.length, 0, 'los heartbeats y respuestas parciales no cierran el intento');
 
-const finished = service.recordLiveExamResult({ testId, accountPlayerId, studentSnapshot: { name: 'Adrian', grade: '4°' }, message: { examStartedAt: startedAt, total: 10, correct: 7, wrong: 3, score: 70, durationMs: 12000 } });
+const finished = service.recordLiveExamResult({ testId, accountPlayerId, studentSnapshot: { name: 'Adrian', grade: '4°' }, message: { examStartedAt: startedAt, total: 10, correct: 7, wrong: 3, score: 70, durationMs: 12000, examQuestions: attempt.progress.questions.slice(6,10).map((q)=>({questionId:q.questionId,answer:q.answer,status:'correct'})) } });
 assert.equal(finished.attempt.attemptId, first.attempt.attemptId);
 assert.equal(finished.attempt.status, 'finished');
 assert.equal(root.attempts.length, 1);
 assert.equal(root.results.length, 1);
 assert.equal(root.results[0].correct, 7);
 assert.equal(service.recordLiveExamResult({ testId, accountPlayerId, message: { examStartedAt: startedAt, total: 10, correct: 7, wrong: 3, score: 70 } }).duplicate, true);
+// Persistencia aislada: las respuestas se guardan inmediatamente y los heartbeats sin
+// respuestas nuevas se agrupan; un cierre parcial solo se acepta al vencer el reloj global.
+const timedTestId = '33333333-3333-4333-8333-333333333333';
+const timedAccountId = '44444444-4444-4444-8444-444444444444';
+let timedRoot = createRoot(), fakeNow = Date.UTC(2026, 0, 1), saveCount = 0;
+const timedStore = { load: () => timedRoot, save: next => { timedRoot = next; saveCount++; } };
+const timedService = createTestService({ store: timedStore, clock: () => fakeNow });
+const timedTest = createTest({ testId: timedTestId, title: 'Reloj global', creator: '55555555-5555-4555-8555-555555555555', status: 'active', configuration:{version:1,total:10,enableTotalTime:true,totalTimeSeconds:5} });
+timedRoot.tests.push(timedTest);
+timedRoot.assignments.push(createAssignment({ testId: timedTestId, targetType: 'student', accountPlayerId: timedAccountId }));
+const timedAttempt = timedService.startStudentAttempt(timedService.createStudentAttempt({testId:timedTestId,accountPlayerId:timedAccountId,studentSnapshot:{name:'Estudiante ficticio',grade:'4°'}}).attemptId,timedAccountId);
+const timedStartedAt = fakeNow;
+const timedAnswer = timedAttempt.progress.questions[0];
+const answerProgress = {examStartedAt:timedStartedAt,qIndex:1,totalQ:10,examQuestions:[{questionId:timedAnswer.questionId,answer:timedAnswer.answer,status:'correct'}]};
+timedService.recordLiveExamProgress({testId:timedTestId,accountPlayerId:timedAccountId,message:answerProgress});
+const afterAnswerSave = saveCount;
+fakeNow += 3000;
+const earlyDeadlineClaim = timedService.recordLiveExamResult({testId:timedTestId,accountPlayerId:timedAccountId,message:{examStartedAt:timedStartedAt,total:1,finished:true,finishReason:'global_timeout'}});
+assert.equal(earlyDeadlineClaim.premature, true, 'declararse agotado dos segundos antes no puede cerrar el intento');
+assert.equal(timedRoot.results.length, 0);
+timedService.recordLiveExamProgress({testId:timedTestId,accountPlayerId:timedAccountId,message:answerProgress});
+assert.equal(saveCount, afterAnswerSave, 'un heartbeat idéntico no debe reescribir el almacén');
+fakeNow += 7001;
+timedService.recordLiveExamProgress({testId:timedTestId,accountPlayerId:timedAccountId,message:answerProgress});
+assert.equal(saveCount, afterAnswerSave + 1, 'el avance se persiste al vencer el intervalo');
+assert.equal(timedRoot.attempts[0].progress.answers.length, 1, 'la respuesta permanece respaldada');
+const earlyClose = timedService.recordLiveExamResult({testId:timedTestId,accountPlayerId:timedAccountId,message:{examStartedAt:timedStartedAt,total:1,finished:true}});
+assert.equal(earlyClose.premature, true, 'un cierre parcial antes del límite sigue rechazado');
+assert.equal(timedRoot.results.length, 0);
+fakeNow += 5000;
+const deadlineClose = timedService.recordLiveExamResult({testId:timedTestId,accountPlayerId:timedAccountId,message:{examStartedAt:timedStartedAt,total:1,finished:true,finishReason:'global_timeout'}});
+assert.equal(deadlineClose.result.total, 10);
+assert.equal(deadlineClose.result.correct, 1);
+assert.equal(deadlineClose.result.timeout, 9);
+assert.equal(timedRoot.results.length, 1);
 console.log('OK: el progreso live conserva el mismo intento, folio, alumno y resultado final sin duplicados.');

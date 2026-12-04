@@ -1,6 +1,8 @@
 'use strict';
+function parseJsonObject(body){const v=JSON.parse(body);if(!v||typeof v!=='object'||Array.isArray(v))throw new Error('El cuerpo debe ser un objeto JSON');return v;}
 
 const { buildLegacyIdentityMap, resolveAccountPlayerId } = require('../exams/legacyIdentityAdapter');
+const { getCurrentMedalPoints, getMedalLevel } = require('../../client/shared/medalProgress');
 
 let rankingPdfBrowserPromise=null;
 async function renderRankingPdf(html){
@@ -16,43 +18,118 @@ async function renderRankingPdf(html){
   }finally{ await page.close(); }
 }
 
+const { toRankingSummary, toRankingDetails, filterStudentRows } = require('./rankingViews');
+
 function createHttpAdminRoutes(context) {
-  const { readBody, sendJson, requireAdmin, send, WebSocket, wss, maestroClients, connLog, getSessionId, getExternalPlayerId, getConnectionId, findActiveSession, gameSessions, loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults, removeRankingResult, persistCheckpoint, L, loadPlayers, savePlayers, calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById, findPlayerByName, preparePlayerRegistration, authenticatePlayer, REGISTRATION_REQUIRED_ERROR, getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem, setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin, updatePlayerPin, updatePlayerGrade, updatePlayerThemeColor, updatePlayerAvatar, ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx, resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory, testService } = context;
+  const getStudentAccountId = context.getStudentAccountId;
+  const broadcastWalletUpdate = context.broadcastWalletUpdate;
+  const { readBody, sendJson, requireAdmin, send, WebSocket, wss, maestroClients, connLog, getSessionId, getExternalPlayerId, getConnectionId, findActiveSession, gameSessions, loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults, removeRankingResult, removeRankingResults, persistCheckpoint, L, loadPlayers, savePlayers, calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById, findPlayerByName, preparePlayerRegistration, authenticatePlayer, consumePasswordMigrationFlag, verifyPlayerPassword, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR, getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem, setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin, updatePlayerPin, updatePlayerGrade, updatePlayerAvatar, ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx, resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory, testService } = context;
   const adminState = context.adminState;
+  const pinChangeNotifications = context.pinChangeNotifications;
   const groupService = context.groupService;
   const saveAdminConfig = context.saveAdminConfig;
+  const problemBankService=context.problemBankService;
+  const withMedalLevel=(player,ranking)=>{
+    const medalPoints=getCurrentMedalPoints(ranking,player?.name);
+    const medalLevel=getMedalLevel(medalPoints);
+    return {...buildPlayerProfile(player),level:{level:medalLevel,name:`Nivel ${medalLevel}`},medalPoints,medalLevel};
+  };
 
   function matches(req) {
     const url = req.url.split('?')[0];
     if (/^\/api\/maestro\/groups(?:\/[0-9a-f-]+(?:\/members(?:\/[0-9a-f-]+)?)?)?$/i.test(url)) return true;
-    if (req.method === 'GET' && (url === '/api/ranking' || url === '/api/ranking/avatars' || url === '/api/ranking/students' || url === '/api/ranking/export' ||
-      url === '/api/maestro/config' || url === '/api/players' ||
+    if (req.method === 'GET' && (url === '/api/ranking' || url === '/api/ranking/details' || url === '/api/student/ranking' || url === '/api/ranking/avatars' || url === '/api/ranking/students' || url === '/api/ranking/export' ||
+      url === '/api/maestro/config' || url === '/api/maestro/problems' || url === '/api/players' || url === '/api/maestro/pin-change-notifications' ||
       url.startsWith('/api/players/get-pin') || url === '/api/players/export' ||
       url.startsWith('/api/students/history') || url.startsWith('/api/players/aureos-log'))) return true;
-    if (req.method === 'POST' && (url === '/api/ranking/exam-pdf' || url === '/api/connections' || url === '/api/maestro/auth' ||
-      url === '/api/maestro/config' || url === '/api/ranking/clear' ||
-      url === '/api/ranking/clear-student' || url === '/api/ranking/delete-game' ||
+      if (req.method === 'POST' && (url === '/api/ranking/exam-pdf' || url === '/api/connections' || url === '/api/maestro/auth' ||
+        url === '/api/maestro/config' || url === '/api/maestro/problems' || url === '/api/maestro/problems/validate' || url === '/api/maestro/pin-change-notifications/read' || url === '/api/ranking/clear' ||
+      url === '/api/ranking/clear-student' || url === '/api/ranking/delete-game' || url === '/api/ranking/delete-games' ||
       url === '/api/ranking/import' || url === '/api/ranking/checkpoint' ||
       url === '/api/cmd/all' || url.startsWith('/api/cmd/') ||
       url === '/api/players/register' || url === '/api/players/login' ||
-      url === '/api/players/sync' || url === '/api/players/buy' ||
+      url === '/api/players/buy' ||
       url === '/api/players/add-aureos' || url === '/api/players/use-power' ||
       url === '/api/players/admin-aureos' || url === '/api/players/admin-power' ||
-      url === '/api/players/admin-pin' || url === '/api/players/admin-grade' ||
+      url === '/api/players/admin-pin' || url === '/api/players/admin-grade' || url === '/api/players/admin-group-label' ||
       url === '/api/players/aureos-log/clear' || url === '/api/players/aureos-reset' || url === '/api/players/bulk-aureos' ||
       url === '/api/players/set-color' || url === '/api/players/buy-cosmetic' ||
       url === '/api/players/coinrob' || url === '/api/players/set-avatar')) return true;
+    if(req.method==='PATCH'&&/^\/api\/maestro\/problems\/[^/]+$/.test(url))return true;
+    if(req.method==='DELETE'&&/^\/api\/maestro\/problems\/[^/]+$/.test(url))return true;
     return req.method === 'DELETE' && /^\/api\/players\/[^/]+$/.test(url);
   }
 
   function handle(req, res) {
     const url = req.url.split('?')[0];
+  if(url==='/api/maestro/pin-change-notifications'&&req.method==='GET'){
+    if(!requireAdmin(req,res))return;
+    const notifications=pinChangeNotifications?.list?.()||[];
+    return sendJson(res,200,{ok:true,notifications,unreadCount:notifications.filter(item=>!item.readAt).length});
+  }
+  if(url==='/api/maestro/pin-change-notifications/read'&&req.method==='POST'){
+    if(!requireAdmin(req,res))return;
+    if(!pinChangeNotifications)return sendJson(res,503,{ok:false,error:'Avisos de PIN no disponibles.'});
+    try{
+      const notifications=pinChangeNotifications.markAllRead();
+      return sendJson(res,200,{ok:true,notifications,unreadCount:0});
+    }catch(error){return sendJson(res,500,{ok:false,error:'No se pudieron guardar los avisos leídos.'});}
+  }
+  if(url==='/api/maestro/problems'&&req.method==='GET'){
+    if(!requireAdmin(req,res))return;
+    if(!problemBankService)return sendJson(res,503,{ok:false,error:'Banco de problemas no disponible'});
+    try{
+      const problems=problemBankService.read().map(({id,op,a,b,problem,keywords,difficulty})=>({id,op,a,b,problem,keywords,difficulty}));
+      return sendJson(res,200,{ok:true,problems});
+    }catch(error){return sendJson(res,503,{ok:false,error:error.message||'Banco de problemas no disponible'});}
+  }
+  if(url==='/api/maestro/problems'&&req.method==='POST'){
+    if(!requireAdmin(req,res))return;
+    if(!problemBankService)return sendJson(res,503,{ok:false,error:'Banco de problemas no disponible'});
+    return readBody(req,res,body=>{
+      let input;try{input=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida'});}
+      try{return sendJson(res,201,{ok:true,...problemBankService.add(input)});}
+      catch(error){const message=error.message||'No se pudo registrar el problema';return sendJson(res,/ya existe/.test(message)?409:422,{ok:false,error:message});}
+    });
+  }
+  if(url==='/api/maestro/problems/validate'&&req.method==='POST'){
+    if(!requireAdmin(req,res))return;
+    if(!problemBankService)return sendJson(res,503,{ok:false,error:'Banco de problemas no disponible'});
+    return readBody(req,res,body=>{
+      let input;try{input=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida'});}
+      try{return sendJson(res,200,{ok:true,...problemBankService.validate(input)});}
+      catch(error){return sendJson(res,422,{ok:false,error:error.message||'No se pudo revisar el problema'});}
+    });
+  }
+  const problemIdMatch=url.match(/^\/api\/maestro\/problems\/([^/]+)$/);
+  if(problemIdMatch&&req.method==='PATCH'){
+    if(!requireAdmin(req,res))return;
+    if(!problemBankService)return sendJson(res,503,{ok:false,error:'Banco de problemas no disponible'});
+    return readBody(req,res,body=>{
+      let input;try{input=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida'});}
+      let id;try{id=decodeURIComponent(problemIdMatch[1]);}catch(_){return sendJson(res,400,{ok:false,error:'Identificador inválido'});}
+      try{return sendJson(res,200,{ok:true,...problemBankService.update(id,input)});}
+      catch(error){const message=error.message||'No se pudo actualizar el problema';return sendJson(res,/no encontrado/.test(message)?404:/ya existe/.test(message)?409:422,{ok:false,error:message});}
+    });
+  }
+  if(problemIdMatch&&req.method==='DELETE'){
+    if(!requireAdmin(req,res))return;
+    if(!problemBankService)return sendJson(res,503,{ok:false,error:'Banco de problemas no disponible'});
+    let id;try{id=decodeURIComponent(problemIdMatch[1]);}catch(_){return sendJson(res,400,{ok:false,error:'Identificador inválido'});}
+    try{return sendJson(res,200,{ok:true,...problemBankService.remove(id)});}
+    catch(error){
+      const message=error.message||'No se pudo eliminar el problema';
+      // M26: el problema lo usan pruebas sin cerrar: 409 con la lista para que el maestro sepa cuáles.
+      if(error.code==='PROBLEM_IN_USE')return sendJson(res,409,{ok:false,error:message,code:'PROBLEM_IN_USE',usedBy:Array.isArray(error.usedBy)?error.usedBy:[]});
+      return sendJson(res,/no encontrado/.test(message)?404:/no se puede eliminar/.test(message)?409:422,{ok:false,error:message});
+    }
+  }
   if(req.method==='POST'&&url==='/api/players/coinrob'){
     return sendJson(res,410,{ok:false,error:'El robo de monedas se liquida desde la partida.'});
   }
   if(req.method==='POST'&&url==='/api/ranking/exam-pdf'){
     return readBody(req,res,async body=>{
-      let data={};try{data=JSON.parse(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
+      let data={};try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
       if(typeof data.html!=='string'||!data.html.trim())return sendJson(res,400,{ok:false,error:'Reporte vacio'});
       try{
         const pdf=await renderRankingPdf(data.html);
@@ -73,7 +150,7 @@ function createHttpAdminRoutes(context) {
       catch(e){return sendJson(res,/no encontrado/.test(e.message)?404:422,{ok:false,error:e.message});}
     }
     return readBody(req,res,body=>{
-      let data={};try{data=body?JSON.parse(body):{};}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      let data={};try{data=body?parseJsonObject(body):{};}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
       try{
         if(req.method==='POST'&&!groupMatch[1])return sendJson(res,201,{ok:true,...groupService.create({...data,actor:'admin'})});
         if(req.method==='PATCH'&&groupMatch[1])return sendJson(res,200,{ok:true,...groupService.update({...data,groupId:groupMatch[1],actor:'admin'})});
@@ -117,8 +194,14 @@ function createHttpAdminRoutes(context) {
     res.end(buildRankingCsv(loadRanking())); // BOM for Excel UTF-8
     return;
   }
-  if(req.method==='GET'&&url==='/api/ranking'){
-    res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
+  // El historial completo es del maestro (resumen + detalle aparte); el alumno solo recibe el suyo con su sesión.
+  if(req.method==='GET'&&(url==='/api/ranking'||url==='/api/ranking/details'||url==='/api/student/ranking')){
+    let ownRows=null;
+    if(url==='/api/student/ranking'){
+      const accountPlayerId=getStudentAccountId(req);
+      if(!accountPlayerId) return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+      ownRows=rows=>filterStudentRows(rows,loadPlayers(),accountPlayerId);
+    }else if(!requireAdmin(req,res)) return;
     const testsById=new Map();
     const attemptsById=new Map();
     const questionDetailFromAttempt=attempt=>{
@@ -129,29 +212,46 @@ function createHttpAdminRoutes(context) {
       return questions.reduce((out,q)=>{
         const answer=answersById.get(q.questionId),op=q.op||'×';
         if(!out[op]) out[op]=[];
-        out[op].push({table:q.table??q.a??null,a:q.a??null,b:q.b??null,question:`${q.a??''} ${op} ${q.b??''}`.trim(),status:answer?.timeout===true||answer?.status==='timeout'?'timeout':answer?.corrected===true?'correct':answer?'wrong':'timeout'});
+        out[op].push({questionId:q.questionId||null,operation:op,mode:['individual','operations','problems'].includes(q.questionMode)?q.questionMode:'unclassified',problemKind:q.problemKind||null,answerMode:q.answerMode||null,table:q.table??q.a??null,a:q.a??null,b:q.b??null,dividend:q._divA??null,question:q.problem||q.text||`${q.a??''} ${op} ${q.b??''}`.trim(),studentAnswer:q.questionMode==='operations'?null:(answer?.answer??null),expectedAnswer:q.answer??null,elapsedMs:Number.isFinite(Number(answer?.elapsedMs))?Number(answer.elapsedMs):null,status:answer?.timeout===true||answer?.status==='timeout'?'timeout':answer?.corrected===true?'correct':answer?'wrong':'timeout'});
         return out;
       },{});
     };
     try{ (testService?.list?.()||[]).forEach(test=>{ const title=test.title||test.configuration?.title||test.configurationSnapshot?.title||test.folio; if(test.testId&&title) testsById.set(String(test.testId),String(title)); (testService?.listAttempts?.(test.testId)||[]).forEach(attempt=>attemptsById.set(String(attempt.attemptId),attempt)); }); }catch(_){ }
+    const currentPlayers=loadPlayers();
+    const identityMap=buildLegacyIdentityMap(currentPlayers);
+    const playersByName=new Map();
+    const playersByAccountId=new Map();
+    currentPlayers.forEach(player=>{
+      const name=String(player?.name||'').trim().toLocaleLowerCase();
+      if(name) playersByName.set(name,player);
+      const accountPlayerId=resolveAccountPlayerId(player,identityMap);
+      if(accountPlayerId) playersByAccountId.set(String(accountPlayerId),player);
+      if(player?.id) playersByAccountId.set(String(player.id),player);
+    });
     const ranking=loadRanking().map(row=>{
       const attempt=attemptsById.get(String(row?.attemptId));
       const snapshot=attempt?.progress?.studentSnapshot||{};
       const next={...row};
+      const accountPlayerId=next.accountPlayerId||attempt?.accountPlayerId;
+      const accountPlayer=accountPlayerId?playersByAccountId.get(String(accountPlayerId)):null;
+      if((!next.name||next.name==='?')&&accountPlayer?.name) next.name=accountPlayer.name;
       if((!next.name||next.name==='?')&&snapshot.name) next.name=snapshot.name;
       if(!next.grade&&snapshot.grade) next.grade=snapshot.grade;
+      if(!next.grade){ const player=accountPlayer||playersByName.get(String(next.name||'').trim().toLocaleLowerCase()); if(player?.grade) next.grade=player.grade; }
       if((!next.questionDetail||!Object.keys(next.questionDetail).length)&&attempt){ const detail=questionDetailFromAttempt(attempt); if(detail&&Object.keys(detail).length) next.questionDetail=detail; }
       if(!next.testTitle&&testsById.has(String(next.testId))) next.testTitle=testsById.get(String(next.testId));
       return next;
     });
-    res.end(JSON.stringify(ranking));
+    const payload=ownRows?ownRows(ranking):url==='/api/ranking/details'?toRankingDetails(ranking):ranking.map(toRankingSummary);
+    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
+    res.end(JSON.stringify(payload));
     return;
   }
 
   // ── Estado de conexiones WS (pestaña Conexión del maestro) ──
   if(req.method==='POST'&&url==='/api/connections'){
     readBody(req, res, body=>{
-      let parsed={}; try{ parsed=JSON.parse(body||'{}'); }catch(e){}
+      let parsed={}; try{ parsed=parseJsonObject(body||'{}'); }catch(e){}
       if(!requireAdmin(req,res,parsed)) return;
       const now=Date.now();
       const conns=[];
@@ -185,7 +285,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/maestro/auth'){
     readBody(req, res, body=>{
       try{
-        const {username,password}=JSON.parse(body);
+        const {username,password}=parseJsonObject(body);
         if(username!==adminState.username||password!==adminState.password){ sendJson(res,401,{ok:false}); return; }
       }catch(e){ sendJson(res,401,{ok:false}); return; }
       sendJson(res,200,{ok:true});
@@ -204,7 +304,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/maestro/config'){
     readBody(req, res, body=>{
       try{
-        const {currentPassword,newUsername,newPassword}=JSON.parse(body);
+        const {currentPassword,newUsername,newPassword}=parseJsonObject(body);
         if(!requireAdmin(req,res,{currentPassword})){ return; }
         if(newUsername) adminState.username=newUsername.trim();
         if(newPassword) adminState.password=newPassword;
@@ -220,7 +320,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/ranking/clear'){
     readBody(req, res, body=>{
       let parsed;
-      try{ parsed=JSON.parse(body); }catch(e){ sendJson(res,401,{ok:false}); return; }
+      try{ parsed=parseJsonObject(body); }catch(e){ sendJson(res,401,{ok:false}); return; }
       if(!requireAdmin(req,res,parsed)) return;
       saveRanking([]);
       L.rank('Ranking limpiado manualmente');
@@ -234,7 +334,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/ranking/clear-student'){
     readBody(req, res, body=>{
       let parsed;
-      try{ parsed=JSON.parse(body); }catch(e){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); return; }
+      try{ parsed=parseJsonObject(body); }catch(e){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); return; }
       const {password,name}=parsed;
       if(!requireAdmin(req,res,parsed)) return;
       if(!name){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); return; }
@@ -253,7 +353,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/ranking/delete-game'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {id}=parsed;
         if(!id){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); return; }
@@ -267,11 +367,28 @@ function createHttpAdminRoutes(context) {
     return;
   }
 
+  // Eliminar varios resultados de una sola escritura para no dejar sesiones a medias.
+  if(req.method==='POST'&&url==='/api/ranking/delete-games'){
+    readBody(req, res, body=>{
+      try{
+        const parsed=parseJsonObject(body);
+        if(!requireAdmin(req,res,parsed)) return;
+        const ids=Array.isArray(parsed.ids)?parsed.ids.filter(id=>id!==null&&id!==undefined&&String(id)!==''):[];
+        if(!ids.length||ids.length>500){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'La selección de partidas no es válida.'})); return; }
+        const result=removeRankingResults(loadRanking(),ids);
+        if(result.removed>0){ saveRanking(result.ranking); L.rank(`${result.removed} resultados del ranking eliminados en bloque`); }
+        res.writeHead(200,{'Content-Type':'application/json'});
+        res.end(JSON.stringify({ok:true,removed:result.removed}));
+      }catch(e){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); }
+    });
+    return;
+  }
+
   // ── Guardar checkpoint de partida en curso (sendBeacon del cliente) ──
   if(req.method==='POST'&&url==='/api/ranking/import'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         const {password}=parsed;
         const rows=Array.isArray(parsed.rows)?parsed.rows:[];
         if(!requireAdmin(req,res,parsed)) return;
@@ -296,7 +413,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/ranking/checkpoint'){
     readBody(req, res, body=>{
       try{
-        const msg=JSON.parse(body);
+        const msg=parseJsonObject(body);
         const saved=persistCheckpoint(msg,msg.name||'?');
         if(saved.saved) L.rank(`Checkpoint incompleto: ${msg.name} (${msg.gameMode} ${msg.gameType})`);
         res.writeHead(204); res.end();
@@ -309,7 +426,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url.startsWith('/api/cmd/')){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {action,playerId}=parsed;
         const session=findActiveSession(gameSessions,playerId);
@@ -337,7 +454,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/cmd/all'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {action,grade}=parsed;
         let count=0;
@@ -363,12 +480,12 @@ function createHttpAdminRoutes(context) {
     res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
     res.end(JSON.stringify(players.map(p=>{
       const {avgPct}=calculatePlayerAverages(ranking,p.name);
-      return {...buildPlayerProfile(p),accountPlayerId:resolveAccountPlayerId(p,identityMap),avgPct};
+      return {...withMedalLevel(p,ranking),accountPlayerId:resolveAccountPlayerId(p,identityMap),avgPct};
     })));
     return;
   }
 
-  // ── Ver PIN de alumno (solo maestro) ──
+  // ── Verificar si el alumno tiene contraseña configurada (sin revelar secreto) ──
   if(req.method==='GET'&&url.startsWith('/api/players/get-pin')){
     const _qs=new URL('http://x'+req.url).searchParams;
     const id=_qs.get('id')||'';
@@ -377,7 +494,7 @@ function createHttpAdminRoutes(context) {
     const player=findPlayerById(players,id);
     if(!player){ res.writeHead(404,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false})); return; }
     res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
-    res.end(JSON.stringify({ok:true,pin:player.pin}));
+    res.end(JSON.stringify({ok:true,configured:Boolean(player.passwordHash||player.pin)}));
     return;
   }
 
@@ -390,11 +507,12 @@ function createHttpAdminRoutes(context) {
     const rows=players.map(p=>{
       const {avgScore,avgPct}=calculatePlayerAverages(ranking,p.name);
       const experiencia=getPlayerExperience(p);
-      const lvl=getPlayerLevel(experiencia);
+      const medalPoints=getCurrentMedalPoints(ranking,p.name);
+      const medalLevel=getMedalLevel(medalPoints);
       return [
         `"${(p.name||'').replace(/"/g,'""')}"`,
         `"${(p.grade||'').replace(/"/g,'""')}"`,
-        p.aureos||0, experiencia, lvl.level+' '+lvl.name,
+        p.aureos||0, experiencia, String(medalLevel),
         p.gamesPlayed||0, avgScore, avgPct+'%',
         (p.dailyStreak||{}).current||0,
         (p.achievements||[]).length
@@ -409,17 +527,17 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/register'){
     readBody(req, res, body=>{
       try{
-        const input=JSON.parse(body);
+        const input=parseJsonObject(body);
         const players=loadPlayers();
         const registration=preparePlayerRegistration(players,input);
         if(!registration.ok){
-          res.writeHead(registration.error===REGISTRATION_REQUIRED_ERROR?400:200,{'Content-Type':'application/json'});
+          res.writeHead([REGISTRATION_REQUIRED_ERROR,INVALID_PLAYER_NAME_ERROR].includes(registration.error)?400:200,{'Content-Type':'application/json'});
           res.end(JSON.stringify(registration)); return;
         }
-        const {name,pin}=input;
+        const {name}=input;
         const newPlayer=registration.player;
         players.push(newPlayer); savePlayers(players);
-        L.game(`Jugador registrado: ${name} (PIN:${pin})`);
+        L.game(`Jugador registrado: ${name}`);
         maestroClients.forEach(mc=>{ if(mc.readyState===WebSocket.OPEN) mc.send(JSON.stringify({type:'students_updated',newUser:name})); });
         res.writeHead(200,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:true,player:{id:newPlayer.id,name:newPlayer.name,grade:newPlayer.grade||'',groupLabel:newPlayer.groupLabel||'',aureos:0,experiencia:0,inventory:{}}}));
@@ -431,29 +549,13 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/login'){
     readBody(req, res, body=>{
       try{
-        const {name,pin}=JSON.parse(body);
+        const input=parseJsonObject(body),name=input.name,password=input.password??input.pin;
         const players=loadPlayers();
-        const player=authenticatePlayer(players,name,pin);
-        if(!player){ res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'PIN incorrecto'})); return; }
+        const player=authenticatePlayer(players,name,String(password??''));
+        if(!player){ res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'Contraseña incorrecta'})); return; }
+        if(consumePasswordMigrationFlag(player))savePlayers(players);
         res.writeHead(200,{'Content-Type':'application/json'});
-        res.end(JSON.stringify({ok:true,player:buildPlayerProfile(player)}));
-      }catch(e){ res.writeHead(400); res.end('{}'); }
-    }); return;
-  }
-
-  // ── Sincronizar Áureos (toma el máximo) ──
-  if(req.method==='POST'&&url==='/api/players/sync'){
-    readBody(req, res, body=>{
-      try{
-        const {id,aureos}=JSON.parse(body);
-        const players=loadPlayers();
-        const player=findPlayerById(players,id);
-        if(!player){ res.writeHead(404); res.end('{}'); return; }
-        ensurePlayerExperience(player);
-        player.aureos=Math.max(player.aureos||0,aureos||0);
-        savePlayers(players);
-        res.writeHead(200,{'Content-Type':'application/json'});
-        res.end(JSON.stringify({ok:true,aureos:player.aureos}));
+        res.end(JSON.stringify({ok:true,player:withMedalLevel(player,loadRanking())}));
       }catch(e){ res.writeHead(400); res.end('{}'); }
     }); return;
   }
@@ -472,7 +574,7 @@ function createHttpAdminRoutes(context) {
           aureosmagnet:15, streakbreak:25, aura:65, sticker:10,
           hint:20, antidote:20, mirrorchallenge:30,
         };
-        const {id,powerId}=JSON.parse(body);
+        const {id,powerId}=parseJsonObject(body);
         const cost=POWER_COSTS[powerId];
         if(!cost){ res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'Poder no válido'})); return; }
         const players=loadPlayers();
@@ -484,6 +586,7 @@ function createHttpAdminRoutes(context) {
         logAureosTx(player,-cost,'compra_poder:'+powerId);
         addPlayerInventoryItem(player,powerId);
         savePlayers(players);
+        broadcastWalletUpdate?.(player);
         L.game(`${player.name} compró poder [${powerId}] por ${cost} Áureos`);
         res.writeHead(200,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:true,aureos:player.aureos,inventory:player.inventory}));
@@ -496,7 +599,7 @@ function createHttpAdminRoutes(context) {
     const pid=url.split('/').pop();
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body||'{}');
+        const parsed=parseJsonObject(body||'{}');
         if(!requireAdmin(req,res,parsed)) return;
         const players=loadPlayers();
         const idx=findPlayerIndexById(players,pid);
@@ -514,7 +617,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/admin-aureos'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {id,aureos}=parsed;
         const players=loadPlayers();
@@ -539,7 +642,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/admin-power'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {id,powerId,qty}=parsed;
         const players=loadPlayers();
@@ -561,7 +664,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/add-aureos'){
     readBody(req, res, body=>{
       try{
-        const {id,amount}=JSON.parse(body);
+        const {id,amount}=parseJsonObject(body);
         if(!Number.isFinite(amount)||amount<=0){ res.writeHead(400); res.end('{}'); return; }
         const players=loadPlayers();
         const player=findPlayerById(players,id);
@@ -583,7 +686,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/use-power'){
     readBody(req, res, body=>{
       try{
-        const {id,powerId}=JSON.parse(body);
+        const {id,powerId}=parseJsonObject(body);
         const players=loadPlayers();
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end('{}'); return; }
@@ -607,14 +710,17 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/admin-pin'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
-        const {id,pin}=parsed;
-        const normalizedPin=normalizeAdminPin(pin);
+        const {id}=parsed,password=parsed.newPassword??parsed.pin??(req.headers['x-admin-password']?parsed.password:'');
+        const normalizedPin=normalizeAdminPin(password);
         if(!normalizedPin.ok){ res.writeHead(400); res.end(JSON.stringify(normalizedPin)); return; }
         const players=loadPlayers();
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end(JSON.stringify({ok:false,error:'Jugador no encontrado'})); return; }
+        const changed=!verifyPlayerPassword(player,normalizedPin.pin);
+        if(changed&&!pinChangeNotifications)return sendJson(res,503,{ok:false,error:'Avisos de PIN no disponibles; no se modificó el PIN.'});
+        if(changed)pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'teacher'});
         updatePlayerPin(player,normalizedPin.pin);
         savePlayers(players);
         L.panel(`Maestro cambió PIN de ${player.name}`);
@@ -628,7 +734,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/admin-grade'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {id,grade}=parsed;
         const players=loadPlayers();
@@ -639,6 +745,26 @@ function createHttpAdminRoutes(context) {
         L.panel(`Maestro cambió grado de ${player.name} a "${player.grade||'sin grado'}"`);
         res.writeHead(200,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:true,grade:player.grade}));
+      }catch(e){ res.writeHead(400); res.end('{}'); }
+    }); return;
+  }
+
+  // ── Cambiar grupo visible de alumno por maestro ──
+  if(req.method==='POST'&&url==='/api/players/admin-group-label'){
+    readBody(req, res, body=>{
+      try{
+        const parsed=parseJsonObject(body);
+        if(!requireAdmin(req,res,parsed)) return;
+        const {id,groupLabel}=parsed;
+        if(typeof groupLabel!=='string'||groupLabel.trim().length>40){ res.writeHead(400,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'Grupo inválido'})); return; }
+        const players=loadPlayers();
+        const player=findPlayerById(players,id);
+        if(!player){ res.writeHead(404); res.end(JSON.stringify({ok:false,error:'Jugador no encontrado'})); return; }
+        player.groupLabel=groupLabel.trim();
+        savePlayers(players);
+        L.panel(`Maestro cambió grupo de ${player.name} a "${player.groupLabel||'sin grupo'}"`);
+        res.writeHead(200,{'Content-Type':'application/json'});
+        res.end(JSON.stringify({ok:true,groupLabel:player.groupLabel}));
       }catch(e){ res.writeHead(400); res.end('{}'); }
     }); return;
   }
@@ -656,7 +782,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/aureos-log/clear'){
     readBody(req,res,body=>{
       try{
-        const parsed=JSON.parse(body||'{}');
+        const parsed=parseJsonObject(body||'{}');
         if(!requireAdmin(req,res,parsed)) return;
         const {name,grade,date}=parsed;
         const nameLow=(name||'').toLowerCase().trim();
@@ -683,7 +809,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/aureos-reset'){
     readBody(req,res,body=>{
       try{
-        const parsed=JSON.parse(body||'{}');
+        const parsed=parseJsonObject(body||'{}');
         if(!requireAdmin(req,res,parsed)) return;
         const players=loadPlayers();
         const affected=players.filter(p=>(Number(p.aureos)||0)!==0);
@@ -726,7 +852,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/bulk-aureos'){
     readBody(req, res, body=>{
       try{
-        const parsed=JSON.parse(body);
+        const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
         const {grade,amount}=parsed;
         const n=Math.max(1,Math.round(Number(amount))||1);
@@ -747,20 +873,9 @@ function createHttpAdminRoutes(context) {
     }); return;
   }
 
-  // ── Guardar color de tema del alumno ──
+  // El selector gratuito anterior se retiró; los temas ahora requieren la sesión HTTP y el catálogo autenticado.
   if(req.method==='POST'&&url==='/api/players/set-color'){
-    readBody(req, res, body=>{
-      try{
-        const {id,color}=JSON.parse(body);
-        const players=loadPlayers();
-        const player=findPlayerById(players,id);
-        if(!player){ res.writeHead(404); res.end('{}'); return; }
-        updatePlayerThemeColor(player,color);
-        savePlayers(players);
-        res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
-        res.end(JSON.stringify({ok:true,themeColor:player.themeColor}));
-      }catch(e){ res.writeHead(400); res.end('{}'); }
-    }); return;
+    return sendJson(res,410,{ok:false,error:'El selector antiguo fue retirado; administra tus temas desde Perfil → Sistema.'});
   }
 
   // ── Comprar cosmético (accesorio de avatar) con Áureos ──
@@ -791,7 +906,7 @@ function createHttpAdminRoutes(context) {
           freckles:35,clown:40,piggy:45,witch:50,
           green:50,orange:50,cyan:60,silver:70,
         };
-        const {id,item}=JSON.parse(body);
+        const {id,item}=parseJsonObject(body);
         const cost=COSMETIC_PRICES[item];
         if(!cost){ res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'Accesorio no válido'})); return; }
         const players=loadPlayers();
@@ -805,6 +920,7 @@ function createHttpAdminRoutes(context) {
         logAureosTx(player,-cost,'compra_cosmetico:'+item);
         unlockPlayerCosmetic(player,item);
         savePlayers(players);
+        broadcastWalletUpdate?.(player);
         res.writeHead(200,{'Content-Type':'application/json','Access-Control-Allow-Origin':'*'});
         res.end(JSON.stringify({ok:true,aureos:player.aureos,item}));
       }catch(e){ res.writeHead(400); res.end('{}'); }
@@ -814,7 +930,7 @@ function createHttpAdminRoutes(context) {
   if(req.method==='POST'&&url==='/api/players/set-avatar'){
     readBody(req, res, body=>{
       try{
-        const {id,avatar}=JSON.parse(body);
+        const {id,avatar}=parseJsonObject(body);
         const players=loadPlayers();
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end('{}'); return; }

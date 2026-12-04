@@ -14,7 +14,7 @@ async function start(dir) {
   const port = await getFreePort();
   const child = spawn(process.execPath, ['server.js'], { cwd: process.cwd(), windowsHide: true, stdio: 'ignore', env: { ...process.env, PORT: String(port), MATH_ATTACK_DATA_PATH: dir, MATH_ATTACK_TESTS_PATH: path.join(dir, 'pruebas.json') } });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(`${base}/api/ranking`)).ok) return { child, base }; } catch (_) {} await wait(100); }
+  for (let i = 0; i < 60; i += 1) { try { if ((await fetch(`${base}/api/ranking/avatars`)).ok) return { child, base }; } catch (_) {} await wait(100); }
   child.kill('SIGINT'); throw Error('servidor temporal no inicio');
 }
 async function json(response) { return { status: response.status, body: await response.json() }; }

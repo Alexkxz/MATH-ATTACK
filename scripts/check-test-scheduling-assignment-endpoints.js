@@ -89,7 +89,7 @@ const bodyOf = response => response.json();
       body: JSON.stringify({
         title: 'Programación HTTP ficticia',
         creator,
-        configuration: { grade: '5° Primaria' },
+        configuration: { grade: '5° Primaria', tables: [2], total: 5 },
       }),
     });
     assert.equal(created.status, 201);
@@ -116,6 +116,10 @@ const bodyOf = response => response.json();
     });
     assert.equal(invalidDate.status, 422);
 
+    // Programar exige un alumno elegible: se asigna antes de programar.
+    const preAssigned = await json(server.base, assignmentsUrl, { method: 'PUT', headers: auth, body: JSON.stringify({ assignments: [{ targetType: 'student', accountPlayerId: student }] }) });
+    assert.equal(preAssigned.status, 200);
+
     const scheduled = await json(server.base, scheduleUrl, {
       method: 'POST', headers: auth,
       body: JSON.stringify({
@@ -139,6 +143,8 @@ const bodyOf = response => response.json();
     assert.match(tooEarlyBody.error, /too early/);
     assert.equal(tooEarlyBody.ok, false);
 
+    // Se retira al unico destinatario de la prueba ya programada para ejercitar la negativa de activacion.
+    assert.equal((await json(server.base, assignmentsUrl, { method: 'PUT', headers: auth, body: JSON.stringify({ assignments: [] }) })).status, 200);
     // El servidor debe negar activación si no hay un destinatario compatible.
     const noRecipients = await json(server.base, stateUrl, {
       method: 'POST', headers: auth,

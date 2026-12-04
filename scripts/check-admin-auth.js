@@ -26,7 +26,7 @@ async function expectStatus(label, pathname, expected, options = {}) {
 }
 
 async function main() {
-  const testServer = await startTestServer({ waitPath: '/api/ranking' });
+  const testServer = await startTestServer({ waitPath: '/api/ranking/avatars' });
   const { server } = testServer;
   BASE_URL = testServer.baseUrl;
 
@@ -34,7 +34,10 @@ async function main() {
     const password = getAdminPassword();
     const jsonHeaders = { 'Content-Type': 'application/json' };
 
-    await expectStatus('ranking publico', '/api/ranking', 200);
+    await expectStatus('ranking sin auth bloqueado', '/api/ranking', 401);
+    await expectStatus('detalle de ranking sin auth bloqueado', '/api/ranking/details', 401);
+    await expectStatus('ranking del alumno sin sesion bloqueado', '/api/student/ranking', 401);
+    await expectStatus('ranking con auth permitido', '/api/ranking?pwd=' + encodeURIComponent(password), 200);
     await expectStatus('estado examen publico para alumnos', '/api/exam/status', 200);
     await expectStatus('logros publicos para alumnos', '/api/achievements', 200);
 

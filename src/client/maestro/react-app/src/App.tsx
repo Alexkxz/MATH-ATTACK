@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArcadeHeader } from './components/ArcadeHeader';
+import { ArcadeHeader, PinChangeNotification } from './components/ArcadeHeader';
 import { ArcadeScoreboard } from './components/ArcadeScoreboard';
 import { ArcadeTabNav, TabKey } from './components/ArcadeTabNav';
 import { StudentsTab } from './components/StudentsTab';
 import { LiveGameTab } from './components/LiveGameTab';
 import { TestsCenterTab } from './components/TestsCenterTab';
+import { ProblemsBankTab } from './components/ProblemsBankTab';
 import { TransactionsTab } from './components/TransactionsTab';
 import { ConnectionsTab } from './components/ConnectionsTab';
 import { SettingsTab } from './components/SettingsTab';
@@ -55,17 +56,15 @@ export default function App() {
   const [toast, setToast] = useState<{text:string;type:'success'|'warn'|'info'}|null>(null);
   const [error, setError] = useState('');
   const [online, setOnline] = useState(false);
+  const [pinNotifications, setPinNotifications] = useState<PinChangeNotification[]>([]);
+  const [unreadPinNotifications, setUnreadPinNotifications] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [editModal, setEditModal] = useState<{isOpen:boolean;type:EditValueType;title:string;hint:string;initialValue:string|number;onSave:(value:string|number)=>void}>({isOpen:false,type:'aureos',title:'',hint:'',initialValue:0,onSave:()=>{}});
 
   const notify = (text:string, type:'success'|'warn'|'info'='success') => { setToast({text,type}); window.setTimeout(()=>setToast(null),3500); };
   const loadStudents = useCallback(async () => {
     const data = await adminRequest<any[]>('/api/players');
-    const players = await Promise.all(data.map(async raw => {
-      const player = mapPlayer(raw);
-      try { const pin = await adminRequest<{pin:string}>(`/api/players/get-pin?id=${encodeURIComponent(player.id)}`); player.pin = pin.pin || ''; } catch {}
-      return player;
-    }));
-    setStudents(players);
+    setStudents(data.map(mapPlayer));
   }, []);
   const loadEconomy = useCallback(async () => {
     const [logData, connectionData] = await Promise.all([
@@ -76,10 +75,26 @@ export default function App() {
     setConnections((connectionData.connections||[]).map((c:any)=>({...c,id:String(c.playerId||c.id),type:c.type==='maestro'?'maestro':'player'})));
     setLogs((connectionData.log||[]).map((l:any,i:number)=>({id:String(l.id||i),ts:Number(l.ts||Date.now()),evType:l.evType||l.type||'connect',msg:l.msg||l.message||l.name||'Actividad de conexión'})));
   }, []);
+  const loadPinNotifications = useCallback(async () => {
+    try {
+      const data=await adminRequest<{notifications:PinChangeNotification[];unreadCount:number}>('/api/maestro/pin-change-notifications');
+      setPinNotifications(Array.isArray(data.notifications)?data.notifications:[]);
+      setUnreadPinNotifications(Number(data.unreadCount)||0);
+    } catch {}
+  },[]);
   const refreshAll = useCallback(async()=>{
-    try { await Promise.all([loadStudents(),loadEconomy()]); setError(''); }
+    try { await Promise.all([loadStudents(),loadEconomy(),loadPinNotifications()]); setError(''); }
     catch(e:any) { setError(e.message||'No se pudieron cargar los datos del servidor.'); }
-  },[loadStudents,loadEconomy]);
+  },[loadStudents,loadEconomy,loadPinNotifications]);
+
+  const openPinNotifications = async () => {
+    setNotificationsOpen(true);
+    try {
+      const data=await adminRequest<{notifications:PinChangeNotification[];unreadCount:number}>('/api/maestro/pin-change-notifications/read',{method:'POST',body:JSON.stringify({})});
+      setPinNotifications(Array.isArray(data.notifications)?data.notifications:[]);
+      setUnreadPinNotifications(Number(data.unreadCount)||0);
+    } catch(e:any) { notify(e.message||'No se pudieron cargar los avisos','warn'); }
+  };
 
   useEffect(()=>{ if(!isAuthenticated)return; void refreshAll(); const id=window.setInterval(()=>void refreshAll(),12000); return ()=>window.clearInterval(id); },[isAuthenticated,refreshAll]);
   useEffect(()=>{
@@ -87,9 +102,9 @@ export default function App() {
     const protocol=location.protocol==='https:'?'wss:':'ws:';
     const socket=new WebSocket(`${protocol}//${location.host}/ws-maestro`);
     socket.onopen=()=>setOnline(true); socket.onclose=()=>setOnline(false); socket.onerror=()=>setOnline(false);
-    socket.onmessage=event=>{ try { const message=JSON.parse(event.data); if(message.type==='panel_state'){setSessions((message.sessions||[]).map(activeSession));setOperationStats(message.opStats||{});} if(message.type==='students_updated')void loadStudents(); } catch {} };
+    socket.onmessage=event=>{ try { const message=JSON.parse(event.data); if(message.type==='panel_state'){setSessions((message.sessions||[]).map(activeSession));setOperationStats(message.opStats||{});} if(message.type==='students_updated'){void loadStudents();void loadEconomy();} } catch {} };
     return ()=>socket.close();
-  },[isAuthenticated,loadStudents]);
+  },[isAuthenticated,loadStudents,loadEconomy]);
 
   const auth = async (username:string,password:string) => {
     try {
@@ -102,8 +117,8 @@ export default function App() {
 
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
-  const addStudent=(name:string,grade:string,pin:string,groupLabel:string)=>void run(async()=>{
-    await adminRequest('/api/players/register',{method:'POST',body:JSON.stringify({name,grade,pin,groupLabel})});
+  const addStudent=(name:string,grade:string,password:string,groupLabel:string)=>void run(async()=>{
+    await adminRequest('/api/players/register',{method:'POST',body:JSON.stringify({name,grade,password,groupLabel})});
   },`Alumno ${name} registrado`);
   const deleteStudent=(id:string,name:string)=>setConfirmation({
     title:'ELIMINAR ALUMNO',
@@ -116,7 +131,8 @@ export default function App() {
     const jobs:Promise<unknown>[]=[];
     if(old.aureos!==updated.aureos)jobs.push(adminRequest('/api/players/admin-aureos',{method:'POST',body:JSON.stringify({id:updated.id,aureos:updated.aureos})}));
     if(old.grade!==updated.grade)jobs.push(adminRequest('/api/players/admin-grade',{method:'POST',body:JSON.stringify({id:updated.id,grade:updated.grade})}));
-    if(old.pin!==updated.pin)jobs.push(adminRequest('/api/players/admin-pin',{method:'POST',body:JSON.stringify({id:updated.id,pin:updated.pin})}));
+    if((old.groupLabel||'')!==(updated.groupLabel||''))jobs.push(adminRequest('/api/players/admin-group-label',{method:'POST',body:JSON.stringify({id:updated.id,groupLabel:updated.groupLabel||''})}));
+    if(updated.newPassword)jobs.push(adminRequest('/api/players/admin-pin',{method:'POST',body:JSON.stringify({id:updated.id,newPassword:updated.newPassword})}));
     const ids=new Set([...Object.keys(old.inventory||{}),...Object.keys(updated.inventory||{})]);
     ids.forEach(powerId=>{const qty=Number(updated.inventory?.[powerId]||0);if(qty!==Number(old.inventory?.[powerId]||0))jobs.push(adminRequest('/api/players/admin-power',{method:'POST',body:JSON.stringify({id:updated.id,powerId,qty})}));});
     if(!jobs.length)return; void run(()=>Promise.all(jobs),`Perfil de ${updated.name} actualizado`);
@@ -162,7 +178,7 @@ export default function App() {
     {!isAuthenticated&&<ArcadeLoginOverlay onSuccess={auth} studentsCount={students.length}/>}
     {projectorMode&&<ProjectorView sessions={sessions} onExit={()=>setProjectorMode(false)}/>}
     <div className="relative z-10 flex flex-col min-h-screen">
-      <ArcadeHeader crtActive={crtActive} onToggleCrt={()=>setCrtActive(!crtActive)} audioActive={audioActive} onToggleAudio={()=>{const next=!audioActive;setAudioActive(next);arcadeAudio.enabled=next;}} projectorMode={projectorMode} onToggleProjector={()=>setProjectorMode(!projectorMode)} connected={online} ping={null}/>
+      <ArcadeHeader crtActive={crtActive} onToggleCrt={()=>setCrtActive(!crtActive)} audioActive={audioActive} onToggleAudio={()=>{const next=!audioActive;setAudioActive(next);arcadeAudio.enabled=next;}} projectorMode={projectorMode} onToggleProjector={()=>setProjectorMode(!projectorMode)} connected={online} ping={null} pinNotifications={pinNotifications} unreadPinNotifications={unreadPinNotifications} notificationsOpen={notificationsOpen} onOpenNotifications={()=>void openPinNotifications()} onCloseNotifications={()=>setNotificationsOpen(false)}/>
       {toast&&<div className="fixed bottom-6 right-6 z-50 px-5 py-3 rounded-lg border-2 bg-[#090616] font-['Press_Start_2P'] text-[9px] border-cyan-400 text-cyan-300">{toast.text}</div>}
       {(error||!online)&&isAuthenticated&&<div className="relative z-20 mx-auto mt-2 max-w-7xl px-4 text-xs text-amber-300">{error||'Conectando con el servidor…'}</div>}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-4">
@@ -172,6 +188,7 @@ export default function App() {
           {activeTab==='alumnos'&&<StudentsTab students={students} onlineStudentNames={onlineStudentNames} onAddStudentClick={()=>setIsAddStudentOpen(true)} onBulkAureosClick={()=>setIsBulkAureosOpen(true)} onOpenHistory={student=>void run(async()=>{const history=await adminRequest<any[]>(`/api/students/history?name=${encodeURIComponent(student.name)}`);setHistoryStudent({...student,history} as any);},'Historial cargado')} onDeleteStudent={deleteStudent} onOpenEditModal={(type,title,hint,initialValue,onSave)=>setEditModal({isOpen:true,type,title,hint,initialValue,onSave})} onUpdateStudent={updateStudent} onExportCsv={()=>window.location.assign('/api/players/export?pwd='+encodeURIComponent(sessionStorage.getItem('maestroPwd')||''))}/>}
           {activeTab==='sesiones'&&<LiveGameTab sessions={sessions} onCommandAll={commandAll} onCommandPlayer={commandPlayer} onOpenAnnounce={()=>setIsAnnounceOpen(true)} onOpenProjector={()=>setProjectorMode(true)}/>}
           {activeTab==='pruebas'&&<TestsCenterTab students={students}/>}
+          {activeTab==='problemas'&&<ProblemsBankTab/>}
           {activeTab==='transacciones'&&<TransactionsTab transactions={transactions} students={students} onOpenBulkAureos={()=>setIsBulkAureosOpen(true)} onOpenResetTotal={()=>setIsResetTotalOpen(true)} onClearFilteredTransactions={(studentName,grade,date)=>setConfirmation({title:'BORRAR TRANSACCIONES',description:'Se eliminarán permanentemente del historial las transacciones que coincidan con los filtros seleccionados. Esta acción no se puede deshacer.',confirmLabel:'BORRAR HISTORIAL',onConfirm:()=>void run(()=>adminRequest('/api/players/aureos-log/clear',{method:'POST',body:JSON.stringify({name:studentName,grade,date})}),'Transacciones eliminadas')})}/>}
           {activeTab==='conexion'&&<ConnectionsTab connections={connections} logs={logs} onKickPlayer={kickPlayer} onClearLogs={()=>void refreshAll()}/>}
           {activeTab==='ajustes'&&<SettingsTab crtActive={crtActive} onToggleCrt={()=>setCrtActive(!crtActive)} audioActive={audioActive} onToggleAudio={()=>{const next=!audioActive;setAudioActive(next);arcadeAudio.enabled=next;}} onLogout={()=>{sessionStorage.removeItem('maestroAuth');sessionStorage.removeItem('maestroPwd');setIsAuthenticated(false);}} onCredentialsChanged={(password)=>{sessionStorage.setItem('maestroPwd',password);notify('Credenciales actualizadas');}}/>}

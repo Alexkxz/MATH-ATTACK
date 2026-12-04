@@ -58,8 +58,8 @@ function renderCard(s){
       <span class="aureos-icon">🪙</span>
       <span class="aureos-amt sc-hp-val" id="aamt-${s.id}">${aureos}</span>
       <button class="sc-hp-btn" data-sid="${s.id}" data-aureos="${aureos}" onclick="event.stopPropagation();openAureosEdit(this)" title="Editar Áureos">✏</button>
-      <button class="sc-hp-btn" data-sid="${s.id}" onclick="event.stopPropagation();openPinEdit(this)" title="Cambiar PIN" style="color:#fbbf24;border-color:rgba(251,191,36,.2)">🔑</button>
-      <button class="sc-hp-btn" data-sid="${s.id}" onclick="event.stopPropagation();showPin(this)" title="Ver PIN" style="color:#60a5fa;border-color:rgba(96,165,250,.2)">👁</button>
+      <span class="sc-hp-val" title="El panel no puede consultar contraseñas">${s.passwordConfigured?'CONTRASEÑA CONFIGURADA':'SIN CONTRASEÑA'}</span>
+      <button class="sc-hp-btn" data-sid="${s.id}" onclick="event.stopPropagation();openPinEdit(this)" title="Restablecer contraseña" style="color:#fbbf24;border-color:rgba(251,191,36,.2)">🔑</button>
     </div>
     <div class="sc-powers-section">
       <div class="sc-powers-toggle">
@@ -72,7 +72,7 @@ function renderCard(s){
     </div>
     <div class="sc-footer">
       <button class="sc-foot-btn" data-sid="${s.id}" data-grade="${esc(s.grade||'')}" onclick="event.stopPropagation();openGradeEdit(this)">🎓 ${esc(s.grade||'?')}</button>
-      <button class="sc-foot-btn" data-name="${esc(s.name)}" onclick="event.stopPropagation();showHistory('${esc(s.name)}')" style="color:#60a5fa;border-color:rgba(96,165,250,.15)">📊</button>
+      <button class="sc-foot-btn" data-name="${esc(s.name)}" onclick="event.stopPropagation();showHistory(this.dataset.name)" style="color:#60a5fa;border-color:rgba(96,165,250,.15)">📊</button>
       <button class="sc-foot-btn" onclick="event.stopPropagation();deleteStudent('${s.id}')" style="flex:0;padding:5px 8px;color:#f87171;border-color:rgba(248,113,113,.15)">✕</button>
     </div>
   </div>`;

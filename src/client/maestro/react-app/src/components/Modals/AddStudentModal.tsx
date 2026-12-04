@@ -4,14 +4,16 @@ import { arcadeAudio } from '../../utils/arcadeAudio';
 interface AddStudentModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (name: string, grade: string, pin: string, groupLabel: string) => void;
+  onAdd: (name: string, grade: string, password: string, groupLabel: string) => void;
 }
 
 export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClose, onAdd }) => {
   const [name, setName] = useState('');
   const [grade, setGrade] = useState('4° Grado');
   const [group, setGroup] = useState('');
-  const [pin, setPin] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [err, setErr] = useState('');
 
   if (!isOpen) return null;
@@ -23,18 +25,20 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
       arcadeAudio.playWarning();
       return;
     }
-    const cleanPin = pin.trim().padStart(4, '0').slice(-4);
-    if (!/^\d{4}$/.test(cleanPin)) {
-      setErr('El PIN debe ser de 4 dígitos numéricos');
+    const length=[...password].length;
+    if(length<8||length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){
+      setErr('La contraseña debe tener de 8 a 64 caracteres, sin espacios, con una letra y un número.');
       arcadeAudio.playWarning();
       return;
     }
+    if(password!==confirmPassword){setErr('Las contraseñas no coinciden.');arcadeAudio.playWarning();return;}
 
     arcadeAudio.playCoin();
-    onAdd(name.trim(), grade, cleanPin, group.trim().slice(0, 40));
+    onAdd(name.trim(), grade, password, group.trim().slice(0, 40));
     setName('');
     setGroup('');
-    setPin('');
+    setPassword('');
+    setConfirmPassword('');
     setErr('');
     onClose();
   };
@@ -112,16 +116,17 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
 
           <div>
             <label className="block text-[10px] font-['Press_Start_2P'] text-purple-300 uppercase tracking-wider mb-2">
-              ▶ PIN de Acceso (4 dígitos)
+              ▶ Contraseña de acceso
             </label>
-            <input
-              type="text"
-              maxLength={4}
-              value={pin}
-              onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
-              placeholder="0000"
-              className="w-full bg-black/60 border border-purple-500/40 rounded px-3 py-2 text-center text-lg font-['Press_Start_2P'] tracking-widest text-[#fbbf24] focus:outline-none focus:border-[#00e5ff]"
-            />
+            <p className="mb-2 text-[11px] leading-relaxed text-slate-400">8–64 caracteres, al menos una letra y un número. El maestro podrá restablecerla, pero no verla.</p>
+            <div className="flex gap-2">
+              <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={64} value={password} onChange={e=>{setPassword(e.target.value);setErr('');}} placeholder="Crea una contraseña" className="min-w-0 flex-1 rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
+              <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Ocultar contraseña':'Mostrar contraseña'} className="rounded border border-cyan-500/40 px-3 text-[9px] text-cyan-200">{showPassword?'OCULTAR':'VER'}</button>
+            </div>
+          </div>
+          <div>
+            <label className="mb-2 block text-[10px] font-['Press_Start_2P'] uppercase tracking-wider text-purple-300">▶ Confirmar contraseña</label>
+            <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={64} value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setErr('');}} placeholder="Repite la contraseña" className="w-full rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
           </div>
 
           {err && (

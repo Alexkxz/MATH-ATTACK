@@ -13,24 +13,24 @@ function openAureosEdit(btn){
     }catch(e){ showMsg('Error al actualizar Áureos',false); }
   });
 }
-// ── Cambiar PIN ──
+// ── Restablecer contraseña ──
 function openPinEdit(btn){
   const sid=btn.dataset.sid;
   const input=document.getElementById('epInput');
   const title=document.getElementById('epTitle');
   const hint=document.getElementById('epHint');
   // Configurar popup para PIN (texto, no número)
-  title.textContent='🔑 Cambiar PIN';
-  hint.textContent='Nuevo PIN de 4 dígitos (0000–9999)';
+  title.textContent='🔑 Restablecer contraseña';
+  hint.textContent='Nueva contraseña: 8–64 caracteres, con letras y números. No se puede consultar la contraseña actual.';
   document.getElementById('epSelect').style.display='none';
   input.style.display=''; input.value=''; input.type='text';
-  input.maxLength=4; input.pattern='[0-9]{4}'; input.placeholder='0000';
+  input.maxLength=64; input.pattern=''; input.placeholder='Nueva contraseña'; input.type='password';
   const popup=document.getElementById('editPopup');
   const overlay=document.getElementById('editOverlay');
   popup.style.display='block';
   overlay.classList.add('open');
   const rect=btn.getBoundingClientRect();
-  const popW=220,popH=140;
+  const popW=280,popH=170;
   let left=rect.left, top=rect.bottom+8;
   if(left+popW>window.innerWidth-8) left=window.innerWidth-popW-8;
   if(top+popH>window.innerHeight-8) top=rect.top-popH-8;
@@ -38,18 +38,18 @@ function openPinEdit(btn){
   popup.style.top=Math.max(8,top)+'px';
   input.focus();
   _popupCb=async ()=>{
-    const pin=input.value.trim().padStart(4,'0');
-    if(pin.length!==4||isNaN(Number(pin))){ showMsg('❌ PIN debe ser de 4 dígitos',false); return false; }
+    const password=input.value;
+    if([...password].length<8||[...password].length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){ showMsg('❌ Usa 8–64 caracteres sin espacios, con letra y número',false); return false; }
     try{
-      const res=await fetch('/api/players/admin-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withAdminPassword({id:sid,pin}))});
+      const res=await fetch('/api/players/admin-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withAdminPassword({id:sid,newPassword:password}))});
       const data=await res.json();
-      if(data.ok){ showMsg('✅ PIN actualizado'); input.type='number'; return true; }
+      if(data.ok){ showMsg('✅ Contraseña restablecida'); input.type='password'; return true; }
       else { showMsg('❌ '+(data.error||'Error'),false); return false; }
-    }catch(e){ showMsg('Error al cambiar PIN',false); return false; }
+    }catch(e){ showMsg('Error al restablecer la contraseña',false); return false; }
   };
 }
 
-// ── Ver PIN ──
+// ── La contraseña nunca se revela en el panel ──
 async function showPin(btn){
   const sid=btn.dataset.sid;
   const orig=btn.innerHTML;
@@ -58,7 +58,7 @@ async function showPin(btn){
     const res=await fetch('/api/players/get-pin?id='+sid+'&pwd='+encodeURIComponent(_adminPass));
     const data=await res.json();
     if(data.ok){
-      btn.textContent=data.pin;
+      btn.textContent=data.configured?'CONFIGURADA':'SIN CONFIGURAR';
       btn.style.background='rgba(96,165,250,.2)';
       btn.style.color='#60a5fa';
       setTimeout(()=>{ btn.innerHTML=orig; btn.style.background=''; btn.style.color=''; },4000);

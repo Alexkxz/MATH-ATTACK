@@ -1,0 +1,1136 @@
+{
+  "baseUrl": "http://localhost:8080",
+  "createdAt": "2026-12-02T03:27:35.296Z",
+  "themeCount": 9,
+  "viewCount": 2,
+  "viewportCount": 2,
+  "screenshotCount": 48,
+  "contrastOnly": false,
+  "purchaseSimulation": {
+    "view": "compra-simulada",
+    "theme": "green",
+    "viewport": "desktop",
+    "previewVisible": true,
+    "previewLayout": {
+      "width": 440,
+      "height": 387.1875,
+      "buttonsVisible": true,
+      "horizontalOverflow": false
+    },
+    "previewFile": "compra-vista-previa-green-desktop.png",
+    "cancelPreventsPurchase": true,
+    "mockedWrites": 1,
+    "balanceAfter": 200,
+    "greenOwned": true,
+    "activeAfter": "green",
+    "realServerWrites": 0
+  },
+  "newThemePurchaseSimulations": [
+    {
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "previewFile": "compra-vista-previa-green-desktop.png",
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 1,
+      "balanceAfter": 200,
+      "greenOwned": true,
+      "activeAfter": "green",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "black",
+      "price": 150,
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 2,
+      "balanceAfter": 350,
+      "owned": true,
+      "activeAfter": "black",
+      "uiActive": "black",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "white",
+      "price": 200,
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 3,
+      "balanceAfter": 300,
+      "owned": true,
+      "activeAfter": "white",
+      "uiActive": "white",
+      "realServerWrites": 0
+    },
+    {
+      "theme": "gold",
+      "price": 250,
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 4,
+      "balanceAfter": 250,
+      "owned": true,
+      "activeAfter": "gold",
+      "uiActive": "gold",
+      "realServerWrites": 0
+    }
+  ],
+  "offlineThemeDialogSimulations": [
+    {
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-desktop.png",
+      "viewport": "desktop",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-movil.png",
+      "viewport": "movil",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    }
+  ],
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "problemas-tipos",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "problemas-tipos-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "purple",
+      "viewport": "desktop",
+      "file": "problemas-config-purple-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "problemas-tipos-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "problemas-config-green-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "problemas-tipos-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "blue",
+      "viewport": "desktop",
+      "file": "problemas-config-blue-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "problemas-tipos-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "pink",
+      "viewport": "desktop",
+      "file": "problemas-config-pink-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "problemas-tipos-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "cyan",
+      "viewport": "desktop",
+      "file": "problemas-config-cyan-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "problemas-tipos-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "orange",
+      "viewport": "desktop",
+      "file": "problemas-config-orange-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "problemas-tipos-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "problemas-config-black-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "problemas-tipos-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "problemas-config-white-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "problemas-tipos-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 116
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "problemas-config-gold-desktop.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 1000,
+        "height": 427
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "compra-sin-conexion",
+      "theme": "black",
+      "viewport": "desktop",
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-desktop.png",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "green",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-green-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "green",
+      "viewport": "desktop",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "previewFile": "compra-vista-previa-green-desktop.png",
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 1,
+      "balanceAfter": 200,
+      "greenOwned": true,
+      "activeAfter": "green",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "black",
+      "viewport": "desktop",
+      "price": 150,
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 2,
+      "balanceAfter": 350,
+      "owned": true,
+      "activeAfter": "black",
+      "uiActive": "black",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "white",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "white",
+      "viewport": "desktop",
+      "price": 200,
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 3,
+      "balanceAfter": 300,
+      "owned": true,
+      "activeAfter": "white",
+      "uiActive": "white",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "gold",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-simulada",
+      "theme": "gold",
+      "viewport": "desktop",
+      "price": 250,
+      "file": "compra-vista-previa-gold-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true,
+      "mockedWrites": 4,
+      "balanceAfter": 250,
+      "owned": true,
+      "activeAfter": "gold",
+      "uiActive": "gold",
+      "realServerWrites": 0
+    },
+    {
+      "view": "compras-nuevos-temas",
+      "theme": "black-white-gold",
+      "viewport": "desktop",
+      "purchases": [
+        {
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "previewFile": "compra-vista-previa-green-desktop.png",
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 1,
+          "balanceAfter": 200,
+          "greenOwned": true,
+          "activeAfter": "green",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "black",
+          "price": 150,
+          "file": "compra-vista-previa-black-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 2,
+          "balanceAfter": 350,
+          "owned": true,
+          "activeAfter": "black",
+          "uiActive": "black",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "white",
+          "price": 200,
+          "file": "compra-vista-previa-white-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 3,
+          "balanceAfter": 300,
+          "owned": true,
+          "activeAfter": "white",
+          "uiActive": "white",
+          "realServerWrites": 0
+        },
+        {
+          "theme": "gold",
+          "price": 250,
+          "file": "compra-vista-previa-gold-desktop.png",
+          "previewVisible": true,
+          "previewLayout": {
+            "width": 440,
+            "height": 387.1875,
+            "buttonsVisible": true,
+            "horizontalOverflow": false
+          },
+          "cancelPreventsPurchase": true,
+          "mockedWrites": 4,
+          "balanceAfter": 250,
+          "owned": true,
+          "activeAfter": "gold",
+          "uiActive": "gold",
+          "realServerWrites": 0
+        }
+      ]
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "problemas-tipos-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "purple",
+      "viewport": "movil",
+      "file": "problemas-config-purple-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#a78bfa",
+      "gameQuestionBorderColor": "rgba(167, 139, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "problemas-tipos-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "green",
+      "viewport": "movil",
+      "file": "problemas-config-green-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#4ade80",
+      "gameQuestionBorderColor": "rgba(74, 222, 128, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "problemas-tipos-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "blue",
+      "viewport": "movil",
+      "file": "problemas-config-blue-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#60a5fa",
+      "gameQuestionBorderColor": "rgba(96, 165, 250, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "problemas-tipos-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "pink",
+      "viewport": "movil",
+      "file": "problemas-config-pink-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#f472b6",
+      "gameQuestionBorderColor": "rgba(244, 114, 182, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "problemas-tipos-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "cyan",
+      "viewport": "movil",
+      "file": "problemas-config-cyan-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#22d3ee",
+      "gameQuestionBorderColor": "rgba(34, 211, 238, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "problemas-tipos-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "orange",
+      "viewport": "movil",
+      "file": "problemas-config-orange-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#fb923c",
+      "gameQuestionBorderColor": "rgba(251, 146, 60, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "problemas-tipos-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "problemas-config-black-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#d4d4d8",
+      "gameQuestionBorderColor": "rgba(212, 212, 216, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "problemas-tipos-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "problemas-config-white-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#cbd5e1",
+      "gameQuestionBorderColor": "rgba(203, 213, 225, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-tipos",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "problemas-tipos-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-type-grid",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 239.171875
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "problemas-config",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "problemas-config-gold-movil.png",
+      "themeMatches": true,
+      "backgroundMatches": true,
+      "gameAccent": "#facc15",
+      "gameQuestionBorderColor": "rgba(250, 204, 21, 0.55)",
+      "activeThemeCard": null,
+      "targetSelector": ".workspace-problem-config",
+      "targetVisible": true,
+      "targetRect": {
+        "width": 303,
+        "height": 466
+      },
+      "workspaceClass": "workspace-shell workspace-show-config workspace-mode-problems workspace-dynamic-wizard",
+      "themeButtonBackground": null,
+      "horizontalOverflow": false
+    },
+    {
+      "view": "compra-sin-conexion",
+      "theme": "black",
+      "viewport": "movil",
+      "offline": "true",
+      "confirmDisabled": true,
+      "title": "Vista previa · Negro",
+      "status": "Inicia sesión y conéctate para comprar o aplicar este tema.",
+      "file": "compra-sin-conexion-black-movil.png",
+      "realServerWrites": 0,
+      "modalOpened": true,
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "white",
+      "viewport": "movil",
+      "file": "compra-vista-previa-white-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa",
+      "theme": "gold",
+      "viewport": "movil",
+      "file": "compra-vista-previa-gold-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    }
+  ]
+}

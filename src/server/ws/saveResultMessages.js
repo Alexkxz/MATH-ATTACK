@@ -1,9 +1,9 @@
 'use strict';
+const { getCurrentMedalPoints, getMedalLevel } = require('../../client/shared/medalProgress');
 const { buildLegacyIdentityMap, resolveAccountPlayerId } = require('../exams/legacyIdentityAdapter');
 
 function createSaveResultMessages({
   wsContext,
-  WebSocket,
   multiplayerRewards,
   buildCompletedResultRecord,
   upsertCompletedResult,
@@ -21,22 +21,45 @@ function createSaveResultMessages({
   groupService,
   onMultiplayerReward,
 }) {
-  const { gameSessions, maestroClients, examFinished } = wsContext;
-  const { getAccountPlayerId, resolveAccountPlayer, getSessionId, findActiveSession } = wsContext.identity;
+  const { gameSessions, examFinished } = wsContext;
+  const { getSessionId, findActiveSession } = wsContext.identity;
   const { loadRanking, saveRanking, loadPlayers, savePlayers } = wsContext.persistence;
   const { _mpEarnedByGame } = multiplayerRewards;
 
   function handleSaveResult(ws, message) {
-    if (message.id && resultIdempotency.hasProcessedResult(message.id)) return false;
+    // Práctica cortada antes de terminar: no se registra ni se paga, solo se cierra la sesión en vivo.
+    if (message.discarded === true && message.isExam !== true) {
+      gameSessions.removeSession(getSessionId(ws));
+      return false;
+    }
+    if (message.id && resultIdempotency.hasProcessedResult(message.id)) {
+      if(message.isExam===true&&typeof message.examTestId==='string')send(ws,{type:'exam_result_saved',id:message.id,testId:message.examTestId});
+      else send(ws,{type:'result_ack',id:message.id});
+      return false;
+    }
     const linkedExam=!!ws._studentAccountPlayerId&&message.isExam===true&&typeof message.examTestId==='string'&&message.examTestId.length>0;
     if(linkedExam){const current=findActiveSession?.(gameSessions,getSessionId(ws));if(current?.ws&&current.ws!==ws)return false;}
     const ranking = loadRanking();
     const players = loadPlayers();
-    const rawAccountPlayerId = ws._studentAccountPlayerId||getAccountPlayerId(message);
-    const player = resolveAccountPlayer(players, { accountPlayerId: rawAccountPlayerId, name: message.name || '' });
-    const accountPlayerId = player
-      ? resolveAccountPlayerId(player, buildLegacyIdentityMap(players))
-      : rawAccountPlayerId;
+    const localDuelSecondary=message.gameMode==='duel'&&message.localDuelSecondary===true;
+    const rawAccountPlayerId = !localDuelSecondary ? (ws._studentAccountPlayerId || null) : null;
+    let player = null;
+    // El ID de la sesión de alumno de un jugador antiguo puede no coincidir con
+    // su ficha (ficha creada antes de guardar accountPlayerId). Se busca la ficha
+    // cuyo ID de cuenta resuelto sea el de la sesión autenticada del servidor.
+    // No se recupera por nombre: el nombre lo escribe el cliente.
+    if (rawAccountPlayerId) {
+      const identityMap = buildLegacyIdentityMap(players);
+      player = players.find(item => {
+        try { return resolveAccountPlayerId(item, identityMap) === ws._studentAccountPlayerId; }
+        catch (_) { return false; }
+      }) || null;
+    }
+    const accountPlayerId = player ? resolveAccountPlayerId(player, buildLegacyIdentityMap(players)) : null;
+    // El resultado dice venir de un alumno registrado pero la conexión ya no tiene su sesión:
+    // se guarda en el ranking, no se paga como invitado y queda pendiente hasta que inicie sesión.
+    const needsStudentAuth = !!message.id && message.isExam !== true && !localDuelSecondary && !rawAccountPlayerId
+      && !!message.playerId && players.some(item => item.id === message.playerId || item.accountPlayerId === message.playerId);
     const resolvedGrade = player?.grade || ws.grade || message.grade || '';
     const studentGroups = linkedExam && accountPlayerId && groupService
       ? groupService.list().filter(group => group.memberAccountPlayerIds?.includes(accountPlayerId))
@@ -49,11 +72,29 @@ function createSaveResultMessages({
     const resolvedDurationMs = Number(message.durationMs) || (
       message.isExam && message.examStartedAt ? Math.max(0, Date.now() - Number(message.examStartedAt)) : 0
     );
+    let practiceGroups = [];
+    if (!linkedExam && accountPlayerId && groupService) {
+      try {
+        practiceGroups = groupService.list().filter(group => group.memberAccountPlayerIds?.includes(accountPlayerId))
+          .map(group => ({ groupId: group.groupId, name: group.name, grade: group.grade, schoolYear: group.schoolYear }));
+      } catch (error) { L.err(`No se pudo obtener el grupo del alumno: ${error.message}`); }
+    }
     const finalRecord = buildCompletedResultRecord(linkedExam?message:{...message,isExam:false,examTestId:null}, {
+      groups: practiceGroups,
       canonicalName: player ? player.name : (message.name || '?'),
+      playerId: accountPlayerId || null,
       grade: resolvedGrade,
     });
     if(!linkedExam)saveRanking(upsertCompletedResult(ranking, finalRecord, message.id));
+    if (needsStudentAuth) {
+      send(ws, { type: 'result_auth_required', id: message.id });
+      gameSessions.removeSession(getSessionId(ws));
+      return false;
+    }
+    if (!linkedExam) {
+      const medalPoints = getCurrentMedalPoints(loadRanking(), player?.name || message.name || ws.playerName || '?');
+      send(ws, { type: 'player_medal_level', medalPoints, level: getMedalLevel(medalPoints) });
+    }
     const gameRewards = calculateGameRewards(message, {
       hasPlayer: !!player,
       tableHistory: player?.tableHistory,
@@ -88,13 +129,13 @@ function createSaveResultMessages({
         });
       }
       savePlayers(players);
-      if(multiplayerBaseReward!==null)onMultiplayerReward?.(ws,message,multiplayerBaseReward);
+      onMultiplayerReward?.(ws,message,multiplayerBaseReward,player);
       if (earnedAureos > 0 || newAchievements.length || (message.gameMode === 'online' && message.mpGameMode && message.mpGameMode !== 'apuestas')) {
         send(ws, {
           type: 'aureos_earned', amount: earnedAureos, total: player.aureos,
           experiencia: player.experiencia, experience: player.experiencia, streakBonus: 0,
           streak: player.dailyStreak.current, newAchievements, varietyMult, gameId: message.gameId || null,
-          magnetBonus: !!message.aureosBonus,
+          magnetBonus: !!message.aureosBonus, name: player.name, accountPlayerId,
         });
       }
       if (newAchievements.length) {
@@ -103,13 +144,11 @@ function createSaveResultMessages({
           defs: newAchievements.map(id => ACHIEVEMENTS_DEF.find(achievement => achievement.id === id)).filter(Boolean),
         });
       }
-      maestroClients.forEach(client => {
-        if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ type: 'students_updated' }));
-      });
     } else if (!linkedExam&&earnedAureos > 0) {
       send(ws, {
         type: 'aureos_earned', amount: earnedAureos, total: earnedAureos,
         streakBonus: 0, newAchievements: [], magnetBonus: !!message.aureosBonus, gameId: message.gameId || null,
+        name: message.name || ws.playerName || '?', accountPlayerId: null,
       });
     }
     const modeLabel = {
@@ -147,9 +186,23 @@ function createSaveResultMessages({
       if (testService && examTestId && accountPlayerId) {
         try {
           savedExamResult=testService.recordLiveExamResult({ testId: examTestId, accountPlayerId, studentSnapshot: { ...studentSnapshot, name: examName }, message });
-          if(savedExamResult?.premature){examFinished.delete(finishedKey);L.err(`Se ignoro un cierre prematuro de prueba: reporte ${savedExamResult.reportedTotal}/${savedExamResult.expectedTotal} preguntas.`);}
+          if(savedExamResult?.premature){examFinished.delete(finishedKey);L.err(`Se ignoro un cierre prematuro de prueba: reporte ${savedExamResult.reportedTotal}/${savedExamResult.expectedTotal} preguntas.`);
+            send(ws,{type:'exam_result_ignored',ignored:true,reason:'premature',id:message.id??null,testId:examTestId,reportedTotal:savedExamResult.reportedTotal??null,expectedTotal:savedExamResult.expectedTotal??null});
+            return false; // no se marca procesado: un reenvío con el mismo id podrá ser evaluado
+          }
+          else if(savedExamResult?.result){
+            // A1: el panel en vivo muestra lo que calculó el servidor, no lo que declaró el navegador del alumno.
+            const entry=examFinished.get(finishedKey),verified=savedExamResult.result;
+            if(entry){entry.score=verified.score;entry.correct=verified.correct;entry.total=verified.total;entry.pct=verified.total>0?Math.floor(verified.correct/verified.total*1000+0.5)/10:0;}
+            send(ws,{type:'exam_result_saved',id:message.id??null,testId:examTestId,resultId:verified.resultId});
+          }else if(savedExamResult?.ignored){
+            // Sin intento, pausado o cerrado: no se reporta como terminado con datos sin verificar (motivo en savedExamResult.reason).
+            examFinished.delete(finishedKey);
+            send(ws,{type:'exam_result_ignored',ignored:true,reason:savedExamResult.reason||'unknown',id:message.id??null,testId:examTestId});
+            return false; // no se marca procesado ni se retira la sesión: si fue por pausa, el cliente reenviará con el mismo id
+          }
           const exam=testService.get(examTestId),policy=(exam.configurationSnapshot||exam.configuration||{}).publicationPolicy||'review';
-          if(savedExamResult?.attempt?.status==='finished'&&officialAttemptService){
+          if(savedExamResult?.attempt?.status==='finished'&&exam.status==='finished'&&officialAttemptService){
             const official=officialAttemptService.officialize({testId:examTestId,attemptId:savedExamResult.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Resultado de prueba revisado por configuración'});
             if(policy==='automatic')officialAttemptService.publish({testId:examTestId,attemptId:savedExamResult.attempt.attemptId,actor:'admin',eventId:require('crypto').randomUUID(),reason:'Publicación automática configurada'});
           }
@@ -157,7 +210,10 @@ function createSaveResultMessages({
       }
     }
     gameSessions.removeSession(getSessionId(ws));
-    if (message.id) resultIdempotency.markResultProcessed(message.id);
+    if (message.id) {
+      resultIdempotency.markResultProcessed(message.id);
+      if (!linkedExam) send(ws, { type: 'result_ack', id: message.id });
+    }
     return true;
   }
 

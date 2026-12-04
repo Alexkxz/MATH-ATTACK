@@ -47,7 +47,16 @@ function calculateGameRewards(result, options={}){
   if(result.gameMode==='online'&&result.mpGameMode&&result.mpGameMode!=='apuestas'){
     multiplayerMultiplier=result.isWinner?3:1.5;
   }
-  const earnedAureos=Math.round(baseEarnedAureos*multiplayerMultiplier);
+  const operationBonusAureos=result.setupMode==='operations'
+    ? Math.max(0,Math.floor(Number(result.correct)||0))*5
+    : 0;
+  const problemRewardRate=result.problemResults?.modality==='complete'?6:3;
+  const problemRewardAureos=result.setupMode==='problems'
+    ? Math.max(0,Math.floor(Number(result.correct)||0))*problemRewardRate
+    : 0;
+  const earnedAureos=result.setupMode==='problems'
+    ? problemRewardAureos
+    : Math.round(baseEarnedAureos*multiplayerMultiplier)+operationBonusAureos;
 
   return {
     gameType,
@@ -58,6 +67,8 @@ function calculateGameRewards(result, options={}){
     baseReward,
     baseEarnedAureos,
     multiplayerMultiplier,
+    operationBonusAureos,
+    problemRewardAureos,
     earnedAureos,
     earnedExperience:baseReward*GAME_EXPERIENCE_MULT,
     playedTables,

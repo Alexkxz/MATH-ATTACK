@@ -47,7 +47,7 @@ function writeFixture(dataDir) {
   root.assignments.push(createAssignment({ testId: TEST_ID, targetType: 'student', accountPlayerId: STUDENT_A.id }), createAssignment({ testId: TEST_ID, targetType: 'student', accountPlayerId: STUDENT_B.id }));
   const data = {
     'pruebas.json': root, 'players.json': [STUDENT_A, STUDENT_B].map(student => ({ ...student, accountPlayerId: student.id, aureos: 0, experiencia: 0 })),
-    'ranking.json': [], 'groups.json': { schemaVersion: 1, groups: [] }, 'config.json': { adminUsername: 'admin', adminPassword: ADMIN }, 'devices.json': [], 'aureosLog.json': [],
+    'ranking.json': [], 'groups.json': { schemaVersion: 1, groups: [], events: [] }, 'config.json': { adminUsername: 'admin', adminPassword: ADMIN }, 'devices.json': [], 'aureosLog.json': [],
   };
   for (const [name, value] of Object.entries(data)) fs.writeFileSync(path.join(dataDir, name), JSON.stringify(value), 'utf8');
 }
@@ -131,8 +131,10 @@ async function studentBrowser(browser, base, student, viewport, runDir) {
     const pendingResponse = await fetch(`${running.base}/api/student/tests/${TEST_ID}/attempts`, { method: 'POST', headers: { Cookie: studentBCookie } }); assert.equal(pendingResponse.status, 201);
     const pending = (await pendingResponse.json()).attempt; assert.equal(pending.status, 'pending');
 
-    teacher.once('dialog', dialog => { assert(dialog.message().includes('podrán terminar y recuperarse')); void dialog.accept(); });
     await card.locator('[data-testid="manual-close"]').click();
+    const closeConfirmation = teacher.getByRole('alertdialog'); await closeConfirmation.waitFor({ state: 'visible' });
+    assert(/terminar y recuperarse/i.test(await closeConfirmation.locator('#confirm-action-description').textContent()));
+    await closeConfirmation.getByRole('button', { name: 'CERRAR INICIOS' }).click();
     await teacher.getByRole('status').filter({ hasText: /Cerrada a nuevos inicios/i }).waitFor({ state: 'visible' });
     const closed = JSON.parse(fs.readFileSync(path.join(dataDir, 'pruebas.json'), 'utf8')).tests.find(row => row.testId === TEST_ID); assert.equal(closed.status, 'closed');
     const pendingStart = await fetch(`${running.base}/api/student/tests/${TEST_ID}/attempts/${pending.attemptId}/start`, { method: 'POST', headers: { Cookie: studentBCookie } }); assert(pendingStart.status >= 400, 'pending attempt cannot start after availability closes');
@@ -157,9 +159,12 @@ async function studentBrowser(browser, base, student, viewport, runDir) {
     await continueCard.getByRole('button', { name: 'Continuar' }).click(); await studentA.page.locator('#writeInput').waitFor({ state: 'visible' });
     assert.equal((await studentA.page.locator('#questionText').textContent()).trim(), questions[1].text, 'continuation displays the next question from the same saved attempt');
     await studentA.page.locator('#writeInput').fill(String(await visibleAnswer())); await studentA.page.locator('#writeSubmit').click();
+    await studentA.page.waitForFunction(() => document.querySelector('#resultsScreen')?.classList.contains('active'), null, { timeout: 10000 });
+    for (let attempt = 0; attempt < 50 && !studentA.sent.some(message => message.type === 'save_result' && message.examTestId === TEST_ID); attempt += 1) await wait(100);
+    const sentFinish = studentA.sent.filter(message => message.type === 'save_result' && message.examTestId === TEST_ID).map(message => ({ total: message.total, correct: message.correct, wrong: message.wrong, timeout: message.timeout, finished: message.finished, examStartedAt: message.examStartedAt }));
     let finalAttempt;
     for (let attempt = 0; attempt < 50; attempt += 1) { snapshot = await fetch(`${running.base}/api/student/tests/${TEST_ID}/attempts/${attemptId}`, { headers: { Cookie: studentA.cookie } }).then(response => response.json()); if (snapshot.attempt?.status === 'finished') { finalAttempt = snapshot.attempt; break; } await wait(100); }
-    assert(finalAttempt, `same in-progress attempt can finish through the real student UI after close and server restart; last=${JSON.stringify(snapshot.attempt&&{status:snapshot.attempt.status,index:snapshot.attempt.progress?.currentIndex,answers:snapshot.attempt.progress?.answers})}; feedback=${await studentA.page.locator('#feedbackEl').textContent().catch(()=> '')}`);
+    assert(finalAttempt, `same in-progress attempt can finish through the real student UI after close and server restart; last=${JSON.stringify(snapshot.attempt&&{status:snapshot.attempt.status,index:snapshot.attempt.progress?.currentIndex,answers:snapshot.attempt.progress?.answers})}; resultScreen=${await studentA.page.locator('#resultsScreen').evaluate(node=>node.classList.contains('active'))}; save_result=${JSON.stringify(sentFinish)}; serverLogTail=${running.output().slice(-1200)}`);
     assert.equal(finalAttempt.attemptId, attemptId); assert.equal(finalAttempt.progress.answers.length, 2); assert.equal(finalAttempt.progress.correct, 2, 'the real student UI completes both configured sums correctly after recovery');
     assert.equal(JSON.parse(fs.readFileSync(path.join(dataDir, 'pruebas.json'), 'utf8')).tests.find(row => row.testId === TEST_ID).status, 'closed', 'finishing does not reopen new starts');
     console.log(`OK PRUEBAS.7 maestro React -> alumno real: zona Ciudad de México, apertura programada, aviso WebSocket, pendiente bloqueado al cierre, intento activo recuperado tras reinicio y finalizado; evidencias: ${runDir}`);

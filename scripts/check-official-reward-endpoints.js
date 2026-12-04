@@ -20,7 +20,7 @@ const freePort = () => new Promise(resolve => { const server = net.createServer(
 
 function createFixture(dir) {
   const root = createRoot();
-  const test = createTest({ testId: ids.test, title: 'HTTP recompensas', creator: ids.creator, status: 'active' });
+  const test = createTest({ testId: ids.test, title: 'HTTP recompensas', creator: ids.creator, status: 'finished' });
   const attempt = createAttempt({ attemptId: ids.attempt, testId: ids.test, accountPlayerId: ids.student, status: 'finished' });
   const result = createResult({ resultId: ids.result, attemptId: ids.attempt, testId: ids.test, accountPlayerId: ids.student, score: 500, correct: 5, incorrect: 0 });
   Object.assign(result, { name: 'Ana', grade: '5A', total: 5, pct: 100, streak: 0, op: '×', gameType: 'timed', difficulty: 'medium', tblResults: {}, complete: true });

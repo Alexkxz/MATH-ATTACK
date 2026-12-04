@@ -17,7 +17,7 @@ try {
   const assignments = service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: student }, { targetType: 'group', groupId: 'grupo-5' }]);
   assert.equal(assignments.length, 2);
   assert.equal(service.listAssignments(test.testId).length, 2);
-  assert.throws(() => service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: student }, { targetType: 'student', accountPlayerId: student }]), /duplicada/);
+  assert.throws(() => service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: student }, { targetType: 'student', accountPlayerId: student }]), /repetida/);
   assert.throws(() => service.replaceAssignments(test.testId, [{ targetType: 'student', accountPlayerId: 'no-es-id' }]), /UUID|invalida/);
   assert.throws(() => service.replaceAssignments(test.testId, [{ targetType: 'group', groupId: '' }]), /inválida/);
   store = createTestStore({ baseDir: dir }); service = createTestService({ store });

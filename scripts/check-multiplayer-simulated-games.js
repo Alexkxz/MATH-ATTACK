@@ -54,17 +54,17 @@ async function assertCentralOnlineStage(page,screenId,label){
   assert.equal(state.overflow,false,`${label}: ${screenId} causa overflow horizontal`);
 }
 
-async function startMode(browser,mode,players){
+async function startMode(browser,mode,players,maxPlayers=players){
   const pages=[]; const suffix=`SIM-${mode}-${Date.now()}`;
   try{
     for(let i=0;i<players;i++) pages.push(await openAgent(browser,`${suffix}-${i+1}`));
     const host=pages[0];
-    const roomId=await configureAndPublish(host,mode,players);
+    const roomId=await configureAndPublish(host,mode,maxPlayers);
     for(const page of pages.slice(1)){
       await page.evaluate(id=>lanJoinRoom(id),roomId);
       await page.waitForFunction(()=>Boolean(lanRoomId),null,{timeout:5000});
     }
-    await host.waitForFunction(()=>mpPlayers.length===mpPlayerCount,null,{timeout:5000});
+    await host.waitForFunction(expected=>mpPlayers.length===expected,players,{timeout:5000});
     await host.evaluate(()=>lanStartRoom());
     await Promise.all(pages.map(page=>page.waitForFunction(()=>document.querySelector('#gameScreen')?.classList.contains('active'),null,{timeout:10000})));
     await verifyResponsiveControls(host,mode);
@@ -173,12 +173,13 @@ async function testSteal(browser){
   const pages=await startMode(browser,'steal',4);
   try{
     const host=pages[0], guest=pages[1];
-    await host.evaluate(()=>{duelScores[0]=100; gameScore=100; updateMPScoresUI(); mpSendGame({type:'ans',player:0,q:qIndex,res:'wrong',streak:0,score:100});});
-    await guest.waitForFunction(()=>duelScores[1]===25,null,{timeout:3000});
-    const state=await guest.evaluate(()=>({myScore:duelScores[1],rivalScore:duelScores[0],feedback:$('feedbackEl').textContent}));
-    assert.equal(state.myScore,25,'Robo no otorgo la cuarta parte del puntaje');
-    assert.equal(state.rivalScore,75,'Robo no desconto el puntaje al rival');
-    assert.match(state.feedback,/Robaste 25 pts/i);
+    await host.evaluate(()=>{duelScores[0]=100; gameScore=100; updateMPScoresUI(); mpSendGame({type:'score_progress',gameId:mpSeed,player:0,score:100,questionIndex:qIndex}); mpSendGame({type:'ans',gameId:mpSeed,player:0,q:qIndex,res:'wrong',streak:0,score:100});});
+    await host.waitForFunction(()=>duelScores[0]===75&&duelScores[1]===9&&duelScores[2]===8&&duelScores[3]===8,null,{timeout:3000}).catch(async error=>{const debug=await Promise.all(pages.map(page=>page.evaluate(()=>({idx:mpMyIdx,mode:mpGameMode,seed:mpSeed,scores:[...duelScores],feedback:$('feedbackEl').textContent}))));throw new Error(`${error.message}; estados Robo: ${JSON.stringify(debug)}`);});
+    const states=await Promise.all(pages.map(page=>page.evaluate(()=>({scores:[...duelScores],feedback:$('feedbackEl').textContent}))));
+    assert.deepEqual(states.map(state=>state.scores.slice(0,4)),Array(4).fill([75,9,8,8]),'El servidor no sincronizó el reparto exacto a cuatro jugadores');
+    assert.match(states[1].feedback,/Robaste 9 pts/i);
+    assert.match(states[2].feedback,/Robaste 8 pts/i);
+    assert.match(states[3].feedback,/Robaste 8 pts/i);
     await leaveAndAssert(pages);
     console.log('[PASS] Robo: transferencia de puntos y mensaje de confirmación correctos.');
   }finally{await Promise.all(pages.map(p=>p.close().catch(()=>{})));}
@@ -235,11 +236,22 @@ async function testApuestasAndResults(browser){
       showFinalOnlineResults(false);
     });
     await host.waitForFunction(()=>document.querySelector('#resultsScreen')?.classList.contains('active'),null,{timeout:3000});
-    const result=await host.evaluate(()=>({active:$('resultsScreen').classList.contains('active'),score:$('scoreResultPts').textContent,bet:$('aureosEarnedBox').style.display}));
+    const result=await host.evaluate(()=>({active:$('resultsScreen').classList.contains('active'),score:$('scoreResultPts').textContent,bet:$('aureosEarnedBox').style.display,players:[...document.querySelectorAll('#dwScores .dw-box .dwn')].map(el=>el.textContent.trim())}));
     assert.equal(result.active,true); assert.equal(result.score,'120'); assert.notEqual(result.bet,'none');
+    assert.equal(result.players.length,4,`Apuestas debe mostrar a los cuatro participantes: ${JSON.stringify(result.players)}`);
     await leaveAndAssert(pages);
     console.log('[PASS] Apuestas/resultados: tarjeta de UI verificada; el flujo autenticado de apuesta se cubre con check:multiplayer-room-validation.');
   }finally{await Promise.all(pages.map(p=>p.close().catch(()=>{})));}
+}
+
+async function testStartBelowRoomCapacity(browser){
+  const pages=await startMode(browser,'rounds',2,4);
+  try{
+    const states=await Promise.all(pages.map(page=>page.evaluate(()=>({actual:mpPlayerCount,roster:mpPlayers.length,game:$('gameScreen').classList.contains('active')}))));
+    assert.equal(states.every(state=>state.actual===2&&state.roster===2&&state.game),true,`La partida de 2 en sala para 4 debe fijar su conteo real: ${JSON.stringify(states)}`);
+    await leaveAndAssert(pages);
+    console.log('[PASS] Sala con capacidad 4 iniciada por 2: roster real y contador sin puestos fantasma.');
+  }finally{await Promise.all(pages.map(page=>page.close().catch(()=>{})));}
 }
 
 async function testReconnect(browser){
@@ -287,6 +299,7 @@ async function main(){
       await testBomb(browser);
       await testSurvival(browser);
       await testApuestasAndResults(browser);
+      await testStartBelowRoomCapacity(browser);
     }
     await testReconnect(browser);
     console.log('\nResultado: APROBADO — simulación funcional de respuestas y estados en 6 modalidades.');

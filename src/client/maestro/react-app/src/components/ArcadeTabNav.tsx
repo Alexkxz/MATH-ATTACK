@@ -1,7 +1,7 @@
 import React from 'react';
 import { arcadeAudio } from '../utils/arcadeAudio';
 
-export type TabKey = 'alumnos' | 'sesiones' | 'pruebas' | 'transacciones' | 'conexion' | 'ajustes';
+export type TabKey = 'alumnos' | 'sesiones' | 'pruebas' | 'problemas' | 'transacciones' | 'conexion' | 'ajustes';
 
 interface ArcadeTabNavProps {
   activeTab: TabKey;
@@ -48,6 +48,13 @@ export const ArcadeTabNav: React.FC<ArcadeTabNavProps> = ({
       icon: '📊',
       color: '#ff007f',
       borderColor: 'rgba(255, 0, 127, 0.4)'
+    },
+    {
+      key: 'problemas',
+      label: 'PROBLEMAS',
+      icon: '🧩',
+      color: '#a78bfa',
+      borderColor: 'rgba(167, 139, 250, 0.4)'
     },
     {
       key: 'transacciones',

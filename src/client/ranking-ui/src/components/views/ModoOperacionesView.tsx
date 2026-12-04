@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { RankingRow, OperationType } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
-import { AlertTriangle, CheckCircle } from 'lucide-react';
+import { MIN_SAMPLE, PctBar, SortTh, panelClass, pctCell, pctText, ratio, sortBy, useSort } from '../compare';
 
 interface ModoOperacionesViewProps {
   rows: RankingRow[];
@@ -29,7 +29,7 @@ const OP_COLORS: Record<OperationType, { bar: string; text: string; bg: string }
   '÷': { bar: '#60a5fa', text: 'text-blue-400', bg: 'bg-blue-500/10 border-blue-500/30' }
 };
 
-const STEP_META: Record<OperationType, Record<string, { label: string; help: string }>> = {
+export const OPERATION_STEP_META: Record<OperationType, Record<string, { label: string; help: string }>> = {
   '+': {
     carry: { label: 'Llevadas', help: 'Errores al escribir o sumar la llevada.' },
     result: { label: 'Resultado abajo', help: 'Errores al colocar la cifra final.' }
@@ -57,6 +57,7 @@ export const ModoOperacionesView: React.FC<ModoOperacionesViewProps> = ({
   playerAvatarMap
 }) => {
   const [activeOp, setActiveOp] = useState<OperationType>('×');
+  const { sort, toggle } = useSort({ key: 'pct', dir: 1 });
 
   // Filter rows that have operations mode data or tblResults for this op
   const opRows = rows.filter((r) => (r.tblResults?.[activeOp]?.total || 0) > 0);
@@ -115,7 +116,7 @@ export const ModoOperacionesView: React.FC<ModoOperacionesViewProps> = ({
           wrong: val?.wrong || 0,
           attempts,
           rate: attempts > 0 ? Math.round((val.wrong / attempts) * 100) : 0,
-          label: STEP_META[activeOp]?.[k]?.label || k
+          label: OPERATION_STEP_META[activeOp]?.[k]?.label || k
         };
       })
       .filter((item) => item.wrong > 0)
@@ -126,6 +127,20 @@ export const ModoOperacionesView: React.FC<ModoOperacionesViewProps> = ({
       pct,
       dominantIssue: issues[0] || null
     };
+  });
+
+  const steps = Object.entries(OPERATION_STEP_META[activeOp]);
+  const groupSteps = steps.map(([key, meta]) => {
+    const sum = students.reduce((acc, st) => ({ correct: acc.correct + (st.stepStats[key]?.correct || 0), wrong: acc.wrong + (st.stepStats[key]?.wrong || 0) }), { correct: 0, wrong: 0 });
+    return { key, ...meta, correct: sum.correct, wrong: sum.wrong, total: sum.correct + sum.wrong };
+  });
+  const hardest = groupSteps.filter(step => step.total >= MIN_SAMPLE && step.wrong > 0).sort((a, b) => ratio(a.correct, a.total)! - ratio(b.correct, b.total)!)[0];
+  const sortedStudents = sortBy<(typeof students)[number]>(students, sort, (st, key) => {
+    if (key === 'name') return st.name;
+    if (key === 'pct') return st.total < MIN_SAMPLE ? null : st.pct;
+    const stats = st.stepStats[key];
+    const total = stats ? stats.correct + stats.wrong : 0;
+    return total < MIN_SAMPLE ? null : ratio(stats.correct, total);
   });
 
   return (
@@ -151,7 +166,7 @@ export const ModoOperacionesView: React.FC<ModoOperacionesViewProps> = ({
             <button
               key={op}
               onClick={() => setActiveOp(op)}
-              className={`p-4 rounded-2xl border text-left transition-all ${
+              className={`p-4 rounded-2xl border text-center transition-all ${
                 isSelected
                   ? `${col.bg} shadow-lg ring-1 ring-cyan-400/50`
                   : 'bg-slate-900/80 border-slate-800 hover:border-slate-700'
@@ -192,119 +207,65 @@ export const ModoOperacionesView: React.FC<ModoOperacionesViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          {students.map((st) => {
-            const avatarCfg = playerAvatarMap.get(st.name.toLowerCase())?.avatar;
-            const metaSteps = STEP_META[activeOp] || {};
+        <>
+          <div className="cmp-cards grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {groupSteps.map(step => {
+              const pct = ratio(step.correct, step.total);
+              return (
+                <article key={step.key} className={`${panelClass} p-4 ${hardest?.key === step.key ? 'ring-1 ring-rose-400/50' : ''}`}>
+                  <div className="flex flex-wrap items-center"><span className="text-sm font-bold text-slate-100">{step.label}</span>{hardest?.key === step.key && <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-rose-200">Más difícil</span>}</div>
+                  <strong className={`mt-2 block text-2xl font-extrabold tabular-nums ${pctText(pct)}`}>{pct === null ? '—' : `${pct}%`}</strong>
+                  <div className="text-[11px] text-slate-400">{step.total ? `${step.wrong} fallos de ${step.total} pasos${step.total < MIN_SAMPLE ? ' · pocos datos' : ''}` : 'Sin datos'}</div>
+                  <p className="mt-1 text-[10px] text-slate-500">{step.help}</p>
+                </article>
+              );
+            })}
+          </div>
 
-            return (
-              <div
-                key={st.name}
-                className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md flex flex-col justify-between"
-              >
-                <div>
-                  {/* Top student row */}
-                  <div
-                    onClick={() => onSelectStudent(st.name)}
-                    className="flex items-center justify-between gap-3 mb-3 cursor-pointer group"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <StudentAvatar
-                        name={st.name}
-                        avatarConfig={avatarCfg}
-                        size={40}
-                        className="group-hover:ring-2 ring-cyan-400/40 transition-all"
-                      />
-                      <div className="min-w-0">
-                        <div className="font-bold text-sm text-slate-200 group-hover:text-cyan-300 transition-colors truncate">
-                          {st.name}
-                        </div>
-                        <div className="text-xs text-slate-400">{st.grade || 'Sin grado'}</div>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div
-                        className={`text-lg font-bold font-mono ${
-                          st.pct >= 80
-                            ? 'text-emerald-400'
-                            : st.pct >= 50
-                            ? 'text-amber-400'
-                            : 'text-rose-400'
-                        }`}
-                      >
-                        {st.pct}%
-                      </div>
-                      <div className="text-[10px] text-slate-500 font-mono">
-                        {st.correct}/{st.total} correctas
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Dominant alert */}
-                  {st.dominantIssue ? (
-                    <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 mb-3 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                      <div className="text-xs">
-                        <span className="font-bold text-rose-300">Foco de atención: </span>
-                        <span className="text-rose-200">
-                          {st.dominantIssue.label} ({st.dominantIssue.wrong} fallos detectados)
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 mb-3 flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span className="text-xs text-emerald-300 font-medium">
-                        Sin errores críticos de procedimiento
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Step list */}
-                  <div className="space-y-2 pt-2 border-t border-white/5">
-                    {Object.entries(metaSteps).map(([stepKey, meta]) => {
-                      const stats = st.stepStats[stepKey];
-                      const attempts = stats ? stats.correct + stats.wrong : 0;
-                      const okRate = attempts > 0 ? Math.round((stats.correct / attempts) * 100) : null;
-
-                      return (
-                        <div key={stepKey} className="text-xs">
-                          <div className="flex items-center justify-between text-slate-400 mb-1">
-                            <span className="font-medium text-slate-300">{meta.label}</span>
-                            <span className="font-mono text-[11px]">
-                              {okRate !== null ? (
-                                `${okRate}% éxito (${stats.wrong} fallos)`
-                              ) : (
-                                <span className="text-slate-600">Sin datos</span>
-                              )}
-                            </span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{
-                                width: `${okRate || 0}%`,
-                                backgroundColor:
-                                  okRate === null
-                                    ? '#334155'
-                                    : okRate >= 80
-                                    ? '#34d399'
-                                    : okRate >= 50
-                                    ? '#fbbf24'
-                                    : '#f87171'
-                              }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          <section className={`${panelClass} overflow-hidden`}>
+            <div className="p-4"><h4 className="text-sm font-extrabold text-slate-100">Alumnos por paso</h4><p className="mt-1 text-[11px] text-slate-400">Porcentaje de éxito en cada paso del algoritmo.</p></div>
+            <div className="overflow-x-auto">
+              <table className="cmp-table w-full min-w-[820px] border-collapse text-left text-xs">
+                <thead className="bg-slate-950/70 text-[11px] text-slate-400">
+                  <tr>
+                    <SortTh label="Alumno" sortKey="name" sort={sort} onSort={toggle} className="pl-4" />
+                    <SortTh label="Aciertos" sortKey="pct" sort={sort} onSort={toggle} />
+                    {steps.map(([key, meta]) => <SortTh key={key} label={meta.label} sortKey={key} sort={sort} onSort={toggle} />)}
+                    <th className="px-3 py-3 font-bold uppercase tracking-wide">Foco de atención</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60">
+                  {sortedStudents.map(st => (
+                    <tr key={st.name} className="hover:bg-slate-800/30">
+                      <td className="py-2 pl-4 pr-3">
+                        <button type="button" onClick={() => onSelectStudent(st.name)} className="group flex items-center gap-2.5 text-left">
+                          <StudentAvatar name={st.name} avatarConfig={playerAvatarMap.get(st.name.toLowerCase())?.avatar} size={32} />
+                          <span><span className="block font-bold text-slate-200 group-hover:text-cyan-300">{st.name}</span><span className="block text-[10px] text-slate-500">{st.grade || 'Sin grado'}</span></span>
+                        </button>
+                      </td>
+                      <td className="w-[160px] px-3 py-2"><PctBar pct={st.pct} detail={`${st.correct}/${st.total}`} /></td>
+                      {steps.map(([key]) => {
+                        const stats = st.stepStats[key];
+                        const total = stats ? stats.correct + stats.wrong : 0;
+                        const pct = total ? ratio(stats.correct, total) : null;
+                        return (
+                          <td key={key} className="px-1.5 py-1.5">
+                            <div className={`rounded-lg border px-2 py-1.5 ${pctCell(pct)} ${total && total < MIN_SAMPLE ? 'border-dashed opacity-60' : ''}`}>
+                              <div className={`font-mono text-sm font-extrabold ${pctText(pct)}`}>{pct === null ? '—' : `${pct}%`}</div>
+                              <div className="font-mono text-[10px] text-slate-400">{total ? `${stats.wrong} fallos` : 'Sin datos'}</div>
+                            </div>
+                          </td>
+                        );
+                      })}
+                      <td className="px-3 py-2 text-[11px]">{st.dominantIssue ? <span className="font-semibold text-rose-200">{st.dominantIssue.label} ({st.dominantIssue.wrong})</span> : Object.keys(st.stepStats).length ? <span className="text-emerald-300">Sin errores</span> : <span className="text-slate-500">Sin datos</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-slate-800 px-4 py-2.5 text-center text-[11px] text-slate-500">Foco de atención: el paso con más fallos. Borde punteado: menos de {MIN_SAMPLE} intentos; al ordenar quedan al final.</p>
+          </section>
+        </>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 ﻿@echo off
-setlocal enabledelayedexpansion
+setlocal
 chcp 65001 >nul
 title Math Attack - Abrir Panel
 color 0B
@@ -22,8 +22,11 @@ set "NODE_CMD="
 set "NPM_CMD="
 
 if /i "%PROCESSOR_ARCHITECTURE%"=="ARM64" set "NODE_ARCH=win-arm64"
+set "EXPECTED_NODE_DIR=%RUNTIME_ROOT%\node-v%NODE_VERSION%-%NODE_ARCH%"
 
->"%BOOTSTRAP_LOG%" echo [Bootstrap] Inicio %date% %time%
+>>"%BOOTSTRAP_LOG%" echo.
+>>"%BOOTSTRAP_LOG%" echo ============================================================
+>>"%BOOTSTRAP_LOG%" echo [Bootstrap] Inicio %date% %time%
 
 call :stage 1/6 "Validando archivos base"
 call :check_required "%PANEL_PS1%" "Panel-Control.ps1"
@@ -107,8 +110,18 @@ if errorlevel 1 goto :fail
 
 call :stage 6/6 "Verificando servidor y abriendo panel"
 >>"%BOOTSTRAP_LOG%" echo [Bootstrap] Verificacion completa %date% %time%
-powershell -WindowStyle Hidden -ExecutionPolicy Bypass -File "%PANEL_PS1%"
-exit /b %errorlevel%
+powershell -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File "%PANEL_PS1%" >>"%BOOTSTRAP_LOG%" 2>&1
+set "PANEL_EXIT=%ERRORLEVEL%"
+if not "%PANEL_EXIT%"=="0" (
+    color 0C
+    echo.
+    echo  No se pudo abrir el Panel de Control (codigo %PANEL_EXIT%).
+    echo  Revisa el registro para ver el detalle:
+    echo    "%BOOTSTRAP_LOG%"
+    >>"%BOOTSTRAP_LOG%" echo [Error] Panel-Control.ps1 termino con codigo %PANEL_EXIT%
+    pause
+)
+exit /b %PANEL_EXIT%
 
 :stage
 title Math Attack - %~2
@@ -127,11 +140,7 @@ exit /b 1
 
 :find_runtime
 set "LOCAL_NODE_DIR="
-for /d %%D in ("%RUNTIME_ROOT%\node-v*-%NODE_ARCH%") do (
-    if exist "%%~fD\node.exe" (
-        set "LOCAL_NODE_DIR=%%~fD"
-    )
-)
+if exist "%EXPECTED_NODE_DIR%\node.exe" set "LOCAL_NODE_DIR=%EXPECTED_NODE_DIR%"
 exit /b 0
 
 :download_runtime
@@ -143,17 +152,36 @@ if not exist "%RUNTIME_ROOT%" mkdir "%RUNTIME_ROOT%"
 if not exist "%TEMP_ROOT%" mkdir "%TEMP_ROOT%"
 
 color 0B
-echo  Preparando componentes iniciales...
+if exist "%NODE_ZIP_PATH%" (
+    echo  Se encontro una descarga previa de Node.js; se validara antes de usarla.
+    >>"%BOOTSTRAP_LOG%" echo [Descarga] Reutilizando ZIP existente: %NODE_ZIP_PATH%
+    goto :verify_node_zip
+)
+
+echo  Descargando componentes iniciales...
 >>"%BOOTSTRAP_LOG%" echo [Descarga] %NODE_URL%
 
 powershell -ExecutionPolicy Bypass -NoProfile -Command ^
-  "& { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%NODE_URL%' -OutFile '%NODE_ZIP_PATH%' -UseBasicParsing; Write-Host '  Descarga completada. Extrayendo runtime...'; Expand-Archive -LiteralPath '%NODE_ZIP_PATH%' -DestinationPath '%RUNTIME_ROOT%' -Force; Write-Host '  Runtime extraida correctamente.' } catch { Write-Host $_.Exception.Message; exit 1 } }"
+  "& { try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%NODE_URL%' -OutFile '%NODE_ZIP_PATH%' -UseBasicParsing; Write-Host '  Descarga completada.' } catch { Write-Host $_.Exception.Message; exit 1 } }"
 if errorlevel 1 (
     color 0C
-    echo  Error: no se pudo descargar o extraer la runtime local de Node.js.
+    echo  Error: no se pudo descargar la runtime local de Node.js.
     echo  Verifica internet o copia la carpeta .runtime desde una maquina que ya funcione.
     echo.
-    >>"%BOOTSTRAP_LOG%" echo [Error] No se pudo descargar o extraer la runtime local
+    >>"%BOOTSTRAP_LOG%" echo [Error] No se pudo descargar la runtime local
+    pause
+    exit /b 1
+)
+
+:verify_node_zip
+>>"%BOOTSTRAP_LOG%" echo [Runtime] Verificando SHA256 oficial del ZIP...
+powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+  "& { try { $ErrorActionPreference='Stop'; $file='%NODE_ZIP%'; $base='https://nodejs.org/dist/v%NODE_VERSION%/'; $sum=Invoke-RestMethod -Uri ($base+'SHASUMS256.txt'); $line=($sum -split '\r?\n' | Where-Object { $_ -match ('^[0-9a-fA-F]{64}\s+\*?' + [regex]::Escape($file) + '$') } | Select-Object -First 1); if (-not $line) { throw 'No se encontro el SHA256 oficial para el ZIP' }; $expected=($line -split '\s+')[0]; $actual=(Get-FileHash -LiteralPath '%NODE_ZIP_PATH%' -Algorithm SHA256).Hash; if ($actual -ne $expected) { throw 'El SHA256 descargado no coincide con el oficial' }; Write-Output ('[Runtime] SHA256 validado: ' + $actual); Expand-Archive -LiteralPath '%NODE_ZIP_PATH%' -DestinationPath '%RUNTIME_ROOT%' -Force; Write-Output '[Runtime] Extraccion completada' } catch { Write-Error $_.Exception.Message; exit 1 } }" >>"%BOOTSTRAP_LOG%" 2>&1
+if errorlevel 1 (
+    color 0C
+    echo  Error: no se pudo validar o extraer Node.js.
+    echo  Revisa la conexion y el registro para ver el detalle.
+    >>"%BOOTSTRAP_LOG%" echo [Error] Fallo la validacion oficial SHA256 o la extraccion de Node.js
     pause
     exit /b 1
 )
@@ -177,6 +205,7 @@ if exist "%ROOT%node_modules\ws\package.json" (
 
 color 0C
 echo  Error: no se pudo instalar la dependencia ws.
+echo  El detalle de npm quedo registrado en el log.
 echo  Verifica conexion a internet o permisos de escritura en esta carpeta.
 echo  Revisa el log:
 echo    %BOOTSTRAP_LOG%

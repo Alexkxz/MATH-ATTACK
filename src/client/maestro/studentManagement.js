@@ -3,6 +3,7 @@ function openAddStudent(){
   document.getElementById('asmName').value='';
   document.getElementById('asmGrade').value='';
   document.getElementById('asmPin').value='';
+  document.getElementById('asmPin2').value='';
   document.getElementById('asmMsg').textContent='';
   document.getElementById('asmOverlay').classList.add('open');
   document.getElementById('asmModal').style.display='block';
@@ -15,12 +16,14 @@ function closeAddStudent(){
 async function registerStudent(){
   const name=document.getElementById('asmName').value.trim();
   const grade=document.getElementById('asmGrade').value.trim();
-  const pin=String(document.getElementById('asmPin').value).padStart(4,'0');
+  const password=String(document.getElementById('asmPin').value);
+  const passwordConfirm=String(document.getElementById('asmPin2').value);
   const msgEl=document.getElementById('asmMsg');
   if(!name){ msgEl.textContent='El nombre es requerido'; return; }
-  if(pin.length!==4||isNaN(Number(pin))){ msgEl.textContent='La contraseña debe ser de 4 dígitos'; return; }
+  if([...password].length<8||[...password].length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){ msgEl.textContent='Usa de 8 a 64 caracteres sin espacios, con letra y número'; return; }
+  if(password!==passwordConfirm){msgEl.textContent='Las contraseñas no coinciden';return;}
   try{
-    const res=await fetch('/api/players/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin,grade})});
+    const res=await fetch('/api/players/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,password,grade})});
     const data=await res.json();
     if(data.ok){ closeAddStudent(); showMsg('✅ '+name+' registrado'); loadStudents(); }
     else { msgEl.textContent='❌ '+data.error; }

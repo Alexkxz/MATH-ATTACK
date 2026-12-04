@@ -20,7 +20,7 @@ const firstResidue=residue[0];assert.strictEqual(answerQuestion(firstResidue,Str
 assert.strictEqual(answerQuestion(firstResidue,`${firstResidue.answer} r ${firstResidue.remainder}`),true);
 assert.strictEqual(answerQuestion(firstResidue,`${firstResidue.answer} r ${firstResidue.remainder+1}`),false);
 assert.throws(()=>validateMathConfiguration({...divConfig('mixed'),answerMode:'options'}),/opciones/i);
-assert.throws(()=>generateConfiguredQuestions({...divConfig('exact'),opsConfig:{div:{qty:1,divisorMode:'specific',divisors:[99],dividendDigits:1,remainderMode:'exact'}}}),/no hay divisiones/);
+assert.throws(()=>generateConfiguredQuestions({...divConfig('exact'),opsConfig:{div:{qty:1,divisorMode:'specific',divisors:[99],dividendDigits:1,remainderMode:'exact'}}}),/todos los divisores elegidos son mayores que el dividendo m/);
 
 const add={enabledOperations:['add'],opsConfig:{add:{qty:25,simpleDigits:false,digitsA:2,digitsB:3,carryMode:'carry'}},answerMode:'write'};
 const hasCarry=(a,b)=>{while(a||b){if(a%10+b%10>=10)return true;a=Math.floor(a/10);b=Math.floor(b/10);}return false;};

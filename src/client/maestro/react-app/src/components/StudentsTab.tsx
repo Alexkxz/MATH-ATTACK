@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Player } from '../types/maestro';
-import { POWERS_DEF, getPlayerLevel } from '../utils/constants';
+import { POWERS_DEF } from '../utils/constants';
 import { buildAvatarSVG } from '../utils/avatar';
 import { arcadeAudio } from '../utils/arcadeAudio';
 import { EditValueType } from './Modals/EditValueModal';
@@ -31,7 +31,6 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
   const [selectedGrade, setSelectedGrade] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedPowersStudentIds, setExpandedPowersStudentIds] = useState<Set<string>>(() => new Set());
-  const [revealedPins, setRevealedPins] = useState<Record<string, boolean>>({});
 
   const grades = ['', '1° Grado', '2° Grado', '3° Grado', '4° Grado', '5° Grado', '6° Grado'];
 
@@ -50,14 +49,6 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
     setSelectedGrade('');
     setSearchQuery('');
     setExpandedPowersStudentIds(new Set(students.map(student => student.id)));
-  };
-
-  const togglePin = (id: string) => {
-    arcadeAudio.playLaser();
-    setRevealedPins(prev => ({ ...prev, [id]: !prev[id] }));
-    setTimeout(() => {
-      setRevealedPins(prev => ({ ...prev, [id]: false }));
-    }, 4000);
   };
 
   const handleQuickCoinChange = (student: Player, delta: number) => {
@@ -170,7 +161,8 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4">
           {filteredStudents.map(student => {
             const isOnline = onlineStudentNames.includes(student.name.toLowerCase());
-            const levelInfo = getPlayerLevel(student.experience || 0);
+            const medalLevel = Math.max(0, Number(student.medalLevel) || 0);
+            const medalProgressPoints = Math.max(0, Number(student.medalPoints) || 0) % 5;
             const isPowersExpanded = expandedPowersStudentIds.has(student.id);
             const powersKeys = Object.keys(student.inventory || {}).filter(k => (student.inventory[k] || 0) > 0);
 
@@ -217,15 +209,15 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                   <div className="flex-1 min-w-0 space-y-1.5">
                     {/* Level & XP */}
                     <div className="flex items-center justify-between text-[9px] font-['Press_Start_2P']">
-                      <span className="text-cyan-400">Lv.{levelInfo.level} {levelInfo.name}</span>
+                      <span className="text-cyan-400">Nivel {medalLevel}</span>
                       <span className="text-purple-300 font-mono">{student.experience} XP</span>
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-purple-500/30 p-0.5">
+                    <div className="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-purple-500/30 p-0.5" title={`${medalProgressPoints}/5 puntos para el siguiente nivel`} aria-label={`${medalProgressPoints} de 5 puntos para el siguiente nivel`}>
                       <div
                         className="h-full bg-gradient-to-r from-cyan-400 to-purple-500 rounded-full transition-all duration-500"
-                        style={{ width: `${levelInfo.progressPct}%` }}
+                        style={{ width: `${medalProgressPoints / 5 * 100}%` }}
                       />
                     </div>
 
@@ -291,39 +283,30 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                   </div>
                 </div>
 
-                {/* PIN Management */}
+                {/* Password reset management */}
                 <div className="px-3.5 py-2 bg-[#0d081f] flex items-center justify-between text-[9px] font-['Press_Start_2P'] text-slate-400 border-b border-purple-500/20">
                   <div className="flex items-center gap-1.5">
-                    <span>PIN:</span>
-                    <span className="text-cyan-300 font-mono font-bold tracking-widest text-[11px]">
-                      {revealedPins[student.id] ? student.pin : '••••'}
+                    <span>CONTRASEÑA:</span>
+                    <span className={student.passwordConfigured ? 'text-emerald-300' : 'text-amber-300'}>
+                      {student.passwordConfigured ? 'CONFIGURADA' : 'SIN CONFIGURAR'}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => togglePin(student.id)}
-                      className="text-cyan-400 hover:text-cyan-200 text-[8px]"
-                      title="Revelar PIN por 4 segundos"
-                    >
-                      {revealedPins[student.id] ? '🙈 OCULTAR' : '👁 VER PIN'}
-                    </button>
-                    <span className="text-slate-600">|</span>
-                    <button
-                      type="button"
                       onClick={() =>
                         onOpenEditModal(
-                          'pin',
-                          'CAMBIAR PIN',
-                          `Asigna una nueva clave numérica de 4 dígitos para ${student.name}`,
-                          student.pin,
-                          val => onUpdateStudent({ ...student, pin: String(val) })
+                          'password',
+                          'RESTABLECER CONTRASEÑA',
+                          `Define una contraseña nueva para ${student.name}. Debe tener al menos 8 caracteres e incluir letras y números. No se puede consultar la contraseña actual.`,
+                          '',
+                          val => onUpdateStudent({ ...student, newPassword: String(val) })
                         )
                       }
                       className="text-amber-400 hover:text-amber-200 text-[8px]"
-                      title="Cambiar contraseña del alumno"
+                      title="Establecer una contraseña nueva; la actual no se puede ver"
                     >
-                      🔑 EDITAR
+                      🔑 RESTABLECER
                     </button>
                   </div>
                 </div>
@@ -434,6 +417,22 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                     className="flex-1 py-1.5 px-2 bg-black/40 hover:bg-purple-900/40 border border-purple-500/30 rounded text-slate-300 text-center"
                   >
                     🎓 GRADO
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenEditModal(
+                        'group',
+                        'CAMBIAR GRUPO',
+                        `Asigna el grupo para ${student.name}`,
+                        student.groupLabel || '',
+                        val => onUpdateStudent({ ...student, groupLabel: String(val).trim() })
+                      )
+                    }
+                    className="flex-1 py-1.5 px-2 bg-cyan-950/30 hover:bg-cyan-900/40 border border-cyan-500/30 rounded text-cyan-200 text-center"
+                  >
+                    GRUPO
                   </button>
 
                   <button

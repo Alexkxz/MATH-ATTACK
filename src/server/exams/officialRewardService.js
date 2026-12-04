@@ -3,6 +3,7 @@
 const { randomUUID, createHash } = require('crypto');
 const { assertUuid, validateTestRewards } = require('./testValidation');
 const { ensurePlayerExperience } = require('../../game/playerLevels');
+const { percentOf } = require('../../game/ranking');
 
 const clone = value => JSON.parse(JSON.stringify(value));
 const timestamp = () => new Date().toISOString();
@@ -65,6 +66,12 @@ function createOfficialRewardService({
     }
   }
 
+  function assertTestFinished(testId) {
+    const test = (root.tests || []).find(item => item.testId === testId);
+    if (!test) throw Error('prueba no encontrada');
+    if (test.status !== 'finished') throw Error('la prueba debe detenerse antes de aprobar recompensas');
+  }
+
   function requestIdentity(input) {
     return {
       operation: input.operation || 'official_reward_settlement',
@@ -117,8 +124,26 @@ function createOfficialRewardService({
     return playerLedger(player).some(item => item.key === key);
   }
 
-  function addLedger(player, key, amount = 0) {
-    playerLedger(player).push({ key, amount, recordedAt: timestamp() });
+  function addLedger(player, key, amount = 0, pendingLogs = []) {
+    const entry = { key, amount, recordedAt: timestamp() };
+    if (pendingLogs.length) entry.pendingLogs = pendingLogs;
+    playerLedger(player).push(entry);
+  }
+
+  // M18: el registro de Aureos se escribe solo DESPUES de guardar al jugador y es idempotente por clave
+  // de ledger: pendingLogs se borra al registrarse, asi un reintento no duplica ni deja fantasmas.
+  function flushLogs(player, players, key) {
+    const entry = playerLedger(player).find(item => item.key === key);
+    if (!entry || !Array.isArray(entry.pendingLogs) || !entry.pendingLogs.length) return;
+    const logs = entry.pendingLogs;
+    delete entry.pendingLogs;
+    try {
+      for (const log of logs) logAureosTx(player, log.amount, log.reason);
+      savePlayers(players);
+    } catch (error) {
+      entry.pendingLogs = logs;
+      throw error;
+    }
   }
 
   function projectedBalances(player, rewards) {
@@ -150,7 +175,8 @@ function createOfficialRewardService({
     const correct = Math.max(0, Number(result.correct) || 0);
     const fallbackTotal = correct + Math.max(0, Number(result.wrong ?? result.incorrect) || 0) + Math.max(0, Number(result.timeout) || 0);
     const total = Math.max(0, Number(result.total) || fallbackTotal);
-    const percentage = total > 0 ? (correct / total) * 100 : 0;
+    // M20: el tramo usa el MISMO porcentaje (1 decimal) que ven UI y CSV: 199/200 = 99.5 en todas partes.
+    const percentage = percentOf(correct, total);
     const tiersVersion = Number(rewardsConfig.aureosTiersVersion) || 1;
     const tier = Array.isArray(rewardsConfig.aureosTiers) ? rewardsConfig.aureosTiers.find(item => {
       if (tiersVersion >= 2) return percentage >= item.minPercent && (percentage < item.maxPercent || (item.maxPercent === 100 && percentage <= 100));
@@ -229,14 +255,17 @@ function createOfficialRewardService({
   }
 
   function applyType(settlement, type, player, players, apply) {
-    if (settlement.applied[type] || hasLedger(player, `${settlement.rewardSettlementId}:${type}`)) {
+    const ledgerKey = `${settlement.rewardSettlementId}:${type}`;
+    if (settlement.applied[type] || hasLedger(player, ledgerKey)) {
       settlement.applied[type] = true;
+      flushLogs(player, players, ledgerKey);
       return;
     }
     const before = clone(player);
-    apply();
+    const pendingLogs = [];
+    apply(pendingLogs);
     try {
-      addLedger(player, `${settlement.rewardSettlementId}:${type}`, settlement.rewards[type]?.amount || 0);
+      addLedger(player, ledgerKey, settlement.rewards[type]?.amount || 0, pendingLogs);
       savePlayers(players);
     } catch (error) {
       Object.keys(player).forEach(key => delete player[key]);
@@ -245,10 +274,12 @@ function createOfficialRewardService({
     }
     settlement.applied[type] = true;
     persist();
+    flushLogs(player, players, ledgerKey);
   }
 
   function settle(input = {}) {
     validateRequest(input);
+    assertTestFinished(input.testId);
     const target = findPublication(input);
     const resolvedInput={...input,accountPlayerId:target.official.accountPlayerId};
     const key = settlementKey(resolvedInput);
@@ -259,7 +290,7 @@ function createOfficialRewardService({
     const existing = findExisting(resolvedInput, key, requestFingerprint);
     if (existing) {
       if(existing.attemptId!==input.attemptId||existing.officialAttemptId!==input.officialAttemptId)throw Error('la participacion ya fue aprobada o esta pendiente para otro intento');
-      if (existing.status === 'completed') {
+      if (existing.status === 'completed' || existing.status === 'cancelled') {
         return { settlement: safeSettlement(existing), duplicate: true };
       }
       validateApproval({testId:input.testId,attemptId:input.attemptId,accountPlayerId:target.official.accountPlayerId});
@@ -294,15 +325,42 @@ function createOfficialRewardService({
     return continueSettlement(settlement, target);
   }
 
+  function cancelOrphan(settlement) {
+    if (settlement.status !== 'pending') return false;
+    settlement.status = 'cancelled';
+    settlement.cancelledAt = timestamp();
+    settlement.cancelReason = 'alumno no encontrado';
+    audit(settlement, 'official_rewards_cancelled', randomUUID(), { reason: 'alumno no encontrado' });
+    persist();
+    return true;
+  }
+
+  // Cancela las liquidaciones pendientes cuyas cuentas ya no existen (sin pagar). Devuelve cuantas cancelo.
+  function cancelOrphanSettlements({ testId, accountPlayerId } = {}) {
+    const players = loadPlayers();
+    let count = 0;
+    for (const item of root.rewardSettlements) {
+      if (item.status !== 'pending') continue;
+      if (testId && item.testId !== testId) continue;
+      if (accountPlayerId && item.accountPlayerId !== accountPlayerId) continue;
+      if (!players.some(player => player.id === item.accountPlayerId) && cancelOrphan(item)) count++;
+    }
+    return count;
+  }
+
   function continueSettlement(settlement, target) {
     const players = loadPlayers();
     const player = players.find(item => item.id === settlement.accountPlayerId);
-    if (!player) throw Error('alumno no encontrado');
+    if (!player) {
+      // M19: la cuenta ya no existe; no se paga a nadie y la liquidacion se cancela para no bloquear la participacion.
+      cancelOrphan(settlement);
+      return { settlement: safeSettlement(settlement), duplicate: false };
+    }
     ensurePlayerExperience(player);
     const addAureos = amount => { player.aureos = Math.max(0, (Number(player.aureos) || 0) + (Number(amount) || 0)); };
-    applyType(settlement, 'aureos', player, players, () => {
+    applyType(settlement, 'aureos', player, players, logs => {
       addAureos(settlement.rewards.aureos);
-      if (settlement.rewards.aureos) logAureosTx(player, settlement.rewards.aureos, 'prueba_oficial');
+      if (settlement.rewards.aureos) logs.push({ amount: settlement.rewards.aureos, reason: 'prueba_oficial' });
     });
     applyType(settlement, 'experience', player, players, () => {
       player.experiencia = (Number(player.experiencia) || 0) + settlement.rewards.experience;
@@ -311,11 +369,11 @@ function createOfficialRewardService({
       player.dailyStreak = clone(settlement.rewards.streak.dailyStreak);
     });
     for (const achievement of settlement.rewards.achievements) {
-      applyType(settlement, `achievement:${achievement.id}`, player, players, () => {
+      applyType(settlement, `achievement:${achievement.id}`, player, players, logs => {
         if (!Array.isArray(player.achievements)) player.achievements = [];
         if (!player.achievements.includes(achievement.id)) player.achievements.push(achievement.id);
         addAureos(achievement.bonus);
-        if (achievement.bonus) logAureosTx(player, achievement.bonus, `logro_oficial:${achievement.id}`);
+        if (achievement.bonus) logs.push({ amount: achievement.bonus, reason: `logro_oficial:${achievement.id}` });
       });
     }
     settlement.status = 'completed';
@@ -332,6 +390,7 @@ function createOfficialRewardService({
   }
 
   function preview(input={}){
+    assertTestFinished(input.testId);
     const official=root.officialAttempts.find(item=>item.testId===input.testId&&item.attemptId===input.attemptId);
     const attempt=root.attempts.find(item=>item.testId===input.testId&&item.attemptId===input.attemptId);if(!attempt||attempt.status!=='finished')throw Error('intento no terminado');
     validateApproval({testId:input.testId,attemptId:input.attemptId,accountPlayerId:attempt.accountPlayerId});
@@ -340,10 +399,10 @@ function createOfficialRewardService({
     const rewards=pureRewards(player,result,loadRanking(),attempt.configurationSnapshot?.rewards);
     const total = Math.max(0, Number(result.total) || (Number(result.correct) + Number(result.wrong ?? result.incorrect) + Number(result.timeout || 0)));
     const correct = Math.max(0, Number(result.correct) || 0);
-    return {accountPlayerId:attempt.accountPlayerId,name:result.name||attempt.progress?.studentSnapshot?.name||'',correct,total,percentage:total?correct/total*100:0,...projectedBalances(player,rewards),rewards,publicationRequired:false};
+    return {accountPlayerId:attempt.accountPlayerId,name:result.name||attempt.progress?.studentSnapshot?.name||'',correct,total,percentage:percentOf(correct,total),...projectedBalances(player,rewards),rewards,publicationRequired:false};
   }
 
-  return { calculateRewards: (player, result, ranking, configuredRewards) => pureRewards(player, result, ranking, configuredRewards), settle, getSettlement, preview };
+  return { cancelOrphanSettlements, calculateRewards: (player, result, ranking, configuredRewards) => pureRewards(player, result, ranking, configuredRewards), settle, getSettlement, preview };
 }
 
 module.exports = { createOfficialRewardService };

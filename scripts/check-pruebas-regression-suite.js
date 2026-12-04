@@ -15,6 +15,10 @@ const PERSISTENT = ['pruebas.json', 'players.json', 'ranking.json', 'groups.json
 const EXCLUDED_DIRS = new Set(['.git', 'node_modules', 'evidence', '.runtime', 'temp', 'ranking-ui-build']);
 const FAKE_PLAYER = { id: 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1', accountPlayerId: 'a1a1a1a1-a1a1-41a1-81a1-a1a1a1a1a1a1', name: 'Alumna ficticia regresión', pin: '2468', grade: '5A', aureos: 0, experiencia: 0 };
 const CHECKS = [
+  ['temporizadores por modo y Problemas Completa', 'check-test-modes.js'],
+  ['recuperación de Problemas Completa', 'check-problem-complete-recovery.js'],
+  ['publicación al ranking de tiempos y Problemas Completa', 'check-ranking-mode-publish-e2e.js'],
+  ['UI de modos y políticas de tiempo', 'check-test-problem-selection-ui.js'],
   ['configuración matemática', 'check-math-test-configurations.js'],
   ['modos de multiplicación', 'check-test-multiplication-modes.js'],
   ['generación por operación', 'check-student-test-operation-generation.js'],
@@ -144,6 +148,16 @@ async function main() {
   let evidencePath = null;
   try {
     copyProject(projectCopy);
+    const appCopy = path.join(projectCopy, 'src', 'client', 'maestro', 'react-app');
+    const appModules = path.join(ROOT, 'src', 'client', 'maestro', 'react-app', 'node_modules');
+    const appModulesLink = path.join(appCopy, 'node_modules');
+    if (fs.existsSync(appModules)) {
+      fs.symlinkSync(appModules, appModulesLink, 'junction');
+      const viteConfig = path.join(appCopy, 'vite.config.ts');
+      const viteConfigSource = fs.readFileSync(viteConfig, 'utf8');
+      assert(viteConfigSource.includes('return {'), 'temporary Vite config insertion point must exist');
+      fs.writeFileSync(viteConfig, viteConfigSource.replace('return {', 'return {\n    cacheDir: process.env.MATH_ATTACK_VITE_CACHE_DIR,'), 'utf8');
+    }
     writeSyntheticStores(projectCopy);
     writeSyntheticStores(dataDir);
     for (const [label, script] of CHECKS) {
@@ -159,8 +173,9 @@ async function main() {
       const env = {
         ...process.env,
         PORT: String(await freePort()),
-        NODE_PATH: [path.join(ROOT, 'node_modules'), process.env.NODE_PATH || ''].filter(Boolean).join(path.delimiter),
-        MATH_ATTACK_NODE_MODULES: path.join(ROOT, 'node_modules'),
+        NODE_PATH: [path.join(ROOT, 'src', 'client', 'maestro', 'react-app', 'node_modules'), path.join(ROOT, 'node_modules'), process.env.NODE_PATH || ''].filter(Boolean).join(path.delimiter),
+        MATH_ATTACK_NODE_MODULES: path.join(ROOT, 'src', 'client', 'maestro', 'react-app', 'node_modules'),
+        MATH_ATTACK_VITE_CACHE_DIR: path.join(tempRoot, 'vite-cache'),
         MATH_ATTACK_DATA_PATH: dataDir,
         MATH_ATTACK_TESTS_PATH: path.join(projectCopy, 'pruebas.json'),
         MATH_ATTACK_GROUPS_PATH: path.join(dataDir, 'groups.json'),

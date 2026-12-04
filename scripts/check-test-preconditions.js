@@ -14,6 +14,8 @@ const check = (name, callback) => {
   }
 };
 
+// El generador exige ejercicios distintos, por lo que un azar constante no sirve: se usa una secuencia determinista.
+const seededRandom = seed => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
 const validateStartConditions = (configuration = {}) => {
   const opsConfig = configuration.opsConfig;
   if (!opsConfig || typeof opsConfig !== 'object' || !Object.keys(opsConfig).length) {
@@ -32,7 +34,7 @@ const validateStartConditions = (configuration = {}) => {
       throw new Error(`${operation}: Más detalle requiere al menos una combinación`);
     }
   }
-  const questions = generateConfiguredQuestions(configuration, () => 0.25);
+  const questions = generateConfiguredQuestions(configuration, seededRandom(7));
   if (!questions.length) throw new Error('la configuración no genera reactivos');
   return questions;
 };
@@ -60,9 +62,9 @@ check('modo rápido genera preguntas por tabla', () => {
 });
 
 check('modo detallado genera únicamente las combinaciones seleccionadas', () => {
-  const questions = validateStartConditions({ opsConfig: { mult: { tables: [2, 5], qty: 4, detailMode: true, matrix: ['3x2', '7x5'] } } });
+  const questions = validateStartConditions({ opsConfig: { mult: { tables: [2, 5], qty: 2, detailMode: true, matrix: ['3x2', '7x5'] } } });
   assert.strictEqual(questions.length, 2);
-  assert.deepStrictEqual(questions.map(question => [question.a, question.b]), [[2, 3], [5, 7]]);
+  assert.deepStrictEqual(questions.map(question => [question.a, question.b]).sort((x, y) => x[0] - y[0]), [[2, 3], [5, 7]]);
 });
 
 check('suma y resta cumplen sus configuraciones', () => {

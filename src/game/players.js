@@ -1,13 +1,64 @@
 'use strict';
 
-const { randomUUID } = require('crypto');
+const { randomUUID, pbkdf2Sync, randomBytes, timingSafeEqual } = require('crypto');
 
 const { getPlayerExperience, getPlayerLevel } = require('./playerLevels');
+const { getThemeState } = require('./themeService');
 
-const REGISTRATION_REQUIRED_ERROR = 'Nombre y PIN de 4 dígitos requeridos';
+const REGISTRATION_REQUIRED_ERROR = 'Nombre y contraseña requeridos';
+const INVALID_PLAYER_NAME_ERROR = 'El nombre debe tener hasta 32 caracteres y no incluir <, > ni comillas';
 const PLAYER_EXISTS_ERROR = 'Jugador ya existe';
 const PLAYER_ID_GENERATION_ERROR = 'No se pudo generar un ID de jugador unico';
 const MAX_PLAYER_ID_ATTEMPTS = 5;
+const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_MAX_LENGTH = 64;
+const PASSWORD_HASH_ITERATIONS = 310000;
+const PASSWORD_HASH_BYTES = 32;
+const passwordMigrations = new WeakSet();
+
+function normalizePlayerPassword(password){
+  if(typeof password!=='string')return {ok:false,error:'La contraseña debe ser texto.'};
+  const length=[...password].length;
+  if(length<PASSWORD_MIN_LENGTH||length>PASSWORD_MAX_LENGTH)return {ok:false,error:`La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`};
+  if(/\s/u.test(password)||/[\u0000-\u001f\u007f]/u.test(password))return {ok:false,error:'La contraseña no puede contener espacios ni caracteres de control.'};
+  if(!/\p{L}/u.test(password)||!/[0-9]/.test(password))return {ok:false,error:'Incluye al menos una letra y un número.'};
+  return {ok:true,password};
+}
+
+function hashPlayerPassword(password){
+  const salt=randomBytes(16);
+  const hash=pbkdf2Sync(password,salt,PASSWORD_HASH_ITERATIONS,PASSWORD_HASH_BYTES,'sha256');
+  return `pbkdf2_sha256$${PASSWORD_HASH_ITERATIONS}$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+function verifyPlayerPassword(player,password){
+  if(!player||typeof password!=='string')return false;
+  const encoded=player.passwordHash;
+  if(typeof encoded==='string'){
+    const parts=encoded.split('$');
+    if(parts.length!==4||parts[0]!=='pbkdf2_sha256')return false;
+    const iterations=Number(parts[1]);
+    if(!Number.isInteger(iterations)||iterations<100000||iterations>1000000||! /^[a-f0-9]{32}$/i.test(parts[2])||! /^[a-f0-9]{64}$/i.test(parts[3]))return false;
+    const expected=Buffer.from(parts[3],'hex');
+    const actual=pbkdf2Sync(password,Buffer.from(parts[2],'hex'),iterations,expected.length,'sha256');
+    return timingSafeEqual(actual,expected);
+  }
+  return typeof player.pin==='string'&&player.pin===password;
+}
+
+function setPlayerPassword(player,password){
+  const validation=normalizePlayerPassword(password);
+  if(!validation.ok)throw new Error(validation.error);
+  player.passwordHash=hashPlayerPassword(validation.password);
+  delete player.pin;
+  return true;
+}
+
+function consumePasswordMigrationFlag(player){
+  if(!player||!passwordMigrations.has(player))return false;
+  passwordMigrations.delete(player);
+  return true;
+}
 
 function normalizePlayerName(name){
   return name.toLowerCase();
@@ -47,10 +98,27 @@ function indexPlayersByName(players){
     .map(player=>[normalizePlayerName(player.name||''),player]));
 }
 
-function validatePlayerRegistration({ name, pin }){
-  if(!name||!pin||String(pin).length!==4){
+function validatePlayerName(name){
+  if(typeof name!=='string') return {ok:false};
+  const value=name.trim();
+  if(!value||[...value].length>32||/[<>"']/.test(value)||/[\u0000-\u001f\u007f]/.test(value)) return {ok:false};
+  return {ok:true,name:value};
+}
+
+function sanitizePlayerName(name,fallback='Jugador'){
+  const value=[...String(name??'').replace(/[<>"']/g,'').replace(/[\u0000-\u001f\u007f]/g,'').trim()].slice(0,32).join('');
+  return value||fallback;
+}
+
+function validatePlayerRegistration(input={}){
+  const name=input.name,password=input.password??input.pin;
+  if(typeof name!=='string'||!name.trim()||typeof password!=='string'){
     return { ok:false, error:REGISTRATION_REQUIRED_ERROR };
   }
+  const passwordResult=normalizePlayerPassword(password);
+  if(!passwordResult.ok)return passwordResult;
+  const nameResult=validatePlayerName(name);
+  if(!nameResult.ok) return {ok:false,error:INVALID_PLAYER_NAME_ERROR};
   return { ok:true };
 }
 
@@ -59,11 +127,11 @@ function generatePlayerId(options={}){
   return generator();
 }
 
-function createInitialPlayer({ name, pin, grade, groupLabel }, options={}){
+function createInitialPlayer({ name, password, pin, grade, groupLabel }, options={}){
   const player = {
     id:generatePlayerId(options),
     name,
-    pin:String(pin),
+    passwordHash:hashPlayerPassword(String(password??pin)),
     grade:grade||'',
     aureos:0,
     experiencia:0,
@@ -71,10 +139,12 @@ function createInitialPlayer({ name, pin, grade, groupLabel }, options={}){
     achievements:[],
     gamesPlayed:0,
     themeColor:'',
+    themeId:'purple',
+    ownedThemes:['purple'],
     dailyStreak:{current:0,best:0,lastDate:''},
     tableHistory:{},
   };
-  const normalizedGroupLabel=typeof groupLabel==='string'?groupLabel.trim().slice(0,40):'';
+  const normalizedGroupLabel=typeof groupLabel==='string'&&groupLabel.trim()?groupLabel.trim().slice(0,40):'A';
   if(normalizedGroupLabel) player.groupLabel=normalizedGroupLabel;
   return player;
 }
@@ -83,10 +153,11 @@ function createInitialPlayer({ name, pin, grade, groupLabel }, options={}){
 function preparePlayerRegistration(players, input, options={}){
   const validation=validatePlayerRegistration(input);
   if(!validation.ok) return validation;
-  if(findPlayerByName(players,input.name)) return { ok:false, error:PLAYER_EXISTS_ERROR };
+  const normalizedInput={...input,name:input.name.trim(),password:input.password??input.pin};
+  if(findPlayerByName(players,normalizedInput.name)) return { ok:false, error:PLAYER_EXISTS_ERROR };
   const maxAttempts=options.maxIdAttempts??MAX_PLAYER_ID_ATTEMPTS;
   for(let attempt=0;attempt<maxAttempts;attempt++){
-    const player=createInitialPlayer(input,options);
+    const player=createInitialPlayer(normalizedInput,options);
     if(typeof player.id==='string'&&player.id!==''&&findPlayerById(players,player.id)===undefined){
       return { ok:true, player };
     }
@@ -96,24 +167,35 @@ function preparePlayerRegistration(players, input, options={}){
 
 function authenticatePlayer(players, name, pin){
   const normalizedName=normalizePlayerName(name);
-  return (Array.isArray(players)?players:[]).find(player=>
-    normalizePlayerName(player.name)===normalizedName&&player.pin===String(pin)
-  );
+  const password=String(pin??'');
+  const player=(Array.isArray(players)?players:[]).find(item=>normalizePlayerName(item.name)===normalizedName);
+  if(!player||!verifyPlayerPassword(player,password))return undefined;
+  if(!player.passwordHash&&typeof player.pin==='string'){
+    player.passwordHash=hashPlayerPassword(password);
+    delete player.pin;
+    passwordMigrations.add(player);
+  }
+  return player;
 }
 
 // Vista derivada: completa fallbacks legados sin escribir sobre el jugador original.
 function buildPlayerProfile(player){
   const experiencia=getPlayerExperience(player);
+  const themeState=getThemeState(player);
   return {
     id:player.id,
     name:player.name,
+    passwordConfigured:Boolean(player.passwordHash||player.pin),
     grade:player.grade||'',
+    ...(player.groupLabel?{groupLabel:player.groupLabel}:{}),
     aureos:player.aureos||0,
     experiencia,
     inventory:player.inventory||{},
     achievements:player.achievements||[],
     gamesPlayed:player.gamesPlayed||0,
-    themeColor:player.themeColor||'',
+    themeColor:themeState.active,
+    themeId:themeState.active,
+    ownedThemes:themeState.owned,
     avatar:player.avatar||{},
     cosmetics:player.cosmetics||{},
     dailyStreak:player.dailyStreak||{current:0,best:0,lastDate:''},
@@ -122,15 +204,12 @@ function buildPlayerProfile(player){
 }
 
 function normalizeAdminPin(pin){
-  const value=String(pin).padStart(4,'0');
-  return value.length===4&&!isNaN(Number(value))
-    ? { ok:true, pin:value }
-    : { ok:false, error:'PIN debe ser de 4 dígitos' };
+  const result=normalizePlayerPassword(String(pin??''));
+  return result.ok?{ok:true,pin:result.password}:result;
 }
 
 function updatePlayerPin(player, pin){
-  player.pin=pin;
-  return player.pin;
+  return setPlayerPassword(player,String(pin??''));
 }
 
 function updatePlayerGrade(player, grade){
@@ -188,6 +267,7 @@ function unlockPlayerCosmetic(player, itemId){
 
 module.exports={
   REGISTRATION_REQUIRED_ERROR,
+  INVALID_PLAYER_NAME_ERROR,
   PLAYER_EXISTS_ERROR,
   PLAYER_ID_GENERATION_ERROR,
   MAX_PLAYER_ID_ATTEMPTS,
@@ -198,12 +278,19 @@ module.exports={
   resolveCanonicalPlayer,
   indexPlayersByName,
   validatePlayerRegistration,
+  validatePlayerName,
+  sanitizePlayerName,
   generatePlayerId,
   createInitialPlayer,
   preparePlayerRegistration,
   authenticatePlayer,
   buildPlayerProfile,
   normalizeAdminPin,
+  normalizePlayerPassword,
+  hashPlayerPassword,
+  verifyPlayerPassword,
+  setPlayerPassword,
+  consumePasswordMigrationFlag,
   updatePlayerPin,
   updatePlayerGrade,
   updatePlayerThemeColor,

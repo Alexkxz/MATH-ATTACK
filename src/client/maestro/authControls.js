@@ -34,7 +34,8 @@ function initLoginCanvas(){
   resize(); initStars(); frame();
   // Cargar top score y conteo de alumnos
   Promise.all([
-    fetch('/api/ranking').then(r=>r.json()).catch(()=>[]),
+    // Sin contraseña el servidor responde 401 y el récord se queda en blanco.
+    fetch(adminUrl('/api/ranking')).then(r=>r.ok?r.json():[]).catch(()=>[]),
     fetch(adminUrl('/api/players')).then(r=>r.json()).catch(()=>[])
   ]).then(([ranking, players])=>{
     if(ranking.length){

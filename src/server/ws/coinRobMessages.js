@@ -1,6 +1,6 @@
 'use strict';
 
-function createCoinRobMessages({ wsContext, findPlayerByName, consumePlayerInventoryItem, logAureosTx, send, L }) {
+function createCoinRobMessages({ wsContext, findPlayerByName, consumePlayerInventoryItem, logAureosTx, onBalanceUpdate, send, L }) {
   const { loadPlayers, savePlayers } = wsContext.persistence;
 
   function sendGame(ws, data) {
@@ -100,6 +100,7 @@ function createCoinRobMessages({ wsContext, findPlayerByName, consumePlayerInven
     if (amount > 0) {
       logAureosTx(attacker, amount, 'robo_realizado');
       logAureosTx(victim, -amount, 'robo_recibido');
+      onBalanceUpdate?.(attacker,victim);
     }
     sendGame(attackerSlot.ws, {
       type: 'coinrob_result', toPlayer: attackerSlot.idx, fromPlayer: sender.idx,

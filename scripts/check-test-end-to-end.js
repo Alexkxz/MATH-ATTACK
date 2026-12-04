@@ -12,7 +12,7 @@ const { createAttemptCheckpointService } = require('../src/server/exams/attemptC
 const { createAttemptActionService } = require('../src/server/exams/attemptActionService');
 const { createOfficialAttemptService } = require('../src/server/exams/officialAttemptService');
 const { createOfficialRewardService } = require('../src/server/exams/officialRewardService');
-const { createResult, createEvent, transitionAttempt } = require('../src/server/exams/testModel');
+const { createTest, createResult, createEvent, transitionAttempt } = require('../src/server/exams/testModel');
 const { ACHIEVEMENTS_DEF, checkNewAchievements } = require('../src/game/achievements');
 const { calculateDailyStreak } = require('../src/game/dailyStreak');
 const { calculateGameRewards } = require('../src/game/gameRewards');
@@ -22,6 +22,9 @@ const { chromium } = require('playwright');
 
 const ids = {
   test: '11111111-1111-4111-8111-111111111111',
+  draft: '77777777-7777-4777-8777-777777777777',
+  active: '88888888-8888-4888-8888-888888888888',
+  archivedFinished: '99999999-9999-4999-8999-999999999999',
   attempt: '22222222-2222-4222-8222-222222222222',
   student: '33333333-3333-4333-8333-333333333333',
   creator: '44444444-4444-4444-8444-444444444444',
@@ -44,7 +47,7 @@ function startServer(dir, port) {
   const base = `http://127.0.0.1:${port}`;
   return (async () => {
     for (let i = 0; i < 60; i += 1) {
-      try { if ((await fetch(`${base}/api/ranking`)).ok) return { child, base }; } catch (_) {}
+      try { if ((await fetch(`${base}/api/ranking/avatars`)).ok) return { child, base }; } catch (_) {}
       await wait(100);
     }
     child.kill('SIGINT');
@@ -69,7 +72,8 @@ async function main() {
     let store = createTestStore({ baseDir: dir });
     let root = store.load();
     let tests = createTestService({ store });
-    const test = tests.create({ testId: ids.test, title: 'Prueba integral', creator: ids.creator, configuration: { grade: '5A', total: 5 } });
+    const test = tests.create({ title: 'Prueba integral', creator: ids.creator, configuration: { grade: '5A', total: 5 } });
+    ids.test = test.testId; // el servidor ignora el testId del cliente (M2)
     // Este escenario valida compatibilidad con una prueba legacy: sin bloque rewards
     // conserva deliberadamente la liquidacion historica de cuatro efectos.
     delete test.configuration.rewards;
@@ -128,6 +132,9 @@ async function main() {
     const loadRanking = () => JSON.parse(fs.readFileSync(path.join(dir, 'ranking.json'), 'utf8'));
     const saveRanking = rows => fs.writeFileSync(path.join(dir, 'ranking.json'), JSON.stringify(rows), 'utf8');
     root = store.load();
+    root.tests.find(item => item.testId === ids.test).status = 'finished';
+    store.save(root);
+    root = store.load();
     const official = createOfficialAttemptService({ root, loadRanking, saveRanking, persist: () => store.save(root) });
     const officialized = official.officialize({ testId: ids.test, attemptId: attempt.attemptId, accountPlayerId: ids.student, actor: 'admin', eventId: event(4), reason: 'validar resultado' });
     assert.equal(officialized.duplicate, false);
@@ -172,6 +179,14 @@ async function main() {
     assert(generalCsv.includes('500'));
     assert(generalCsv.includes('Prueba integral editada'));
     assert(generalCsv.includes(ids.test));
+    root=store.load();
+    root.tests.find(item=>item.testId===ids.test).status='active';
+    root.tests.push(createTest({testId:ids.draft,title:'Borrador que debe conservarse',creator:ids.creator,status:'draft',configuration:{}}));
+    root.tests.push(createTest({testId:ids.active,title:'Prueba activa que debe conservarse',creator:ids.creator,status:'active',configuration:{}}));
+    const archivedFinished=createTest({testId:ids.archivedFinished,title:'Finalizada archivada ficticia',creator:ids.creator,status:'finished',configuration:{}});
+    archivedFinished.status='finished';archivedFinished.archivedAt=new Date().toISOString();
+    root.tests.push(archivedFinished);
+    store.save(root);
     server = await startServer(dir, await freePort());
     const admin = { 'X-Admin-Password': 'admin' };
     assert.equal((await fetch(`${server.base}/api/maestro/tests`)).status, 401);
@@ -182,15 +197,17 @@ async function main() {
     const studentCookie = studentAuth.headers.get('set-cookie');
     assert(studentCookie);
     assert.equal((await fetch(`${server.base}/api/maestro/tests`, { headers: { Cookie: studentCookie } })).status, 401);
-    assert.equal((await fetch(`${server.base}/api/ranking`)).status, 200);
-    const rankingResponse = await fetch(`${server.base}/api/ranking`);
+    assert.equal((await fetch(`${server.base}/api/ranking`)).status, 401);
+    const rankingResponse = await fetch(`${server.base}/api/ranking`, { headers: admin });
     const rankingRows = await rankingResponse.json();
     assert(rankingRows.some(row => row.testId === ids.test));
     assert(rankingRows.some(row => row.officialAttemptId === officialized.officialAttempt.officialAttemptId));
     const publishedRow = rankingRows.find(row => row.testId === ids.test);
     assert.equal(publishedRow.testTitle, 'Prueba integral editada');
     assert.equal(publishedRow.testFolio, '0000');
-    assert.equal(publishedRow.questionDetail['+'][0].status, 'correct');
+    assert.equal(publishedRow.questionDetail, undefined, 'El resumen no debe incluir el detalle.');
+    const details = await (await fetch(`${server.base}/api/ranking/details`, { headers: admin })).json();
+    assert.equal(details[publishedRow.id].questionDetail['+'][0].status, 'correct');
     const rankingExport = await fetch(`${server.base}/api/ranking/export`, { headers: admin });
     assert.equal(rankingExport.status, 200);
     const csv = await rankingExport.text();
@@ -202,13 +219,25 @@ async function main() {
     assert.equal(finishResponse.status, 200);
     const purgeResponse = await fetch(`${server.base}/api/maestro/tests/purge-finished`, { method: 'DELETE', headers: { ...admin, 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmation: 'DELETE_FINISHED_TESTS' }) });
     assert.equal(purgeResponse.status, 200);
-    assert.equal((await purgeResponse.json()).deletedTests, 1);
-    const rankingAfterPurge = await (await fetch(`${server.base}/api/ranking`)).json();
+    const purgeResult=await purgeResponse.json();
+    assert.equal(purgeResult.deletedTests, 2, 'purge removes both visible and archived finished tests');
+    assert.equal(purgeResult.rankingPublicationsPreserved,true);
+    const remainingTests=(await (await fetch(`${server.base}/api/maestro/tests?includeArchived=1&limit=100`,{headers:admin})).json()).tests;
+    assert(remainingTests.some(test=>test.testId===ids.draft&&test.status==='draft'),'purge leaves drafts untouched');
+    assert(remainingTests.some(test=>test.testId===ids.active&&test.status==='active'),'purge leaves active tests untouched');
+    assert(!remainingTests.some(test=>test.testId===ids.test),'purge removes the finalized test record');
+    assert(!remainingTests.some(test=>test.testId===ids.archivedFinished),'purge removes archived finished tests too');
+    const persistentAfterPurge=store.load();
+    assert(persistentAfterPurge.officialAttempts.some(item=>item.officialAttemptId===officialized.officialAttempt.officialAttemptId),'official attempt snapshot remains available');
+    assert(persistentAfterPurge.rankingPublications.some(item=>item.rankingPublicationId===published.publication.rankingPublicationId),'ranking publication record remains available');
+    assert(persistentAfterPurge.rewardSettlements.some(item=>item.rewardSettlementId===settled.settlement.rewardSettlementId&&item.status==='completed'),'settled rewards remain available');
+    const rankingAfterPurge = await (await fetch(`${server.base}/api/ranking`, { headers: admin })).json();
     const preservedPublishedRow = rankingAfterPurge.find(row => row.rankingPublicationId === published.publication.rankingPublicationId);
     assert(preservedPublishedRow);
     assert.equal(preservedPublishedRow.testTitle, 'Prueba integral editada');
     assert.equal(preservedPublishedRow.testFolio, '0000');
-    assert.equal(preservedPublishedRow.questionDetail['+'][0].status, 'correct');
+    const detailsAfterPurge = await (await fetch(`${server.base}/api/ranking/details`, { headers: admin })).json();
+    assert.equal(detailsAfterPurge[preservedPublishedRow.id].questionDetail['+'][0].status, 'correct');
     assert(!JSON.stringify(await testsResponse.json()).match(/password|token|cookie|session/i));
     console.log('OK: flujo integral temporal draft→scheduled→active→intento→checkpoint→recuperación→finished→oficialización→publicación→recompensas, reinicio, autenticación, Ranking y exportación.');
   } finally {

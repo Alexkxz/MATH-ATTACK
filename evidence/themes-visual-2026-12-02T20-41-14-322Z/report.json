@@ -1,0 +1,287 @@
+{
+  "baseUrl": "http://127.0.0.1:8091",
+  "createdAt": "2026-12-02T20:41:22.558Z",
+  "themeCount": 9,
+  "viewCount": 0,
+  "viewportCount": 2,
+  "screenshotCount": 18,
+  "contrastOnly": false,
+  "problemContrastOnly": false,
+  "viewOnly": false,
+  "purchasePreviewOnly": true,
+  "newThemePurchaseSimulations": [],
+  "offlineThemeDialogSimulations": [],
+  "errors": [],
+  "screenshots": [
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "purple",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "green",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "blue",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "pink",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "cyan",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "orange",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "black",
+      "previewTheme": "white",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-white-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "white",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "gold",
+      "previewTheme": "black",
+      "viewport": "desktop",
+      "file": "compra-vista-previa-black-desktop.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 440,
+        "height": 387.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "purple",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 368.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "green",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "blue",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "pink",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "cyan",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "orange",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "black",
+      "previewTheme": "white",
+      "viewport": "movil",
+      "file": "compra-vista-previa-white-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "white",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    },
+    {
+      "view": "compra-vista-previa-por-tema",
+      "theme": "gold",
+      "previewTheme": "black",
+      "viewport": "movil",
+      "file": "compra-vista-previa-black-movil.png",
+      "previewVisible": true,
+      "previewLayout": {
+        "width": 337,
+        "height": 377.1875,
+        "buttonsVisible": true,
+        "horizontalOverflow": false
+      },
+      "cancelPreventsPurchase": true
+    }
+  ]
+}
