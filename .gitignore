@@ -22,3 +22,6 @@ ranking.json
 devices.json
 aureosLog.json
 config.json
+pruebas.json.journal
+pruebas.json.*.tmp
+pendingGames.json

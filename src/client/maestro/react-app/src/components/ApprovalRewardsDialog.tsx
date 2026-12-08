@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { displayExamPercent } from './TestRewardsEditor';
+import { examPercentClass, displayExamPercent } from './TestRewardsEditor';
 
 const button = 'min-h-10 rounded border border-cyan-400/50 bg-cyan-950/40 px-3 py-2 text-sm font-semibold text-cyan-100 hover:bg-cyan-900/60 disabled:cursor-not-allowed disabled:opacity-40';
 type Props = { data: any; testTitle: string; achievements: Array<{ id: string; name: string }>; busy: boolean; error: string; onClose: () => void; onApprove: (reason: string) => void };
@@ -26,7 +26,7 @@ export const ApprovalRewardsDialog: React.FC<Props> = ({ data, testTitle, achiev
       <header className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wide text-cyan-300">Revisión de recompensas</p><h2 id="approval-title" className="mt-2 text-lg font-bold">Aprobar participación</h2></div><button type="button" className={button} aria-label="Cerrar revisión de recompensas" disabled={busy} onClick={onClose}>Cerrar</button></header>
       <div id="approval-description" className="space-y-2 rounded-lg border border-purple-400/25 bg-black/20 p-3">
         <p className="break-words text-sm"><b>Alumno:</b> {attempt.name}</p><p className="break-words text-sm"><b>Prueba:</b> {testTitle}</p><p className="text-sm"><b>Intento:</b> {attempt.attemptNumber || 1}</p>
-        <p className="text-sm"><b>Resultado:</b> {result?.correct || 0} aciertos de {result?.total || attempt.totalQuestions || 0} · {displayExamPercent(result?.correct || 0, result?.total || attempt.totalQuestions || 0)}</p>
+        <p className="text-sm"><b>Resultado:</b> {result?.correct || 0} aciertos de {result?.total || attempt.totalQuestions || 0} · <b className={examPercentClass(result?.correct || 0, result?.total || attempt.totalQuestions || 0)}>{displayExamPercent(result?.correct || 0, result?.total || attempt.totalQuestions || 0)}</b></p>
         {pending && <p role="status" className="rounded border border-amber-400/40 bg-amber-950/30 p-3 text-sm text-amber-100">Liquidación pendiente: se reanudarán los efectos que falten. Los que ya aparecen como aplicados no se repetirán.</p>}
         {showAmount('Áureos', earned?.aureos || 0)}
         <p className="text-sm">Experiencia: <b>{earned?.experience || 0}</b> {pending ? (applied.experience ? '· ya aplicada' : '· pendiente') : ''}</p>

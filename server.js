@@ -27,6 +27,7 @@ const { createTestService } = require('./src/server/exams/testService');
 const { publicQuestion } = require('./src/server/exams/studentTestFlowService');
 const { createStudentAttemptView } = require('./src/server/exams/studentAttemptProjection');
 const { createStudentHttpSessionStore } = require('./src/server/exams/studentHttpSession');
+const { createLoginRateLimiter } = require('./src/server/loginRateLimiter');
 const { THEMES, getThemeState, selectTheme, purchaseTheme } = require('./src/game/themeService');
 const { STUDENT_SESSION_TTL_MS } = require('./src/server/exams/studentAuthContract');
 const { createAttemptCheckpointService } = require('./src/server/exams/attemptCheckpointService');
@@ -56,13 +57,13 @@ const {
   findPlayerByName,
   sanitizePlayerName,
   preparePlayerRegistration,
-  authenticatePlayer,
+  authenticatePlayerAsync,
   consumePasswordMigrationFlag,
-  verifyPlayerPassword,
+  verifyPlayerPasswordAsync,
   normalizePlayerPassword,
   buildPlayerProfile,
   normalizeAdminPin,
-  updatePlayerPin,
+  updatePlayerPinAsync,
   updatePlayerGrade,
   updatePlayerAvatar,
   addPlayerInventoryItem,
@@ -274,8 +275,10 @@ const ARCADE_GAMES=Object.freeze({
 const arcadeLaunchTokens=new Map();
 const arcadeLaunchTokensByRequest=new Map();
 const dataStore = createJsonStore({ baseDir: DATA_STORE_PATH, logger: L });
+const pendingGames = require('./src/server/pendingGames').createPendingGames({ file: path.join(DATA_STORE_PATH, 'pendingGames.json'), logger: L });
 const RUNTIME_STATE_PATH=path.join(DATA_STORE_PATH,'.runtime');
 const studentHttpSessions=createStudentHttpSessionStore({file:path.join(RUNTIME_STATE_PATH,'studentSessions.json'),logger:L});
+const loginRateLimiter=createLoginRateLimiter();
 const pinChangeNotifications = createPinChangeNotifications(path.join(DATA_STORE_PATH, 'pinChangeNotifications.json'));
 const htmlPages = createHtmlPages({ baseDir: __dirname, logger: L });
 const {
@@ -340,7 +343,7 @@ function evaluateAndSyncTestAvailability(now){
 }
 const operationStatsCache=createOperationStatsCache(loadRanking);
 const saveRanking=operationStatsCache.wrapSave(saveRankingData);
-const officialAttemptService=createOfficialAttemptService({root:testStore.load(),loadRanking,saveRanking,persist:()=>testStore.save(testStore.load())});
+const officialAttemptService=createOfficialAttemptService({root:testStore.load(),loadRanking,saveRanking,loadPlayers,persist:()=>testStore.save(testStore.load())});
 const officialRewardService=createOfficialRewardService({
   root:testStore.load(),
   loadPlayers,
@@ -654,7 +657,14 @@ function readBody(req,res,cb){
   });
   req.on('end',()=>{
     if(res.writableEnded) return;
-    try{ cb(body); }
+    try{
+      const pending=cb(body);
+      if(pending&&typeof pending.catch==='function')pending.catch(e=>{
+        console.error('readBody async callback error:',e&&e.message);
+        if(!res.headersSent){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Error interno'}));}
+        else if(!res.writableEnded){try{res.end();}catch(_){}}
+      });
+    }
     catch(e){
       console.error('readBody callback error:',e&&e.message);
       if(!res.headersSent){res.writeHead(500,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Error interno'}));}
@@ -823,7 +833,7 @@ function sendSharedFrontendAsset(res, requestPath) {
     const realFilePath = fs.realpathSync(filePath);
     if (!realFilePath.startsWith(realBaseDir + path.sep)) { res.writeHead(403); res.end(''); return; }
     const asset = fs.readFileSync(realFilePath);
-    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'public, max-age=86400' });
+    res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
     res.end(asset);
   } catch (_) { res.writeHead(404); res.end(''); }
 }
@@ -867,14 +877,13 @@ const server=http.createServer((req,res)=>{
   }
 
   // Música ambiental creada para la pantalla de acceso y el escritorio del alumno.
-  // Se sirven solo estos archivos (lista cerrada): un tema por sección del escritorio y la pista anterior de respaldo.
+  // Se sirven solo estos archivos (lista cerrada): un tema por sección del escritorio.
   // Con Content-Length y rangos (206) el navegador conoce la duración y no descarga el archivo varias veces.
   const MENU_MUSIC_FILES={
     '/assets/math-attack-menu-theme.wav':'math-attack-menu-theme.wav',
     '/assets/math-attack-challenge-theme.wav':'math-attack-challenge-theme.wav',
     '/assets/math-attack-battle-theme.wav':'math-attack-battle-theme.wav',
     '/assets/math-attack-duel-theme.wav':'math-attack-duel-theme.wav',
-    '/assets/math-attack-ambient.wav':'math-attack-ambient.wav',
   };
   if((req.method==='GET'||req.method==='HEAD')&&Object.prototype.hasOwnProperty.call(MENU_MUSIC_FILES,url)){
     try{
@@ -903,7 +912,10 @@ const server=http.createServer((req,res)=>{
   // Banco externo de problemas matemáticos para mantener liviano el HTML del juego.
   if(req.method==='GET'&&url==='/data/problemas.json'){
     try{
-      const problems=problemBankService.readRaw();
+      let problems=problemBankService.readRaw();
+      // Con una prueba de palabras clave en curso el banco público viaja sin las respuestas.
+      const keywordExamRunning=testService.list().some(test=>['active','paused'].includes(test.status)&&test.configuration?.modes?.includes('problems')&&test.configuration.problemConfig?.kind==='keywords');
+      if(keywordExamRunning)problems=JSON.stringify(JSON.parse(problems).map(({keywords,choices,...problem})=>problem));
       res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-cache'});
       res.end(problems);
     }catch(_){res.writeHead(404,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify({ok:false,error:'Banco de problemas no disponible'}));}
@@ -982,12 +994,22 @@ const server=http.createServer((req,res)=>{
 
   // ── Sesion HTTP temporal de alumno; no participa aun en WebSocket ──
   if(req.method==='POST'&&url==='/api/student/auth'){
-    return readBody(req,res,body=>{
+    return readBody(req,res,async body=>{
       let data;try{data=parseJsonObject(body);}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud invalida'});}
       const submittedPassword=data?.password??data?.pin;
       if(!data||typeof data.name!=='string'||(typeof submittedPassword!=='string'&&typeof submittedPassword!=='number'))return sendJson(res,400,{ok:false,error:'Solicitud inválida'});
-      const players=loadPlayers(),player=authenticatePlayer(players,data.name,String(submittedPassword));
-      if(!player)return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});
+      const password=String(submittedPassword);
+      if([...password].length>64)return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});
+      const loginAttempt={account:data.name,ip:req.socket?.remoteAddress||'unknown'};
+      const loginLimit=loginRateLimiter.check(loginAttempt);
+      if(!loginLimit.allowed){
+        const retryAfter=Math.max(1,Math.ceil(loginLimit.retryAfterMs/1000));
+        res.writeHead(429,{'Content-Type':'application/json','Retry-After':String(retryAfter)});
+        return res.end(JSON.stringify({ok:false,code:'LOGIN_RATE_LIMITED',error:`Demasiados intentos. Espera ${retryAfter} segundos y vuelve a intentar.`}));
+      }
+      const players=loadPlayers(),player=await authenticatePlayerAsync(players,data.name,password);
+      if(!player){loginRateLimiter.recordFailure(loginAttempt);return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});}
+      loginRateLimiter.recordSuccess(loginAttempt);
       if(consumePasswordMigrationFlag(player))savePlayers(players);
       let accountPlayerId;try{accountPlayerId=resolveAccountPlayerId(player,buildLegacyIdentityMap(loadPlayers()));}catch(_){return sendJson(res,401,{ok:false,error:'Credenciales invalidas'});}
       const playerNameKey=String(player.name||'').trim().toLocaleLowerCase();
@@ -1001,28 +1023,40 @@ const server=http.createServer((req,res)=>{
       L.conn(`[STUDENT_SESSION] event=created account=${accountPlayerId} session=${issued.session.sessionId} expiresAt=${new Date(issued.session.expiresAt).toISOString()} replaced=${issued.revokedSessionIds.length}`);
       for(const client of wss.clients){if(issued.revokedSessionIds?.includes(client._studentAuthSessionId)){try{client.close(4004,'student session replaced');}catch(_){}}}
       res.writeHead(200,{'Content-Type':'application/json','Set-Cookie':studentSessionCookie(issued.token,req)});
-      res.end(JSON.stringify({ok:true,student:{name:player.name},expiresAt:issued.session.expiresAt}));
+      res.end(JSON.stringify({ok:true,student:{name:player.name},player:buildPlayerProfile(player),expiresAt:issued.session.expiresAt}));
     });
   }
   if(req.method==='POST'&&url==='/api/student/change-pin'){
     const studentToken=getStudentSessionToken(req),auth=studentHttpSessions.validateStudentSession(studentToken);
     if(!auth.ok)return sendJson(res,401,{ok:false,error:'Inicia sesión nuevamente para cambiar tu PIN.'});
-    return readBody(req,res,body=>{
+    return readBody(req,res,async body=>{
       let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'Solicitud inválida.'});}
       const currentPassword=String(data?.currentPassword??data?.currentPin??''),newPassword=String(data?.newPassword??data?.newPin??''),confirmPassword=String(data?.confirmPassword??data?.confirmPin??'');
       const passwordValidation=normalizePlayerPassword(newPassword);
       if(!passwordValidation.ok)return sendJson(res,400,{ok:false,error:passwordValidation.error});
       if(confirmPassword!==newPassword)return sendJson(res,422,{ok:false,error:'Las contraseñas nuevas no coinciden.'});
+      if([...currentPassword].length>64)return sendJson(res,401,{ok:false,error:'La contrase\u00f1a actual es incorrecta.'});
       const players=loadPlayers();
       let player=findPlayerById(players,auth.session.accountPlayerId);
       if(!player){try{const identity=buildLegacyIdentityMap(players).byAccountId.get(auth.session.accountPlayerId);if(identity)player=players.find(item=>item.id===identity.publicPlayerId)||null;}catch(_){}}
       if(!player)return sendJson(res,404,{ok:false,error:'No se encontró la cuenta del alumno.'});
-      if(!verifyPlayerPassword(player,currentPassword))return sendJson(res,401,{ok:false,error:'La contraseña actual es incorrecta.'});
-      if(verifyPlayerPassword(player,newPassword))return sendJson(res,422,{ok:false,error:'La contraseña nueva debe ser diferente a la actual.'});
-      try{pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'student'});}
-      catch(error){return sendJson(res,500,{ok:false,error:'No se pudo registrar el aviso; el PIN no se modificó.'});}
-      updatePlayerPin(player,newPassword);
-      try{savePlayers(players);}catch(error){return sendJson(res,500,{ok:false,error:'No se pudo guardar el nuevo PIN.'});}
+      if(!await verifyPlayerPasswordAsync(player,currentPassword))return sendJson(res,401,{ok:false,error:'La contraseña actual es incorrecta.'});
+      if(newPassword===currentPassword)return sendJson(res,422,{ok:false,error:'La contraseña nueva debe ser diferente a la actual.'});
+      const previousHash=player.passwordHash,previousPin=player.pin;
+      const hadHash=Object.prototype.hasOwnProperty.call(player,'passwordHash'),hadPin=Object.prototype.hasOwnProperty.call(player,'pin');
+      let notification;
+      try{
+        notification=pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'student'});
+        await updatePlayerPinAsync(player,newPassword);
+        await savePlayers(players);
+      }catch(error){
+        if(hadHash)player.passwordHash=previousHash;else delete player.passwordHash;
+        if(hadPin)player.pin=previousPin;else delete player.pin;
+        try{if(notification)pinChangeNotifications.remove(notification.id);}catch(rollbackError){L.err('[STUDENT_PASSWORD] No se pudo retirar el aviso tras fallo de guardado:',rollbackError?.message||rollbackError);}
+        try{await savePlayers(players);}catch(rollbackError){L.err('[STUDENT_PASSWORD] No se pudo persistir la restauracion:',rollbackError?.message||rollbackError);}
+        L.err('[STUDENT_PASSWORD] No se confirmo el cambio:',error?.message||error);
+        return sendJson(res,500,{ok:false,error:'No se pudo guardar la nueva contrase\u00f1a. Intenta de nuevo.'});
+      }
       const sessionId=auth.session.sessionId;
       studentHttpSessions.revokeStudentSession(studentToken);
       if(sessionId)for(const client of wss.clients){if(client._studentAuthSessionId===sessionId){try{client.close(4005,'student pin changed');}catch(_){}}}
@@ -1057,6 +1091,18 @@ const server=http.createServer((req,res)=>{
   const numberSenseProgressUrl='/api/student/number-sense-progress';
   if(req.method==='POST'&&url.split('?')[0]===numberSenseProgressUrl){
     return sendJson(res,410,{ok:false,error:'El envío directo de conteos fue deshabilitado; completa una evaluación Subir nivel'});
+  }
+  if(url.split('?')[0]==='/api/student/pending-game'&&['GET','PUT','DELETE'].includes(req.method)){
+    const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
+    if(!auth.ok)return sendJson(res,401,{ok:false,error:'Sesion no valida'});
+    const account=auth.session.accountPlayerId;
+    if(req.method==='GET')return sendJson(res,200,{ok:true,pending:pendingGames.get(account)});
+    if(req.method==='DELETE'){pendingGames.remove(account);return sendJson(res,200,{ok:true});}
+    return readBody(req,res,body=>{
+      let data;try{data=parseJsonObject(body||'{}');}catch(_){return sendJson(res,400,{ok:false,error:'JSON invalido'});}
+      try{return pendingGames.save(account,data)?sendJson(res,200,{ok:true}):sendJson(res,400,{ok:false,error:'Partida no valida'});}
+      catch(error){L.err(`No se pudo guardar la partida pendiente: ${error.message}`);return sendJson(res,500,{ok:false,error:'No se pudo guardar'});}
+    });
   }
   if(req.method==='POST'&&url.split('?')[0]==='/api/student/number-sense-attempts'){
     const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));
@@ -1695,14 +1741,21 @@ const adminRoutes = createHttpAdminRoutes({
   loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults,
   removeRankingResult, removeRankingResults, persistCheckpoint, L, loadPlayers, savePlayers,
   calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById,
-   findPlayerByName, preparePlayerRegistration, authenticatePlayer, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR,
+   findPlayerByName, preparePlayerRegistration, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR,
   getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem,
   setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin,
-  updatePlayerPin, updatePlayerGrade, updatePlayerAvatar,
+  updatePlayerGrade, updatePlayerAvatar,
   ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx,
   resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory,
   testService, broadcastWalletUpdate, problemBankService,
-  consumePasswordMigrationFlag, verifyPlayerPassword,
+  consumePasswordMigrationFlag, verifyPlayerPasswordAsync,
+  authenticatePlayerAsync, updatePlayerPinAsync,
+  loginRateLimiter,
+  getStudentAccountIdForPlayer: player=>{
+    try{return resolveAccountPlayerId(player,buildLegacyIdentityMap(loadPlayers()))||player?.id;}
+    catch(_){return player?.id;}
+  },
+  revokeStudentSessionsForAccount: accountPlayerId=>studentHttpSessions.revokeStudentSessionsForAccount(accountPlayerId),
   getStudentAccountId: req=>{const auth=studentHttpSessions.validateStudentSession(getStudentSessionToken(req));return auth.ok?auth.session.accountPlayerId:null;},
   pinChangeNotifications,
   groupService,
@@ -2746,7 +2799,8 @@ function shutdown(){
   clearInterval(heartbeatInterval);
   clearInterval(rankingBackupInterval);
   try{const frozenAttempts=testService.prepareForShutdown();if(frozenAttempts)L.game(`Intentos de prueba congelados al detener servidor: ${frozenAttempts}`);}catch(error){L.err(`No se pudo congelar el avance de pruebas al detener servidor: ${error.message}`);}
-  testStore.flushSync();
+  // Un fallo aquí no debe impedir el resto del apagado; lo no escrito sigue en la bitácora.
+  try{testStore.flushSync();}catch(error){L.err(`No se pudo escribir pruebas.json al detener: ${error.message}`);}
   // Por si quedó algo en cola sin escribir todavía (las escrituras son asíncronas)
   dataStore.flushSync();
   wss.clients.forEach(ws=>{ try{ ws.close(); }catch(e){} });

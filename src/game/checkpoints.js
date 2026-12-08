@@ -31,6 +31,7 @@ function buildCheckpointRecord(message, canonicalName, options={}){
     mpGameMode:message.mpGameMode||'',
     gameType:message.gameType||'timed',
     difficulty:message.difficulty||'',
+    ...(message.gameMode==='online'&&message.sessionId?{gameId:message.gameId??null,sessionId:message.sessionId,vs:message.vs||''}:{}),
     tables:message.tables||[],
     tblResults:message.tblResults||{},
     tableDetail:message.tableDetail||{},
@@ -47,6 +48,12 @@ function upsertCheckpoint(records, message, canonicalName, options={}){
   if(!shouldPersistCheckpoint(message)) return {ranking:source,saved:false,reason:'empty'};
   // Práctica de Problemas: solo se registran las partidas terminadas (cubre también páginas sin recargar).
   if(message.setupMode==='problems'&&!message.isExam) return {ranking:source,saved:false,reason:'problems-practice'};
+  // El avance de una prueba se guarda en el servicio de pruebas, nunca en el ranking de práctica.
+  if(message.isExam) return {ranking:source,saved:false,reason:'exam'};
+  // Si la partida se guarda como pendiente (continuar o eliminar), no entra al ranking hasta terminarla.
+  if(message.resumable) return {ranking:source,saved:false,reason:'resumable'};
+  // Sin ninguna respuesta contestada (solo tiempos agotados) no se registra la práctica.
+  if(!(message.correct>0||message.wrong>0)) return {ranking:source,saved:false,reason:'unanswered'};
   const index=source.findIndex(record=>record.id===message.id);
   // Conserva la protección histórica exacta: solo `complete:true` bloquea el checkpoint.
   if(index>=0&&source[index]?.complete) return {ranking:source,saved:false,reason:'completed'};

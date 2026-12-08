@@ -1,8 +1,10 @@
+import { scoreFill, scoreText } from '../../utils/scoreScale';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Clock3, History, Lightbulb, Puzzle, RotateCcw, Target, TrendingDown, XCircle } from 'lucide-react';
 import { PlayerAccount, ProblemResultItem, RankingRow } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
-import { MIN_SAMPLE, PctBar, Segmented, SortTh, panelClass, pctCell, pctText, ratio, sortBy, useSort } from '../compare';
+import { ConfusionTable, HardestProblems } from '../ProblemInsights';
+import { Delta, MIN_SAMPLE, PctBar, Segmented, SortTh, panelClass, pctCell, pctText, ratio, sortBy, useSort } from '../compare';
 
 interface Props {
   rows: RankingRow[];
@@ -22,6 +24,7 @@ const MODALITIES = [
   { value: 'complete', label: 'Completa' }
 ];
 const modalityName = (value?: string) => MODALITIES.find(item => item.value === value)?.label || 'Sin modalidad';
+const answerName = (value?: string) => (value === 'write' ? 'Escribir' : value === 'select' ? 'Seleccionar' : value === 'options' ? 'Opciones' : '');
 const operationName = (value?: string) => OPERATIONS.find(item => item.value === value)?.label || value || '—';
 const dateValue = (value?: string) => {
   if (!value) return 0;
@@ -51,6 +54,14 @@ function hasRetried(item: ProblemResultItem): boolean {
   return (item.attempts || []).filter(attempt => attempt.stage !== 'solve').length > 1;
 }
 const identifiedFirst = (item: ProblemResultItem) => !!item.attempts?.find(attempt => attempt.stage === 'operation')?.correct;
+// Respuestas contestadas muy rápido y mal en el último día: posible respuesta al azar.
+const FAST_MS = 3000;
+const FAST_SHARE = 0.25;
+function guessing(matches: RankingRow[], lastDate: string) {
+  const items = matches.filter(row => row.date === lastDate).flatMap(row => row.problemResults?.items || []).filter(item => item.attempts?.length);
+  const fast = items.filter(item => !item.firstTryCorrect && item.elapsedMs > 0 && item.elapsedMs < FAST_MS).length;
+  return items.length >= MIN_SAMPLE && fast / items.length >= FAST_SHARE ? { fast, total: items.length } : null;
+}
 // Las partidas guardadas antes marcaban como completado un fallo sin resolver.
 const isSolved = (item: ProblemResultItem) => item.completed && !!item.attempts?.some(attempt => attempt.correct);
 const studentKey = (row: RankingRow) => row.playerId ? `id:${row.playerId}` : `n:${row.name.trim().toLocaleLowerCase()}|${row.grade || ''}`;
@@ -98,18 +109,17 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
   const [group, setGroup] = useState('');
   const [period, setPeriod] = useState('all');
   const [expandedName, setExpandedName] = useState<string | null>(null);
-  const [section, setSection] = useState<'comparar' | 'alumnos' | 'evolucion' | 'errores'>('comparar');
+  const [section, setSection] = useState<'comparar' | 'alumnos' | 'evolucion'>('comparar');
   const [compareBy, setCompareBy] = useState<'modality' | 'group' | 'grade' | 'answer'>('modality');
   const { sort, toggle } = useSort({ key: 'accuracy', dir: 1 });
   const [allErrors, setAllErrors] = useState(false);
   const [allStudentErrors, setAllStudentErrors] = useState(false);
 
-  const problemRows = useMemo(() => {
+  const baseRows = useMemo(() => {
     const cutoff = period === 'all' ? 0 : Date.now() - Number(period) * 24 * 60 * 60 * 1000;
     return rows.filter(row => {
       const data = row.problemResults;
       if (!hasDetail(row) || !data) return false;
-      if (modality && data.modality !== modality) return false;
       if (answerMode && data.answerMode !== answerMode) return false;
       if (student && studentKey(row) !== student) return false;
       if (group && groupOf(row) !== group) return false;
@@ -117,7 +127,11 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
       if (operation && !data.items?.some(item => item.operation === operation)) return false;
       return true;
     });
-  }, [rows, modality, answerMode, student, group, period, operation]);
+  }, [rows, answerMode, student, group, period, operation]);
+
+  const available = MODALITIES.filter(type => rows.some(row => hasDetail(row) && row.problemResults?.modality === type.value));
+  const activeModality = modality || (available.some(type => type.value === 'operation') ? 'operation' : available[0]?.value || '');
+  const problemRows = useMemo(() => baseRows.filter(row => !activeModality || row.problemResults?.modality === activeModality), [baseRows, activeModality]);
 
   const groups = useMemo(() => [...new Set(rows.filter(hasDetail).map(groupOf).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es')), [rows]);
   const students = useMemo(() => {
@@ -229,14 +243,15 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
   const rowKey = (row: RankingRow) => compareBy === 'modality' ? modalityName(row.problemResults?.modality)
     : compareBy === 'group' ? row.group || row.groups?.map(item => item.name).join(', ') || 'Sin grupo'
     : compareBy === 'grade' ? row.grade || 'Sin grado'
-    : row.problemResults?.answerMode === 'write' ? 'Escribir' : row.problemResults?.answerMode === 'options' ? 'Opciones' : 'Sin registro';
+    : answerName(row.problemResults?.answerMode) || 'Sin registro';
   const matrixColumns = OPERATIONS.filter(op => !operation || op.value === operation);
   const tally = (items: ProblemResultItem[]) => {
     const tried = items.filter(item => item.attempts?.length);
     return { correct: tried.filter(item => item.firstTryCorrect).length, total: tried.length };
   };
-  const matrix = [...new Set(problemRows.map(rowKey))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).map(name => {
-    const items = problemRows.filter(row => rowKey(row) === name).flatMap(row => (row.problemResults?.items || []).filter(item => !operation || item.operation === operation));
+  const matrixRows = compareBy === 'modality' ? baseRows : problemRows;
+  const matrix = [...new Set(matrixRows.map(rowKey))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).map(name => {
+    const items = matrixRows.filter(row => rowKey(row) === name).flatMap(row => (row.problemResults?.items || []).filter(item => !operation || item.operation === operation));
     const completed = items.filter(isSolved);
     return {
       name,
@@ -259,7 +274,7 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
     const header = ['Alumno', 'Grado', 'Grupo', 'Fecha', 'Hora', 'Modalidad', 'Respuesta', 'Operación', 'Problema', 'Correcto al primer intento', 'Resuelto', 'Reintento', 'Tiempo (s)', 'Primera respuesta incorrecta', 'Respuesta esperada'];
     const lines = problemRows.flatMap(row => (row.problemResults?.items || []).filter(item => !operation || item.operation === operation).map(item => {
       const wrong = item.attempts?.find(attempt => !attempt.correct);
-      return [row.name, row.grade, groupOf(row), row.date, row.time, modalityName(row.problemResults?.modality), row.problemResults?.answerMode === 'write' ? 'Escribir' : 'Opciones', operationName(item.operation), item.problem, item.firstTryCorrect ? 'Sí' : 'No', isSolved(item) ? 'Sí' : 'No', hasRetried(item) ? 'Sí' : 'No', Math.round((item.elapsedMs || 0) / 1000), wrong?.response || '', wrong?.expected || ''].map(csvCell).join(',');
+      return [row.name, row.grade, groupOf(row), row.date, row.time, modalityName(row.problemResults?.modality), answerName(row.problemResults?.answerMode) || 'Opciones', operationName(item.operation), item.problem, item.firstTryCorrect ? 'Sí' : 'No', isSolved(item) ? 'Sí' : 'No', hasRetried(item) ? 'Sí' : 'No', Math.round((item.elapsedMs || 0) / 1000), wrong?.response || '', wrong?.expected || ''].map(csvCell).join(',');
     }));
     const url = URL.createObjectURL(new Blob(['\uFEFF' + [header.map(csvCell).join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
@@ -270,11 +285,10 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
   };
 
   const cards = [
-    { label: 'Problemas completados', value: completedItems.length, icon: Puzzle, color: 'text-cyan-300' },
-    { label: 'Precisión al primer intento', value: firstAttempted.length ? `${accuracy(firstCorrect, firstAttempted.length)}%` : '—', icon: Target, color: 'text-emerald-300' },
+    { label: 'Resueltos correctamente', value: `${completedItems.length} de ${firstAttempted.length}`, icon: Puzzle, color: 'text-cyan-300' },
+    { label: 'Precisión al primer intento', value: firstAttempted.length ? `${accuracy(firstCorrect, firstAttempted.length)}%` : '—', icon: Target, color: firstAttempted.length ? scoreText(accuracy(firstCorrect, firstAttempted.length)) : 'text-slate-400' },
     { label: 'Problemas con reintento', value: retries, icon: RotateCcw, color: 'text-amber-300' },
-    { label: 'Tiempo promedio', value: completedItems.length ? formatDuration(avgMs) : '—', icon: Clock3, color: 'text-indigo-300' },
-    { label: 'Fallos al primer intento', value: firstErrors, icon: AlertTriangle, color: 'text-rose-300' }
+    { label: 'Tiempo promedio', value: completedItems.length ? formatDuration(avgMs) : '—', icon: Clock3, color: 'text-indigo-300' }
   ];
 
   return (
@@ -284,10 +298,14 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
         <span className="text-xs text-slate-500">{problemRows.length} {problemRows.length === 1 ? 'partida' : 'partidas'} · {summaries.length} alumnos</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-6">
-        <select value={modality} onChange={event => setModality(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todas las modalidades</option>{MODALITIES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
+      <div className="flex flex-wrap items-center gap-3">
+        <Segmented<string> value={activeModality} onChange={setModality} options={available.map(type => ({ value: type.value as string, label: type.label }))} />
+        <span className="text-xs text-slate-500">Todo lo de abajo corresponde a esta modalidad, porque cada una tiene distinta dificultad.</span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
         <select value={operation} onChange={event => setOperation(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todas las operaciones</option>{OPERATIONS.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
-        <select value={answerMode} onChange={event => setAnswerMode(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todas las respuestas</option><option value="options">Opciones</option><option value="write">Escribir</option></select>
+        <select value={answerMode} onChange={event => setAnswerMode(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todas las respuestas</option><option value="options">Opciones</option><option value="select">Seleccionar</option><option value="write">Escribir</option></select>
         <select value={student} onChange={event => setStudent(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todos los alumnos</option>{students.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select>
         <select value={group} onChange={event => setGroup(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="">Todos los grupos</option>{groups.map(name => <option key={name} value={name}>{name}</option>)}</select>
         <select value={period} onChange={event => setPeriod(event.target.value)} className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-slate-200"><option value="all">Todo el periodo</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="90">Últimos 90 días</option></select>
@@ -298,11 +316,11 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
         <button type="button" disabled={!problemRows.length} onClick={exportView} className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 disabled:opacity-40">Exportar esta vista (CSV)</button>
       </div>
 
-      <div className="cmp-cards grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="cmp-cards grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(card => { const Icon = card.icon; return <article key={card.label} className="rounded-2xl border border-cyan-500/15 bg-slate-900/80 p-4 shadow-lg shadow-black/10"><div className="flex items-center justify-between"><span className="text-xs font-medium text-slate-400">{card.label}</span><Icon className={`h-4 w-4 ${card.color}`} /></div><div className={`mt-3 text-2xl font-extrabold tabular-nums ${card.color}`}>{card.value}</div></article>; })}
       </div>
 
-      <Segmented<'comparar' | 'alumnos' | 'evolucion' | 'errores'> value={section} onChange={setSection} options={[{ value: 'comparar', label: 'Comparar' }, { value: 'alumnos', label: `Alumnos (${summaries.length})` }, { value: 'evolucion', label: 'Evolución' }, { value: 'errores', label: `Errores (${errorExamples.length})` }]} />
+      <Segmented<'comparar' | 'alumnos' | 'evolucion'> value={section} onChange={setSection} options={[{ value: 'comparar', label: 'Comparar' }, { value: 'alumnos', label: `Alumnos (${summaries.length})` }, { value: 'evolucion', label: 'Evolución' }]} />
 
       {section === 'comparar' && <div className="space-y-5">
         <section className={`${panelClass} overflow-hidden`}>
@@ -323,27 +341,14 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
             </tbody>
           </table></div>
         </section>
-      {operationStats.length > 0 && <section className="rounded-2xl border border-rose-500/15 bg-slate-900/70 p-4 sm:p-5">
-        <div className="flex items-center gap-2"><TrendingDown className="h-4 w-4 text-rose-300" /><h3 className="text-sm font-extrabold text-white">¿En qué operación fallan más?</h3></div>
-        <p className="mt-1 text-xs text-slate-500">Precisión al primer intento. El denominador se muestra para comparar muestras y no solo porcentajes.</p>
-        <div className="cmp-cards mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">{operationStats.map(item => <article key={item.value} className={`rounded-xl border p-3 ${item.accuracy < 100 && item.accuracy === operationStats[0].accuracy ? 'border-rose-400/25 bg-rose-500/[0.06]' : 'border-slate-800 bg-slate-950/55'}`}>
-          <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-100">{item.label}</span>{operationStats.length > 1 && item.accuracy < 100 && item.accuracy === operationStats[0].accuracy && <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-rose-200">{operationStats[1].accuracy === item.accuracy ? 'Empate: más difícil' : 'Más difícil'}</span>}</div>
-          <div className="mt-3 flex items-baseline justify-between"><strong className={`text-xl font-extrabold ${item.accuracy < 50 ? 'text-rose-200' : item.accuracy < 75 ? 'text-amber-200' : 'text-emerald-200'}`}>{item.accuracy}%</strong><span className="text-[10px] text-slate-500">{item.correct}/{item.attempted} correctos</span></div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className={`h-full rounded-full ${item.accuracy < 50 ? 'bg-rose-400' : item.accuracy < 75 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${item.accuracy}%` }} /></div>
-          <div className="mt-2 text-[10px] text-slate-400"><b className="text-rose-200">{item.errors}</b> fallos iniciales de {item.attempted}</div>
-        </article>)}</div>
-      </section>}
-      {modalityStats.length > 0 && <section className="rounded-2xl border border-indigo-500/15 bg-slate-900/70 p-4 sm:p-5">
-        <div className="flex items-center gap-2"><Lightbulb className="h-4 w-4 text-indigo-300" /><h3 className="text-sm font-extrabold text-white">Dificultad según la modalidad</h3></div>
-        <p className="mt-1 text-xs text-slate-500">Compara el primer intento entre modalidades; Completa desglosa identificar y resolver por separado.</p>
-        <div className="cmp-cards mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">{modalityStats.map(item => <article key={item.value} className="rounded-xl border border-slate-800 bg-slate-950/50 p-3"><div className="flex items-center justify-between gap-2"><span className="text-xs font-bold text-slate-200">{item.label}</span><b className="text-cyan-200">{item.accuracy}%</b></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className={`h-full rounded-full ${item.accuracy < 50 ? 'bg-rose-400' : item.accuracy < 75 ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${item.accuracy}%` }} /></div><div className="mt-1.5 flex justify-between text-[10px] text-slate-500"><span>{item.correct}/{item.attempted} aciertos iniciales</span><span>{item.retries} reintentos</span></div></article>)}</div>
-        {completeRows.length > 0 && <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"><div className="rounded-xl border border-indigo-500/20 bg-indigo-500/[0.05] p-3"><div className="text-[10px] font-bold uppercase text-indigo-200">Completa · Identificar la operación</div><div className="mt-1 text-lg font-extrabold text-indigo-100">{accuracy(identifyTotals.correct, identifyTotals.attempted)}%</div><div className="text-[10px] text-slate-500">{identifyTotals.correct}/{identifyTotals.attempted} correctos</div></div><div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.05] p-3"><div className="text-[10px] font-bold uppercase text-cyan-200">Completa · Resolver el cálculo</div><div className="mt-1 text-lg font-extrabold text-cyan-100">{accuracy(solveTotals.correct, solveTotals.attempted)}%</div><div className="text-[10px] text-slate-500">{solveTotals.correct}/{solveTotals.attempted} correctos</div></div></div>}
-      </section>}
+        <ConfusionTable items={allItems} />
+        <HardestProblems rows={problemRows} operation={operation} />
+        {completeRows.length > 0 && <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><div className="rounded-xl border border-indigo-500/20 bg-indigo-500/[0.05] p-3"><div className="text-[10px] font-bold uppercase text-indigo-200">Completa · Identificar la operación</div><div className="mt-1 text-lg font-extrabold text-indigo-100">{accuracy(identifyTotals.correct, identifyTotals.attempted)}%</div><div className="text-[10px] text-slate-500">{identifyTotals.correct}/{identifyTotals.attempted} correctos</div></div><div className="rounded-xl border border-cyan-500/20 bg-cyan-500/[0.05] p-3"><div className="text-[10px] font-bold uppercase text-cyan-200">Completa · Resolver el cálculo</div><div className="mt-1 text-lg font-extrabold text-cyan-100">{accuracy(solveTotals.correct, solveTotals.attempted)}%</div><div className="text-[10px] text-slate-500">{solveTotals.correct}/{solveTotals.attempted} correctos</div></div></div>}
       </div>}
 
       {section === 'alumnos' && (
       <div className="overflow-hidden rounded-2xl border border-cyan-500/20 bg-slate-900/70">
-        <div className="overflow-x-auto"><table className="cmp-table w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-950/70 text-[11px] text-slate-400"><tr><SortTh label="Alumno" sortKey="name" sort={sort} onSort={toggle} className="pl-4" /><SortTh label="Intentados / resueltos" sortKey="attempted" sort={sort} onSort={toggle} firstDir={-1} /><SortTh label="Precisión inicial" sortKey="accuracy" sort={sort} onSort={toggle} /><SortTh label="Fallos / reintentos" sortKey="errors" sort={sort} onSort={toggle} firstDir={-1} /><th className="px-4 py-3 font-bold uppercase tracking-wide">Operación más difícil</th><SortTh label="Tiempo promedio" sortKey="time" sort={sort} onSort={toggle} firstDir={-1} /><SortTh label="Última partida" sortKey="last" sort={sort} onSort={toggle} firstDir={-1} /><th className="px-4 py-3"></th></tr></thead>
+        <div className="overflow-x-auto"><table className="cmp-table w-full min-w-[900px] text-left text-sm"><thead className="bg-slate-950/70 text-[11px] text-slate-400"><tr><SortTh label="Alumno" sortKey="name" sort={sort} onSort={toggle} className="pl-4" /><SortTh label="Intentados / resueltos" sortKey="attempted" sort={sort} onSort={toggle} firstDir={-1} /><SortTh label="Precisión inicial" sortKey="accuracy" sort={sort} onSort={toggle} />{available.filter(type => type.value !== activeModality).map(type => <th key={type.value} className="px-4 py-3 font-bold uppercase tracking-wide">{type.label}</th>)}<th className="px-4 py-3 font-bold uppercase tracking-wide">Vs. partida anterior</th><SortTh label="Fallos / reintentos" sortKey="errors" sort={sort} onSort={toggle} firstDir={-1} /><th className="px-4 py-3 font-bold uppercase tracking-wide">Operación más difícil</th><SortTh label="Tiempo promedio" sortKey="time" sort={sort} onSort={toggle} firstDir={-1} /><SortTh label="Última partida" sortKey="last" sort={sort} onSort={toggle} firstDir={-1} /><th className="px-4 py-3"></th></tr></thead>
           <tbody className="divide-y divide-slate-800/80">{sortedSummaries.map(summary => {
             const expanded = expandedName === summary.key;
             const avatar = playerAvatarMap.get(summary.name.trim().toLocaleLowerCase());
@@ -355,22 +360,27 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
             const studentSolving = studentCompleteItems.filter(item => item.solvingAttempted);
             const studentErrorList = summary.items.filter(item => item.attempts?.some(attempt => !attempt.correct) || item.needsRetry);
             const studentErrors = allStudentErrors ? studentErrorList : studentErrorList.slice(0, 8);
-            return <React.Fragment key={summary.key}><tr onClick={() => { setExpandedName(expanded ? null : summary.key); setAllStudentErrors(false); }} className="cursor-pointer text-slate-300 transition-colors hover:bg-slate-800/60"><td className="px-4 py-3"><div className="flex items-center gap-3"><StudentAvatar name={summary.name} avatarConfig={avatar?.avatar} size={34} /><div><div className="font-semibold text-slate-100">{summary.name}</div><div className="text-xs text-slate-500">{summary.grade || 'Sin grado'}{summary.group ? ` · ${summary.group}` : ''}</div></div></div></td><td className="px-4 py-3 font-semibold text-cyan-200">{summary.attempted} / {summary.completed}</td><td className="w-[170px] px-4 py-3"><PctBar pct={ratio(summary.firstCorrect, summary.attempted)} detail={`${summary.firstCorrect}/${summary.attempted}`} /></td><td className="px-4 py-3 text-rose-200">{summary.attempted - summary.firstCorrect} <span className="text-amber-300">/ {summary.retries}</span></td><td className="px-4 py-3">{summary.hardestOperation}</td><td className="px-4 py-3">{summary.completed ? formatDuration(summary.averageMs) : '—'}</td><td className="px-4 py-3 text-xs">{summary.lastMatch.date} · {summary.lastMatch.time}</td><td className="px-4 py-3"><div className="cmp-row flex items-center gap-2"><button type="button" onClick={event => { event.stopPropagation(); onSelectStudent(summary.name, rows.filter(row => row.setupMode === 'problems' && studentKey(row) === summary.key).map(row => row.id)); }} title="Ver y eliminar partidas" aria-label="Ver historial del alumno" className="inline-flex items-center gap-1 rounded-lg border border-rose-500/25 px-2 py-1.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10"><History className="h-3.5 w-3.5" /><span>Historial</span></button>{expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</div></td></tr>
-                            {expanded && <tr><td colSpan={8} className="bg-slate-950/55 px-4 py-5 sm:px-5">
+            const history = [...summary.matches].sort((a, b) => rowTimestamp(b) - rowTimestamp(a)).map(row => { const items = (row.problemResults?.items || []).filter(item => (!operation || item.operation === operation) && item.attempts?.length); return ratio(items.filter(item => item.firstTryCorrect).length, items.length); });
+            const change = history.length > 1 && history[0] !== null && history[1] !== null ? history[0] - history[1] : null;
+            const everyMode = baseRows.filter(row => studentKey(row) === summary.key);
+            const lastRow = [...everyMode].sort((a, b) => rowTimestamp(b) - rowTimestamp(a))[0];
+            const warning = lastRow ? guessing(everyMode, lastRow.date) : null;
+            return <React.Fragment key={summary.key}><tr onClick={() => { setExpandedName(expanded ? null : summary.key); setAllStudentErrors(false); }} className="cursor-pointer text-slate-300 transition-colors hover:bg-slate-800/60"><td className="px-4 py-3"><div className="flex items-center gap-3"><StudentAvatar name={summary.name} avatarConfig={avatar?.avatar} size={34} /><div><div className="font-semibold text-slate-100">{summary.name}</div>{warning && <div className="mt-0.5 inline-block whitespace-nowrap rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300" title={`El último día falló ${warning.fast} de ${warning.total} problemas contestando en menos de 3 segundos`}>⚡ Rápido y falla</div>}<div className="text-xs text-slate-500">{summary.grade || 'Sin grado'}{summary.group ? ` · ${summary.group}` : ''}</div></div></div></td><td className="px-4 py-3 font-semibold text-cyan-200">{summary.attempted} / {summary.completed}</td><td className="w-[170px] px-4 py-3"><PctBar pct={ratio(summary.firstCorrect, summary.attempted)} detail={`${summary.firstCorrect}/${summary.attempted}`} /></td>{available.filter(type => type.value !== activeModality).map(type => { const items = everyMode.filter(row => row.problemResults?.modality === type.value).flatMap(row => row.problemResults?.items || []).filter(item => (!operation || item.operation === operation) && item.attempts?.length); const correct = items.filter(item => item.firstTryCorrect).length; return <td key={type.value} className="w-[150px] px-4 py-3"><PctBar pct={ratio(correct, items.length)} detail={items.length ? `${correct}/${items.length}` : undefined} /></td>; })}<td className="px-4 py-3"><Delta value={change} /></td><td className="px-4 py-3 text-rose-200">{summary.attempted - summary.firstCorrect} <span className="text-amber-300">/ {summary.retries}</span></td><td className="px-4 py-3">{summary.hardestOperation}</td><td className="px-4 py-3">{summary.completed ? formatDuration(summary.averageMs) : '—'}</td><td className="px-4 py-3 text-xs">{summary.lastMatch.date} · {summary.lastMatch.time}</td><td className="px-4 py-3"><div className="cmp-row flex items-center gap-2"><button type="button" onClick={event => { event.stopPropagation(); onSelectStudent(summary.name, rows.filter(row => row.setupMode === 'problems' && studentKey(row) === summary.key).map(row => row.id)); }} title="Ver y eliminar partidas" aria-label="Ver historial del alumno" className="inline-flex items-center gap-1 rounded-lg border border-rose-500/25 px-2 py-1.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10"><History className="h-3.5 w-3.5" /><span>Historial</span></button>{expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</div></td></tr>
+                            {expanded && <tr><td colSpan={8 + available.length} className="bg-slate-950/55 px-4 py-5 sm:px-5">
                 <div className="sticky left-4 w-[calc(100vw-4.5rem)] space-y-5 lg:static lg:w-auto">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div><div className="text-[10px] font-bold uppercase tracking-widest text-cyan-300">Diagnóstico individual</div><h4 className="mt-1 text-base font-extrabold text-white">{summary.name} <span className="font-medium text-slate-400">· {summary.grade || 'Sin grado'}</span></h4></div>
                     <div className="flex flex-wrap gap-2 text-[10px]"><span className="rounded-full border border-slate-700 px-2.5 py-1 text-slate-400">{summary.matches.length} partidas</span><span className="rounded-full border border-rose-400/20 bg-rose-500/[0.06] px-2.5 py-1 text-rose-200">{summary.attempted - summary.firstCorrect} fallos iniciales</span><span className="rounded-full border border-amber-400/20 bg-amber-500/[0.05] px-2.5 py-1 text-amber-200">{summary.retries} reintentos</span></div>
                   </div>
-                  <div><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Resultados por modalidad</div><div className="grid grid-cols-1 gap-2 md:grid-cols-3">{modalityStats.map(item => <div key={item.value} className="rounded-xl border border-cyan-500/15 bg-slate-900 p-3"><div className="flex justify-between gap-2"><span className="font-semibold text-cyan-100">{item.label}</span><b className="text-cyan-200">{accuracy(item.first, item.attempted)}%</b></div><div className="mt-1 text-[11px] text-slate-400">{item.first}/{item.attempted} correctos al inicio</div><div className="text-[10px] text-slate-500">{item.retries} problemas con reintento</div></div>)}</div></div>
-                  <div><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Precisión inicial por operación</div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">{operationStats.map(item => <div key={item.value} className="rounded-xl border border-slate-800 bg-slate-900 p-3"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-200">{item.label}</span><b className={item.accuracy < 50 ? 'text-rose-200' : item.accuracy < 75 ? 'text-amber-200' : 'text-emerald-200'}>{item.accuracy}%</b></div><div className="mt-1 text-[11px] text-slate-400">{item.errors} fallos iniciales · {item.completed} resueltos</div><div className="text-[10px] text-slate-500">{item.count} intentados</div></div>)}</div></div>
+                  <div><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Resultados por modalidad</div><div className="grid grid-cols-1 gap-2 md:grid-cols-3">{modalityStats.map(item => <div key={item.value} className="rounded-xl border border-cyan-500/15 bg-slate-900 p-3"><div className="flex justify-between gap-2"><span className="font-semibold text-cyan-100">{item.label}</span><b className={scoreText(accuracy(item.first, item.attempted))}>{accuracy(item.first, item.attempted)}%</b></div><div className="mt-1 text-[11px] text-slate-400">{item.first}/{item.attempted} correctos al inicio</div><div className="text-[10px] text-slate-500">{item.retries} problemas con reintento</div></div>)}</div></div>
+                  <div><div className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Precisión inicial por operación</div><div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">{operationStats.map(item => <div key={item.value} className="rounded-xl border border-slate-800 bg-slate-900 p-3"><div className="flex items-center justify-between gap-2"><span className="font-semibold text-slate-200">{item.label}</span><b className={scoreText(item.accuracy)}>{item.accuracy}%</b></div><div className="mt-1 text-[11px] text-slate-400">{item.errors} fallos iniciales · {item.completed} resueltos</div><div className="text-[10px] text-slate-500">{item.count} intentados</div></div>)}</div></div>
                   {studentCompleteItems.length > 0 && <div className="grid grid-cols-1 gap-2 sm:grid-cols-2"><div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-3 text-sm text-indigo-100">Completa · Identificación de operación: <b>{accuracy(studentIdentification.filter(identifiedFirst).length, studentIdentification.length)}%</b> <span className="text-xs text-slate-500">({studentIdentification.filter(identifiedFirst).length}/{studentIdentification.length})</span></div><div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-sm text-cyan-100">Completa · Resolución del cuaderno: <b>{accuracy(studentSolving.filter(item => item.solvingCorrect).length, studentSolving.length)}%</b> <span className="text-xs text-slate-500">({studentSolving.filter(item => item.solvingCorrect).length}/{studentSolving.length})</span></div></div>}
                   <div><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><div><div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-rose-300" /><h5 className="text-xs font-extrabold uppercase tracking-wide text-slate-200">Respuestas que debe practicar</h5></div><p className="mt-1 text-[10px] text-slate-500">Primera respuesta incorrecta frente a la respuesta esperada.</p></div><span className="text-[10px] text-slate-500">{studentErrors.length} de {studentErrorList.length}{studentErrorList.length > 8 && <button type="button" onClick={() => setAllStudentErrors(value => !value)} className="ml-2 font-semibold text-cyan-300 underline">{allStudentErrors ? 'Ver menos' : 'Ver todos'}</button>}</span></div>{studentErrors.length ? <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">{studentErrors.map((item, index) => <ProblemErrorCard key={`${item.problemId}-${index}`} item={item} />)}</div> : <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-4 text-center text-xs text-emerald-200">No hay respuestas incorrectas registradas en estos filtros.</div>}</div>
                   <div className="rounded-xl border border-cyan-500/10 bg-cyan-500/[0.03] px-3 py-2.5 text-[10px] leading-relaxed text-slate-500"><Lightbulb className="mr-1 inline h-3.5 w-3.5 text-cyan-300" />La precisión usa problemas intentados y primera respuesta. Los reintentos se cuentan aparte para no inflar el rendimiento.</div>
                 </div>
               </td></tr>}
             </React.Fragment>;
-          })}{summaries.length === 0 && <tr><td colSpan={8} className="px-4 py-12 text-center text-slate-500">No hay resultados de Problemas para esos filtros.</td></tr>}</tbody>
+          })}{summaries.length === 0 && <tr><td colSpan={8 + available.length} className="px-4 py-12 text-center text-slate-500">No hay resultados de Problemas para esos filtros.</td></tr>}</tbody>
         </table></div>
       </div>
       )}
@@ -387,14 +397,6 @@ export const ProblemasView: React.FC<Props> = ({ rows, playerAvatarMap, onSelect
       </section>}
       </> : <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-500">Aún no hay intentos para graficar con estos filtros.</div>)}
 
-      {section === 'errores' && (errorExamples.length > 0 ? <>
-        {errorExamples.length > 0 && <section className="rounded-2xl border border-amber-500/15 bg-slate-900/60 p-4 sm:p-5">
-        <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-300" /><h3 className="text-sm font-extrabold text-white">Ejemplos de errores registrados</h3></div>
-        <p className="mt-1 text-xs text-slate-500">Respuesta inicial incorrecta y respuesta esperada. Primero los de más errores.</p>
-        <div className="mt-3 grid grid-cols-1 gap-2 xl:grid-cols-2">{(allErrors ? errorExamples : errorExamples.slice(0, 12)).map((item, index) => <ProblemErrorCard key={`${item.item.problemId}-${item.studentName}-${index}`} item={item.item} studentName={item.studentName} modality={item.modality} />)}</div>
-        {errorExamples.length > 12 && <div className="mt-3 text-center"><button type="button" onClick={() => setAllErrors(value => !value)} className="rounded-xl border border-amber-500/30 px-3 py-2 text-xs font-semibold text-amber-200">{allErrors ? 'Ver solo 12' : `Ver los ${errorExamples.length} errores`}</button></div>}
-      </section>}
-      </> : <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-500">No hay respuestas incorrectas registradas con estos filtros.</div>)}
     </section>
   );
 };

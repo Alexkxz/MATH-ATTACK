@@ -1,3 +1,4 @@
+import { scoreText } from '../utils/scoreScale';
 import React from 'react';
 
 const input = 'w-full rounded border border-purple-400/30 bg-[#080615] px-3 py-2 text-sm text-slate-100 outline-none focus:border-cyan-400 focus-visible:ring-2 focus-visible:ring-cyan-300';
@@ -5,6 +6,7 @@ const button = 'min-h-10 rounded border border-cyan-400/50 bg-cyan-950/40 px-3 p
 const amountMax = 100000;
 
 export const exactExamPercent = (correct: number, total: number) => total > 0 ? Math.max(0, correct) / total * 100 : 0;
+export const examPercentClass = (correct: number, total: number) => (total > 0 ? scoreText(exactExamPercent(correct, total)) : '');
 export const displayExamPercent = (correct: number, total: number) => `${exactExamPercent(correct, total).toLocaleString('es-MX', { maximumFractionDigits: 2 })}% (${correct} de ${total})`;
 
 export function rewardTierCoverageError(rewards: any = {}) {

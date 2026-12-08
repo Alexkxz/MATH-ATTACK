@@ -160,13 +160,13 @@ async function showHistory(name){
       <table class="hist-table">
         <thead><tr><th>Fecha</th><th>Modo</th><th>Tipo</th><th>Puntaje</th><th>%</th><th>✅</th><th>❌</th></tr></thead>
         <tbody>${history.map(r=>{
-          const cls=r.pct>=80?'g':r.pct>=50?'y':'r';
+          const level=scoreLevel(r.pct);
           return `<tr>
             <td>${r.date||''} ${r.time||''}</td>
             <td>${modeLbl[r.gameMode]||r.gameMode}</td>
             <td>${r.difficulty||r.gameType||'—'}</td>
             <td style="font-weight:700">${(r.score||0).toLocaleString()}</td>
-            <td class="hist-pct ${cls}">${r.pct}%</td>
+            <td class="hist-pct" style="color:${SCORE_HEX[level]}">${r.pct}%</td>
             <td style="color:#34d399">${r.correct}</td>
             <td style="color:#f87171">${r.wrong}</td>
           </tr>`;

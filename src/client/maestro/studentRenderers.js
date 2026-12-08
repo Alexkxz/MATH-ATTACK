@@ -23,7 +23,7 @@ function renderCard(s){
   const lv=getLevel(experiencia);
   const nextLv=PLAYER_LEVELS.find(l=>l.min>experiencia);
   const pct=nextLv?Math.round(((experiencia-lv.min)/(nextLv.min-lv.min))*100):100;
-  const hasStar=s.avgPct>=80;
+  const hasStar=s.avgPct>=85;
 
   // Logros
   const achs=s.achievements||[];

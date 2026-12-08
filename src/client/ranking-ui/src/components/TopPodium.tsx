@@ -1,3 +1,4 @@
+import { scoreText } from '../utils/scoreScale';
 import React from 'react';
 import { RankingRow } from '../types/ranking';
 import { StudentAvatar } from './StudentAvatar';
@@ -122,7 +123,7 @@ export const TopPodium: React.FC<TopPodiumProps> = ({
                 </div>
                 <div className="h-6 w-px bg-white/10" />
                 <div>
-                  <div className="text-sm font-bold font-mono tabular-nums text-slate-300">
+                  <div className={`text-sm font-bold font-mono tabular-nums ${scoreText(row.pct)}`}>
                     {row.pct}%
                   </div>
                   <div className="text-[10px] uppercase tracking-wider text-slate-500 font-medium">

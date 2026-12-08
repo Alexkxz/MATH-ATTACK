@@ -81,11 +81,14 @@ function createSaveResultMessages({
     }
     const finalRecord = buildCompletedResultRecord(linkedExam?message:{...message,isExam:false,examTestId:null}, {
       groups: practiceGroups,
+      groupLabel: String(player?.groupLabel || '').trim(),
       canonicalName: player ? player.name : (message.name || '?'),
       playerId: accountPlayerId || null,
       grade: resolvedGrade,
     });
-    if(!linkedExam)saveRanking(upsertCompletedResult(ranking, finalRecord, message.id));
+    // Una práctica terminada sin ninguna respuesta contestada no entra al ranking.
+    const unanswered = message.isExam !== true && message.correct === 0 && message.wrong === 0;
+    if(!linkedExam&&!unanswered)saveRanking(upsertCompletedResult(ranking, finalRecord, message.id));
     if (needsStudentAuth) {
       send(ws, { type: 'result_auth_required', id: message.id });
       gameSessions.removeSession(getSessionId(ws));
@@ -130,7 +133,7 @@ function createSaveResultMessages({
       }
       savePlayers(players);
       onMultiplayerReward?.(ws,message,multiplayerBaseReward,player);
-      if (earnedAureos > 0 || newAchievements.length || (message.gameMode === 'online' && message.mpGameMode && message.mpGameMode !== 'apuestas')) {
+      if (earnedAureos >= 0) {
         send(ws, {
           type: 'aureos_earned', amount: earnedAureos, total: player.aureos,
           experiencia: player.experiencia, experience: player.experiencia, streakBonus: 0,

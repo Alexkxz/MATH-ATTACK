@@ -1,6 +1,8 @@
 'use strict';
 
-const { randomUUID, pbkdf2Sync, randomBytes, timingSafeEqual } = require('crypto');
+const { randomUUID, pbkdf2, pbkdf2Sync, randomBytes, timingSafeEqual } = require('crypto');
+const { promisify } = require('util');
+const pbkdf2Async = promisify(pbkdf2);
 
 const { getPlayerExperience, getPlayerLevel } = require('./playerLevels');
 const { getThemeState } = require('./themeService');
@@ -10,8 +12,8 @@ const INVALID_PLAYER_NAME_ERROR = 'El nombre debe tener hasta 32 caracteres y no
 const PLAYER_EXISTS_ERROR = 'Jugador ya existe';
 const PLAYER_ID_GENERATION_ERROR = 'No se pudo generar un ID de jugador unico';
 const MAX_PLAYER_ID_ATTEMPTS = 5;
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 64;
+const PASSWORD_MIN_LENGTH = 4;
+const PASSWORD_MAX_LENGTH = 16;
 const PASSWORD_HASH_ITERATIONS = 310000;
 const PASSWORD_HASH_BYTES = 32;
 const passwordMigrations = new WeakSet();
@@ -21,13 +23,19 @@ function normalizePlayerPassword(password){
   const length=[...password].length;
   if(length<PASSWORD_MIN_LENGTH||length>PASSWORD_MAX_LENGTH)return {ok:false,error:`La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`};
   if(/\s/u.test(password)||/[\u0000-\u001f\u007f]/u.test(password))return {ok:false,error:'La contraseña no puede contener espacios ni caracteres de control.'};
-  if(!/\p{L}/u.test(password)||!/[0-9]/.test(password))return {ok:false,error:'Incluye al menos una letra y un número.'};
+  if(!/\p{L}/u.test(password)&&!/[0-9]/.test(password))return {ok:false,error:'Incluye al menos una letra o un número.'};
   return {ok:true,password};
 }
 
 function hashPlayerPassword(password){
   const salt=randomBytes(16);
   const hash=pbkdf2Sync(password,salt,PASSWORD_HASH_ITERATIONS,PASSWORD_HASH_BYTES,'sha256');
+  return `pbkdf2_sha256$${PASSWORD_HASH_ITERATIONS}$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+async function hashPlayerPasswordAsync(password){
+  const salt=randomBytes(16);
+  const hash=await pbkdf2Async(password,salt,PASSWORD_HASH_ITERATIONS,PASSWORD_HASH_BYTES,'sha256');
   return `pbkdf2_sha256$${PASSWORD_HASH_ITERATIONS}$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
@@ -46,10 +54,31 @@ function verifyPlayerPassword(player,password){
   return typeof player.pin==='string'&&player.pin===password;
 }
 
+async function verifyPlayerPasswordAsync(player,password){
+  if(!player||typeof password!=='string')return false;
+  const encoded=player.passwordHash;
+  if(typeof encoded!=='string')return typeof player.pin==='string'&&player.pin===password;
+  const parts=encoded.split('$');
+  if(parts.length!==4||parts[0]!=='pbkdf2_sha256')return false;
+  const iterations=Number(parts[1]);
+  if(!Number.isInteger(iterations)||iterations<100000||iterations>1000000||! /^[a-f0-9]{32}$/i.test(parts[2])||! /^[a-f0-9]{64}$/i.test(parts[3]))return false;
+  const expected=Buffer.from(parts[3],'hex');
+  const actual=await pbkdf2Async(password,Buffer.from(parts[2],'hex'),iterations,expected.length,'sha256');
+  return timingSafeEqual(actual,expected);
+}
+
 function setPlayerPassword(player,password){
   const validation=normalizePlayerPassword(password);
   if(!validation.ok)throw new Error(validation.error);
   player.passwordHash=hashPlayerPassword(validation.password);
+  delete player.pin;
+  return true;
+}
+
+async function setPlayerPasswordAsync(player,password){
+  const validation=normalizePlayerPassword(password);
+  if(!validation.ok)throw new Error(validation.error);
+  player.passwordHash=await hashPlayerPasswordAsync(validation.password);
   delete player.pin;
   return true;
 }
@@ -178,6 +207,19 @@ function authenticatePlayer(players, name, pin){
   return player;
 }
 
+async function authenticatePlayerAsync(players,name,password){
+  const normalizedName=normalizePlayerName(name);
+  const submitted=String(password??'');
+  const player=(Array.isArray(players)?players:[]).find(item=>normalizePlayerName(item.name)===normalizedName);
+  if(!player||!await verifyPlayerPasswordAsync(player,submitted))return undefined;
+  if(!player.passwordHash&&typeof player.pin==='string'){
+    player.passwordHash=await hashPlayerPasswordAsync(submitted);
+    delete player.pin;
+    passwordMigrations.add(player);
+  }
+  return player;
+}
+
 // Vista derivada: completa fallbacks legados sin escribir sobre el jugador original.
 function buildPlayerProfile(player){
   const experiencia=getPlayerExperience(player);
@@ -210,6 +252,10 @@ function normalizeAdminPin(pin){
 
 function updatePlayerPin(player, pin){
   return setPlayerPassword(player,String(pin??''));
+}
+
+function updatePlayerPinAsync(player,password){
+  return setPlayerPasswordAsync(player,String(password??''));
 }
 
 function updatePlayerGrade(player, grade){
@@ -288,7 +334,12 @@ module.exports={
   normalizeAdminPin,
   normalizePlayerPassword,
   hashPlayerPassword,
+  hashPlayerPasswordAsync,
   verifyPlayerPassword,
+  verifyPlayerPasswordAsync,
+  authenticatePlayerAsync,
+  setPlayerPasswordAsync,
+  updatePlayerPinAsync,
   setPlayerPassword,
   consumePasswordMigrationFlag,
   updatePlayerPin,

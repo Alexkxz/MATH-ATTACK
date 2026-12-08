@@ -22,8 +22,11 @@ const { toRankingSummary, toRankingDetails, filterStudentRows } = require('./ran
 
 function createHttpAdminRoutes(context) {
   const getStudentAccountId = context.getStudentAccountId;
+  const loginRateLimiter=context.loginRateLimiter;
+  const getStudentAccountIdForPlayer=context.getStudentAccountIdForPlayer;
+  const revokeStudentSessionsForAccount=context.revokeStudentSessionsForAccount;
   const broadcastWalletUpdate = context.broadcastWalletUpdate;
-  const { readBody, sendJson, requireAdmin, send, WebSocket, wss, maestroClients, connLog, getSessionId, getExternalPlayerId, getConnectionId, findActiveSession, gameSessions, loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults, removeRankingResult, removeRankingResults, persistCheckpoint, L, loadPlayers, savePlayers, calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById, findPlayerByName, preparePlayerRegistration, authenticatePlayer, consumePasswordMigrationFlag, verifyPlayerPassword, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR, getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem, setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin, updatePlayerPin, updatePlayerGrade, updatePlayerAvatar, ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx, resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory, testService } = context;
+  const { readBody, sendJson, requireAdmin, send, WebSocket, wss, maestroClients, connLog, getSessionId, getExternalPlayerId, getConnectionId, findActiveSession, gameSessions, loadRanking, saveRanking, buildRankingCsv, importRankingRows, removePlayerResults, removeRankingResult, removeRankingResults, persistCheckpoint, L, loadPlayers, savePlayers, calculatePlayerAverages, buildPlayerProfile, findPlayerById, findPlayerIndexById, findPlayerByName, preparePlayerRegistration, authenticatePlayerAsync, consumePasswordMigrationFlag, verifyPlayerPasswordAsync, updatePlayerPinAsync, REGISTRATION_REQUIRED_ERROR, INVALID_PLAYER_NAME_ERROR, getPlayerExperience, getPlayerLevel, ensurePlayerExperience, addPlayerInventoryItem, setPlayerInventoryQuantity, consumePlayerInventoryItem, normalizeAdminPin, updatePlayerPin, updatePlayerGrade, updatePlayerAvatar, ensurePlayerCosmetics, unlockPlayerCosmetic, calculateDirectGameReward, logAureosTx, resolveAccountPlayer, loadAureosLog, saveAureosLog, flushSync, buildStudentHistory, testService } = context;
   const adminState = context.adminState;
   const pinChangeNotifications = context.pinChangeNotifications;
   const groupService = context.groupService;
@@ -423,7 +426,7 @@ function createHttpAdminRoutes(context) {
   }
 
   // ── Maestro commands (pause/end) ──
-  if(req.method==='POST'&&url.startsWith('/api/cmd/')){
+  if(req.method==='POST'&&url.startsWith('/api/cmd/')&&url!=='/api/cmd/all'){
     readBody(req, res, body=>{
       try{
         const parsed=parseJsonObject(body);
@@ -547,20 +550,25 @@ function createHttpAdminRoutes(context) {
 
   // ── Login con PIN ──
   if(req.method==='POST'&&url==='/api/players/login'){
-    readBody(req, res, body=>{
+    readBody(req, res, async body=>{
       try{
         const input=parseJsonObject(body),name=input.name,password=input.password??input.pin;
+        const submitted=String(password??'');
+        if(typeof name!=='string'||[...name].length>64||[...submitted].length>64){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Credenciales incorrectas'}));return;}
+        const attempt={account:name,ip:req.socket?.remoteAddress||'unknown'};
+        const limit=loginRateLimiter?.check(attempt);
+        if(limit&&!limit.allowed){const retryAfter=Math.max(1,Math.ceil(limit.retryAfterMs/1000));res.writeHead(429,{'Content-Type':'application/json','Retry-After':String(retryAfter)});res.end(JSON.stringify({ok:false,code:'LOGIN_RATE_LIMITED',error:'Demasiados intentos. Espera '+retryAfter+' segundos y vuelve a intentar.'}));return;}
         const players=loadPlayers();
-        const player=authenticatePlayer(players,name,String(password??''));
-        if(!player){ res.writeHead(200,{'Content-Type':'application/json'}); res.end(JSON.stringify({ok:false,error:'Contraseña incorrecta'})); return; }
+        const player=await authenticatePlayerAsync(players,name,submitted);
+        if(!player){loginRateLimiter?.recordFailure(attempt);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'Credenciales incorrectas'}));return;}
+        loginRateLimiter?.recordSuccess(attempt);
         if(consumePasswordMigrationFlag(player))savePlayers(players);
         res.writeHead(200,{'Content-Type':'application/json'});
         res.end(JSON.stringify({ok:true,player:withMedalLevel(player,loadRanking())}));
-      }catch(e){ res.writeHead(400); res.end('{}'); }
+      }catch(e){res.writeHead(400);res.end('{}');}
     }); return;
   }
 
-  // ── Comprar poder ──
   if(req.method==='POST'&&url==='/api/players/buy'){
     readBody(req, res, body=>{
       try{
@@ -708,7 +716,7 @@ function createHttpAdminRoutes(context) {
 
   // ── Cambiar PIN de alumno por maestro ──
   if(req.method==='POST'&&url==='/api/players/admin-pin'){
-    readBody(req, res, body=>{
+    readBody(req, res, async body=>{
       try{
         const parsed=parseJsonObject(body);
         if(!requireAdmin(req,res,parsed)) return;
@@ -718,14 +726,32 @@ function createHttpAdminRoutes(context) {
         const players=loadPlayers();
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end(JSON.stringify({ok:false,error:'Jugador no encontrado'})); return; }
-        const changed=!verifyPlayerPassword(player,normalizedPin.pin);
-        if(changed&&!pinChangeNotifications)return sendJson(res,503,{ok:false,error:'Avisos de PIN no disponibles; no se modificó el PIN.'});
-        if(changed)pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'teacher'});
-        updatePlayerPin(player,normalizedPin.pin);
-        savePlayers(players);
+        const changed=!await verifyPlayerPasswordAsync(player,normalizedPin.pin);
+        if(changed&&!pinChangeNotifications)return sendJson(res,503,{ok:false,error:'Avisos no disponibles; no se modifico la contrase\u00f1a.'});
+        const previousHash=player.passwordHash,previousPin=player.pin;
+        const hadHash=Object.prototype.hasOwnProperty.call(player,'passwordHash'),hadPin=Object.prototype.hasOwnProperty.call(player,'pin');
+        let notification;
+        try{
+          if(changed)notification=pinChangeNotifications.record({studentId:player.id,studentName:player.name,source:'teacher'});
+          await updatePlayerPinAsync(player,normalizedPin.pin);
+          await savePlayers(players);
+        }catch(error){
+          if(hadHash)player.passwordHash=previousHash;else delete player.passwordHash;
+          if(hadPin)player.pin=previousPin;else delete player.pin;
+          try{if(notification)pinChangeNotifications.remove(notification.id);}catch(rollbackError){L.err('[TEACHER_PASSWORD] No se pudo retirar el aviso tras fallo de guardado:',rollbackError?.message||rollbackError);}
+          try{await savePlayers(players);}catch(rollbackError){L.err('[TEACHER_PASSWORD] No se pudo persistir la restauracion:',rollbackError?.message||rollbackError);}
+          L.err('[TEACHER_PASSWORD] No se confirmo el cambio:',error?.message||error);
+          return sendJson(res,500,{ok:false,error:'No se pudo guardar la nueva contrase\u00f1a.'});
+        }
+        let accountPlayerId=player.id;try{accountPlayerId=getStudentAccountIdForPlayer(player)||player.id;}catch(_){}
+        const revokedSessionIds=revokeStudentSessionsForAccount?.(accountPlayerId)||[];
+        const revokedSet=new Set(revokedSessionIds);
+        for(const client of wss.clients){
+          if(revokedSet.has(client._studentAuthSessionId)||client._studentAccountPlayerId===accountPlayerId){try{client.close(4006,'student password reset');}catch(_){}}
+        }
         L.panel(`Maestro cambió PIN de ${player.name}`);
         res.writeHead(200,{'Content-Type':'application/json'});
-        res.end(JSON.stringify({ok:true}));
+        res.end(JSON.stringify({ok:true,revokedSessions:revokedSessionIds.length}));
       }catch(e){ res.writeHead(400); res.end('{}'); }
     }); return;
   }
@@ -884,10 +910,12 @@ function createHttpAdminRoutes(context) {
       try{
         const COSMETIC_PRICES={
           animal_cat:45,animal_fox:55,animal_rabbit:45,animal_bear:65,animal_panda:75,
+          animal_penguin:60,animal_unicorn:75,alien_type_moon:60,alien_type_heart:75,robot_type_rocket:60,robot_type_catbot:75,
+          hair_long_bangs:60,hair_flame:75,hair_high_pony:60,hair_side_braid:75,
           alien_type_bluey:45,alien_type_purply:50,alien_type_crystal:55,alien_type_slime:50,alien_type_cosmic:60,alien_type_sunny:50,alien_type_nebula:65,alien_type_lava:60,alien_type_ice:55,
           robot_type_android:60,robot_type_droid:55,robot_type_mecha:75,robot_type_retro:60,robot_type_cyber:70,robot_type_sentinel:70,robot_type_stealth:65,robot_type_quantum:80,robot_type_worker:55,robot_type_hologram:80,
           mask:40,headband:60,catears:80,monocle:90,cap:100,horns:120,wizard:150,halo:180,crown:250,
-          head_round:30,head_soft_square:30,head_long:30,
+          head_round:30,head_long:30,
           brow_straight:25,brow_arched:25,brow_thick:25,brow_worried:25,
           fur_cream:45,fur_chocolate:45,fur_gray:45,fur_golden:45,
           antenna_straight:50,antenna_central:50,antenna_triple:50,
@@ -905,6 +933,7 @@ function createHttpAdminRoutes(context) {
           hoop:50,bear:60,fox:65,dragon:85,
           freckles:35,clown:40,piggy:45,witch:50,
           green:50,orange:50,cyan:60,silver:70,
+          anose_heart:40,anose_pink:45,anose_triangle:50,anose_shiny:55,adet_blush:40,adet_fangs:45,adet_buckteeth:50,adet_lashes:55,collar_bell:40,collar_scarf:45,collar_bow:50,collar_medal:55,collar_flower:60,amark_stripes:40,amark_stars:45,amark_thirdeye:50,amark_swirl:55,crest_fins:40,crest_spikes:45,crest_frill:50,crest_ring:55,rant_dish:40,rant_propeller:45,rant_bolt:50,rant_twin:55,rside_headphones:40,rside_lights:45,rside_wings:50,rside_gears:55,rside_arms:60,sticker_bolt:40,sticker_heart:45,sticker_number:50,sticker_gear:55,fur_white:45,fur_black:45,fur_orange:45,fur_pink:45,fur_blue:45,alien_red:45,alien_silver:45,alien_galaxy:45,
         };
         const {id,item}=parseJsonObject(body);
         const cost=COSMETIC_PRICES[item];
@@ -935,9 +964,9 @@ function createHttpAdminRoutes(context) {
         const player=findPlayerById(players,id);
         if(!player){ res.writeHead(404); res.end('{}'); return; }
         const speciesUnlocks={
-          animal:{field:'animal',ids:{cat:'animal_cat',fox:'animal_fox',rabbit:'animal_rabbit',bear:'animal_bear',panda:'animal_panda'}},
-          extraterrestrial:{field:'extraterrestrial',ids:{bluey:'alien_type_bluey',purply:'alien_type_purply',crystal:'alien_type_crystal',slime:'alien_type_slime',cosmic:'alien_type_cosmic',sunny:'alien_type_sunny',nebula:'alien_type_nebula',lava:'alien_type_lava',ice:'alien_type_ice'}},
-          robot:{field:'robot',ids:{android:'robot_type_android',droid:'robot_type_droid',mecha:'robot_type_mecha',retro:'robot_type_retro',cyber:'robot_type_cyber',sentinel:'robot_type_sentinel',stealth:'robot_type_stealth',quantum:'robot_type_quantum',worker:'robot_type_worker',hologram:'robot_type_hologram'}}
+          animal:{field:'animal',ids:{cat:'animal_cat',fox:'animal_fox',rabbit:'animal_rabbit',bear:'animal_bear',panda:'animal_panda',penguin:'animal_penguin',unicorn:'animal_unicorn'}},
+          extraterrestrial:{field:'extraterrestrial',ids:{bluey:'alien_type_bluey',purply:'alien_type_purply',crystal:'alien_type_crystal',slime:'alien_type_slime',cosmic:'alien_type_cosmic',sunny:'alien_type_sunny',nebula:'alien_type_nebula',lava:'alien_type_lava',ice:'alien_type_ice',moon:'alien_type_moon',heart:'alien_type_heart'}},
+          robot:{field:'robot',ids:{android:'robot_type_android',droid:'robot_type_droid',mecha:'robot_type_mecha',retro:'robot_type_retro',cyber:'robot_type_cyber',sentinel:'robot_type_sentinel',stealth:'robot_type_stealth',quantum:'robot_type_quantum',worker:'robot_type_worker',hologram:'robot_type_hologram',rocket:'robot_type_rocket',catbot:'robot_type_catbot'}}
         };
         const speciesConfig=speciesUnlocks[avatar?.style];
         const speciesId=speciesConfig?avatar?.[speciesConfig.field]:null;

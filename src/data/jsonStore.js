@@ -19,6 +19,7 @@ function createJsonStore({ baseDir, logger = console }) {
   function makeQueuedWriter(file) {
     let writing = false;
     let nextData = null;
+    let nextWaiters = [];
     let tmpSeq = 0;
 
     function makeTmpFile() {
@@ -50,15 +51,24 @@ function createJsonStore({ baseDir, logger = console }) {
 
     function flush() {
       const data = nextData;
+      const waiters = nextWaiters;
       nextData = null;
+      nextWaiters = [];
       writing = true;
+      function finish(error, result) {
+        writing = false;
+        for (const waiter of waiters) {
+          if (error) waiter.reject(error);
+          else waiter.resolve(result);
+        }
+        if (nextData !== null) flush();
+      }
       const tmp = makeTmpFile();
       fs.writeFile(tmp, JSON.stringify(data), err => {
         if (err) {
           reportError('Escritura fallo (' + path.basename(file) + '):', err.message);
           cleanupTmp(tmp);
-          writing = false;
-          if (nextData !== null) flush();
+          finish(err);
           return;
         }
         commitTmp(tmp, (err2, usedFallback) => {
@@ -67,22 +77,29 @@ function createJsonStore({ baseDir, logger = console }) {
           else if (usedFallback && logger && typeof logger.game === 'function') {
             logger.game('Persistencia recuperada con copia de respaldo (' + path.basename(file) + ')');
           }
-          writing = false;
-          if (nextData !== null) flush();
+          finish(err2, { ok:true, usedFallback:Boolean(usedFallback) });
         });
       });
     }
 
     function queueWrite(data) {
       nextData = data;
+      let resolveWrite,rejectWrite;
+      const promise=new Promise((resolve,reject)=>{resolveWrite=resolve;rejectWrite=reject;});
+      // Calls that historically ignored save results must not create unhandled rejections.
+      promise.catch(()=>{});
+      nextWaiters.push({resolve:resolveWrite,reject:rejectWrite});
       if (!writing) flush();
+      return promise;
     }
 
     // Ultimo recurso al apagar el servidor: escribe de forma sincrona lo que quedo en cola.
     queueWrite.flushSync = function flushSync() {
       if (nextData === null) return;
       const data = nextData;
+      const waiters = nextWaiters;
       nextData = null;
+      nextWaiters = [];
       try {
         const tmp = makeTmpFile();
         fs.writeFileSync(tmp, JSON.stringify(data));
@@ -95,8 +112,10 @@ function createJsonStore({ baseDir, logger = console }) {
             logger.game('flushSync recuperado con copia de respaldo (' + path.basename(file) + ')');
           }
         }
+        for (const waiter of waiters) waiter.resolve({ok:true,usedFallback:false});
       } catch (e) {
         reportError('flushSync fallo (' + path.basename(file) + '):', e.message);
+        for (const waiter of waiters) waiter.reject(e);
       }
     };
 
@@ -158,7 +177,7 @@ function createJsonStore({ baseDir, logger = console }) {
 
   function savePlayers(data) {
     playersCache = data;
-    writePlayers(data);
+    return writePlayers(data);
   }
 
   function loadAureosLog() {

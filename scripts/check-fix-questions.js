@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const crypto = require('node:crypto');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ma-fix-questions-'));
 const bankFile = path.join(tmp, 'problemas.json');
@@ -73,44 +72,26 @@ check('M22: sentido numerico sin repetidos y cantidad > dominio rechazada al gua
 });
 
 const keywordConfig = (kind, answerMode, extra = {}) => ({ modes: ['problems'], problemConfig: { kind, selectionMode: 'automatic', count: 12, operations: [ADD, SUB, MUL, DIV], answerMode, ...extra } });
-const sha = (questionId, keyword) => crypto.createHash('sha256').update(`${questionId}|${keyword}`).digest('hex');
 
-check('A4/M23: publicQuestion no filtra keywords/remainder/respuesta y las opciones tienen una sola correcta', () => {
-  const secretKeys = ['keywords', 'remainder', '_remainder', 'answer', '_divA', 'keyword'];
+check('A4/M23: publicQuestion no filtra keywords/opciones/remainder/respuesta', () => {
+  const secretKeys = ['keywords', 'remainder', '_remainder', 'answer', '_divA', 'keyword', 'choices', 'keywordProofs'];
   let seen = 0;
   for (let seed = 1; seed <= 120; seed++) for (const kind of ['keywords', 'operation', 'complete']) {
     const questions = generateConfiguredQuestions(keywordConfig(kind, 'options', { count: 24, operations: [ADD, SUB, MUL, DIV] }), seeded(seed));
     for (const q of questions) {
       const view = publicQuestion(q);
       for (const key of secretKeys) assert.ok(!(key in view), `publicQuestion expone ${key}`);
-      if (kind === 'keywords') {
-        assert.equal(view.choices.length, 4);
-        assert.equal(new Set(view.choices.map(normalize)).size, 4);
-        const accepted = view.choices.filter(choice => answerQuestion(q, choice));
-        assert.equal(accepted.length, 1, `opciones correctas: ${accepted.length} (${view.choices.join(' | ')})`);
-        const text = normalize(q.problem);
-        for (const choice of view.choices) if (!answerQuestion(q, choice)) assert.ok(!` ${text} `.includes(` ${normalize(choice)} `), `distractor "${choice}" aparece en el texto`);
-        assert.ok(Array.isArray(view.keywordProofs) && view.keywordProofs.length >= 1);
-        assert.ok(view.keywordProofs.includes(sha(q.questionId, normalize(accepted[0]))));
-        for (const keyword of q.keywords) assert.ok(!JSON.stringify(view).includes(`"${keyword}"`) || view.choices.includes(keyword), 'la lista de palabras clave no viaja');
-      } else {
-        assert.ok(!('choices' in view) && !('keywordProofs' in view));
-      }
       seen++;
     }
   }
   assert.ok(seen > 5000);
 });
 
-check('A4: el cliente (math-attack.html) calcula el mismo SHA-256 que el servidor', () => {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'math-attack.html'), 'utf8');
-  const match = html.match(/function mathAttackSha256\(text\)\{[\s\S]*?\nfunction problemKeywordMatches/);
-  assert.ok(match, 'no se encontro mathAttackSha256 en el cliente');
-  const clientSha = new Function(`${match[0].replace(/\nfunction problemKeywordMatches$/, '')}\nreturn mathAttackSha256;`)();
-  for (const text of ['', 'abc', 'uuid|en total', 'x'.repeat(200)]) assert.equal(clientSha(text), crypto.createHash('sha256').update(text).digest('hex'));
-  const q = generateConfiguredQuestions(keywordConfig('keywords', 'write', { count: 1, operations: [ADD] }), seeded(4))[0];
-  const view = publicQuestion(q);
-  assert.ok(q.keywords.some(keyword => view.keywordProofs.includes(clientSha(`${q.questionId}|${normalize(keyword)}`))));
+check('Seleccionar en el enunciado: se acepta cualquier palabra de una clave y ninguna otra', () => {
+  const q = { questionMode: 'problems', problemKind: 'keywords', answerMode: 'options', problem: '¿Cuántas fichas hay en total, si Ana perdió 3?', keywords: ['en total', 'perdio'] };
+  for (const word of ['en', 'total,', 'perdió', 'en total']) assert.equal(answerQuestion(q, word), true, word);
+  for (const word of ['¿Cuántas', 'fichas', 'hay', 'Ana', '3?', '', '¿', 'total si']) assert.equal(answerQuestion(q, word), false, word);
+  assert.equal(answerQuestion({ ...q, answerMode: 'write' }, 'total'), false, 'en escrita se exige la clave completa');
 });
 
 check('M23: seleccion automatica con pocos problemas falla con error claro', () => {

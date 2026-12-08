@@ -1,3 +1,4 @@
+import { scoreHex, scoreText } from '../utils/scoreScale';
 import React, { useEffect, useRef } from 'react';
 import { RankingRow, OperationType } from '../types/ranking';
 import { TabId } from './TabsNav';
@@ -66,7 +67,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
         if (sourceTab === 'modo-operaciones') return !g.isExam && (g.setupMode === 'operations' || g.gameMode === 'operations');
         if (sourceTab === 'problemas') return !g.isExam && g.setupMode === 'problems';
         if (sourceTab === 'pruebas') return !!g.isExam;
-        if (sourceTab === 'alumnos' || sourceTab === 'salon' || sourceTab === 'calor' || sourceTab === 'graficas') return !g.isExam;
+        if (sourceTab === 'alumnos' || sourceTab === 'salon') return !g.isExam;
         return !g.isExam && g.setupMode !== 'problems';
       })
       .sort((a, b) => b.id - a.id);
@@ -327,7 +328,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             </div>
             <div
               className={`text-xl sm:text-2xl font-extrabold font-mono mt-1 ${
-                avgPct >= 80 ? 'text-emerald-400' : avgPct >= 50 ? 'text-amber-400' : 'text-rose-400'
+                scoreText(avgPct)
               }`}
             >
               {avgPct}%
@@ -381,13 +382,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     </span>
                     <span
                       className={`text-sm font-bold font-mono ${
-                        pct === null
-                          ? 'text-slate-500'
-                          : pct >= 80
-                          ? 'text-emerald-400'
-                          : pct >= 50
-                          ? 'text-amber-400'
-                          : 'text-rose-400'
+                        pct === null ? 'text-slate-500' : scoreText(pct)
                       }`}
                     >
                       {pct !== null ? `${pct}%` : 'Sin datos'}
@@ -398,7 +393,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-2">
                     <div
                       className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${pct || 0}%`, backgroundColor: col.bar }}
+                      style={{ width: `${pct || 0}%`, backgroundColor: scoreHex(pct || 0) }}
                     />
                   </div>
 
@@ -467,11 +462,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                               </div>
                               <div
                                 className={`text-sm font-bold font-mono ${
-                                  pct >= 80
-                                    ? 'text-emerald-400'
-                                    : pct >= 50
-                                    ? 'text-amber-400'
-                                    : 'text-rose-400'
+                                  scoreText(pct)
                                 }`}
                               >
                                 {pct}%
@@ -520,11 +511,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   </span>
                   <span
                     className={`font-mono font-bold ${
-                      game.pct >= 80
-                        ? 'text-emerald-400'
-                        : game.pct >= 50
-                        ? 'text-amber-400'
-                        : 'text-rose-400'
+                      scoreText(game.pct)
                     }`}
                   >
                     {game.pct}%

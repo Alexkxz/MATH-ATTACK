@@ -11,7 +11,6 @@ const AV_SKIN=[
 const AV_HEAD_SHAPE=[
   {id:'oval',label:'Oval',free:true},
   {id:'head_round',label:'Redonda',cost:30},
-  {id:'head_soft_square',label:'Cuadrada suave',cost:30},
   {id:'head_long',label:'Alargada',cost:30},
 ];
 const AV_BROWS=[
@@ -27,6 +26,11 @@ const AV_FUR_COLOR=[
   {id:'fur_chocolate',label:'Chocolate',cost:45,fur:'#80502F',dark:'#422719',muzzle:'#D5A477'},
   {id:'fur_gray',label:'Gris',cost:45,fur:'#AEB7C2',dark:'#596574',muzzle:'#E8EDF2'},
   {id:'fur_golden',label:'Dorado',cost:45,fur:'#E9AE45',dark:'#9C5A1B',muzzle:'#FFE0A3'},
+  {id:'fur_white',label:'Blanco',cost:45,fur:'#F8FAFC',dark:'#94A3B8',muzzle:'#FFFFFF'},
+  {id:'fur_black',label:'Negro',cost:45,fur:'#3F3F46',dark:'#18181B',muzzle:'#A1A1AA'},
+  {id:'fur_orange',label:'Naranja',cost:45,fur:'#FB923C',dark:'#C2410C',muzzle:'#FFEDD5'},
+  {id:'fur_pink',label:'Rosa',cost:45,fur:'#F9A8D4',dark:'#BE185D',muzzle:'#FCE7F3'},
+  {id:'fur_blue',label:'Azul',cost:45,fur:'#7DB3F5',dark:'#1D4ED8',muzzle:'#DBEAFE'},
 ];
 const AV_FUR_PATTERN=[
   {id:'natural',label:'Natural',free:true},
@@ -44,6 +48,9 @@ const AV_ALIEN_COLOR=[
   {id:'alien_coral',label:'Coral',cost:45,skin:'#FDA4AF',dark:'#9D174D',hex:'#FDA4AF'},
   {id:'alien_amber',label:'Ambar',cost:45,skin:'#FDE047',dark:'#A16207',hex:'#FDE047'},
   {id:'alien_lime',label:'Lima',cost:45,skin:'#BEF264',dark:'#3F6212',hex:'#BEF264'},
+  {id:'alien_red',label:'Rojo',cost:45,skin:'#F87171',dark:'#7F1D1D',hex:'#F87171'},
+  {id:'alien_silver',label:'Plateado',cost:45,skin:'#CBD5E1',dark:'#475569',hex:'#CBD5E1'},
+  {id:'alien_galaxy',label:'Azul galaxia',cost:45,skin:'#818CF8',dark:'#312E81',hex:'#818CF8'},
 ];
 const AV_ANTENNA_STYLE=[
   {id:'dual',label:'Doble',free:true},
@@ -98,6 +105,13 @@ const AV_HAIR_STYLE=[
   {id:'cornrows',   label:'Trenzas Pegadas',  cost:85},
   {id:'dreadlocks', label:'Rastas',           cost:95},
   {id:'liberty',    label:'Mohawk Largo',     cost:100},
+  {id:'hair_bob',        label:'Melena',               free:true},
+  {id:'hair_curtain',    label:'Cortina',              free:true},
+  {id:'hair_long_bangs', label:'Largo con flequillo',  cost:60},
+  {id:'hair_flame',      label:'Llamarada',            cost:75},
+  {id:'hair_side_part',  label:'Raya al lado',         free:true},
+  {id:'hair_high_pony',  label:'Cola alta',            cost:60},
+  {id:'hair_side_braid', label:'Trenza de lado',       cost:75},
 ];
 const AV_HAIR_COLOR=[
   {id:'black',  label:'Negro',   hex:'#1a1a2e', free:true},
@@ -207,6 +221,10 @@ const AV_ANIMAL_SPECIES=[
   {id:'rabbit', label:'Conejo', unlockId:'animal_rabbit', cost:45},
   {id:'bear',   label:'Oso',    unlockId:'animal_bear',   cost:65},
   {id:'panda',  label:'Panda',  unlockId:'animal_panda',  cost:75},
+  {id:'koala',   label:'Koala',     free:true},
+  {id:'frog',    label:'Rana',      free:true},
+  {id:'penguin', label:'Pingüino',  unlockId:'animal_penguin', cost:60},
+  {id:'unicorn', label:'Unicornio', unlockId:'animal_unicorn', cost:75},
 ];
 const AV_EXTRATERRESTRIAL_SPECIES=[
   {id:'greeny',  label:'Verde clásico', free:true},
@@ -219,6 +237,10 @@ const AV_EXTRATERRESTRIAL_SPECIES=[
   {id:'nebula',  label:'Nebulosa',      free:true},
   {id:'lava',    label:'Lava',          free:true},
   {id:'ice',     label:'Hielo',         free:true},
+  {id:'jelly',    label:'Medusa',  free:true},
+  {id:'mushroom', label:'Hongo',   free:true},
+  {id:'moon',     label:'Luna',    unlockId:'alien_type_moon',  cost:60},
+  {id:'heart',    label:'Corazón', unlockId:'alien_type_heart', cost:75},
 ];
 const AV_ROBOT_TYPES=[
   {id:'android', label:'Androide', free:true},
@@ -231,8 +253,91 @@ const AV_ROBOT_TYPES=[
   {id:'quantum', label:'Cuántico', free:true},
   {id:'worker',  label:'Obrero',   free:true},
   {id:'hologram',label:'Holograma',free:true},
+  {id:'tv',     label:'Televisor', free:true},
+  {id:'bulb',   label:'Foco',      free:true},
+  {id:'rocket', label:'Cohete',    unlockId:'robot_type_rocket', cost:60},
+  {id:'catbot', label:'Gatobot',   unlockId:'robot_type_catbot', cost:75},
 ];
-const AV_DEFAULT={style:'human',animal:'dog',extraterrestrial:'greeny',robot:'android',skin:'canela',headShape:'oval',brows:'soft',hairStyle:'short',hairColor:'black',eyeType:'normal',eyeColor:'brown',mouth:'smile',accessory:'none',ears:'normal',nose:'shadow',furColor:'natural',furPattern:'natural',alienColor:'native',antennaStyle:'dual',antennaColor:'glow',robotShell:'default',robotScreen:'default'};
+const AV_ANIMAL_NOSE=[
+  {id:'natural',label:'Natural',free:true},
+  {id:'anose_button',label:'Botón',free:true},
+  {id:'anose_heart',label:'Corazón',cost:40},
+  {id:'anose_pink',label:'Rosa',cost:45},
+  {id:'anose_triangle',label:'Triangular',cost:50},
+  {id:'anose_shiny',label:'Brillante',cost:55},
+];
+const AV_ANIMAL_DETAIL=[
+  {id:'none',label:'Ninguno',free:true},
+  {id:'adet_whiskers',label:'Bigotes',free:true},
+  {id:'adet_blush',label:'Mejillas',cost:40},
+  {id:'adet_fangs',label:'Colmillos',cost:45},
+  {id:'adet_buckteeth',label:'Dientes de conejo',cost:50},
+  {id:'adet_lashes',label:'Pestañas',cost:55},
+];
+const AV_ANIMAL_COLLAR=[
+  {id:'none',label:'Ninguno',free:true},
+  {id:'collar_red',label:'Collar rojo',free:true},
+  {id:'collar_bell',label:'Cascabel',cost:40},
+  {id:'collar_scarf',label:'Pañuelo',cost:45},
+  {id:'collar_bow',label:'Moño',cost:50},
+  {id:'collar_medal',label:'Medalla',cost:55},
+  {id:'collar_flower',label:'Flor',cost:60},
+];
+const AV_ALIEN_MARK=[
+  {id:'none',label:'Ninguna',free:true},
+  {id:'amark_dots',label:'Puntos',free:true},
+  {id:'amark_stripes',label:'Rayas',cost:40},
+  {id:'amark_stars',label:'Estrellas',cost:45},
+  {id:'amark_thirdeye',label:'Tercer ojo',cost:50},
+  {id:'amark_swirl',label:'Espiral',cost:55},
+];
+const AV_ALIEN_CREST=[
+  {id:'none',label:'Ninguno',free:true},
+  {id:'crest_horns',label:'Cuernitos',free:true},
+  {id:'crest_fins',label:'Aletas',cost:40},
+  {id:'crest_spikes',label:'Picos',cost:45},
+  {id:'crest_frill',label:'Volantes',cost:50},
+  {id:'crest_ring',label:'Anillo',cost:55},
+];
+const AV_ROBOT_ANTENNA=[
+  {id:'default',label:'Original',free:true},
+  {id:'rant_spring',label:'Resorte',free:true},
+  {id:'rant_dish',label:'Parabólica',cost:40},
+  {id:'rant_propeller',label:'Hélice',cost:45},
+  {id:'rant_bolt',label:'Rayo',cost:50},
+  {id:'rant_twin',label:'Doble',cost:55},
+];
+const AV_ROBOT_SIDE=[
+  {id:'none',label:'Ninguna',free:true},
+  {id:'rside_bolts',label:'Tornillos',free:true},
+  {id:'rside_headphones',label:'Audífonos',cost:40},
+  {id:'rside_lights',label:'Luces',cost:45},
+  {id:'rside_wings',label:'Alas',cost:50},
+  {id:'rside_gears',label:'Engranes',cost:55},
+  {id:'rside_arms',label:'Pinzas',cost:60},
+];
+const AV_ROBOT_STICKER=[
+  {id:'none',label:'Ninguna',free:true},
+  {id:'sticker_star',label:'Estrella',free:true},
+  {id:'sticker_bolt',label:'Rayo',cost:40},
+  {id:'sticker_heart',label:'Corazón',cost:45},
+  {id:'sticker_number',label:'Número 1',cost:50},
+  {id:'sticker_gear',label:'Engrane',cost:55},
+];
+const AV_BROW_COLOR=[
+  {id:'hair',label:'Igual al cabello',free:true},
+  {id:'black',label:'Negro',hex:'#1a1a2e',free:true},
+  {id:'dbrown',label:'Castaño',hex:'#3B1F0A',free:true},
+  {id:'brown',label:'Marrón',hex:'#6B3A2A',free:true},
+  {id:'blonde',label:'Rubio',hex:'#D4A847',free:true},
+  {id:'red',label:'Rojo',hex:'#C0392B',free:true},
+  {id:'gray',label:'Gris',hex:'#888888',free:true},
+  {id:'white',label:'Blanco',hex:'#E0E0E0',free:true},
+  {id:'blue',label:'Azul',hex:'#3B82F6',free:true},
+  {id:'pink',label:'Rosa',hex:'#EC4899',free:true},
+  {id:'purple',label:'Morado',hex:'#8B5CF6',free:true},
+];
+const AV_DEFAULT={style:'human',animal:'dog',extraterrestrial:'greeny',robot:'android',skin:'canela',headShape:'oval',brows:'soft',browColor:'hair',hairStyle:'short',hairColor:'black',eyeType:'normal',eyeColor:'brown',mouth:'smile',accessory:'none',ears:'normal',nose:'shadow',furColor:'natural',furPattern:'natural',alienColor:'native',antennaStyle:'dual',antennaColor:'glow',robotShell:'default',robotScreen:'default',animalNose:'natural',animalDetail:'none',collar:'none',alienMark:'none',alienCrest:'none',robotAntenna:'default',robotSide:'none',robotSticker:'none'};
 function normalizeAvatarConfig(cfg){
   const av=Object.assign({},AV_DEFAULT,cfg||{});
   if(!AV_STYLE.some(item=>item.id===av.style)) av.style='human';
@@ -252,6 +357,15 @@ function normalizeAvatarConfig(cfg){
   if(!AV_EYE_TYPE.some(item=>item.id===av.eyeType)) av.eyeType='normal';
   if(!AV_MOUTH.some(item=>item.id===av.mouth)) av.mouth='smile';
   if(!AV_COSMETICS.some(item=>item.id===av.accessory)) av.accessory='none';
+  if(!AV_ANIMAL_NOSE.some(item=>item.id===av.animalNose)) av.animalNose='natural';
+  if(!AV_ANIMAL_DETAIL.some(item=>item.id===av.animalDetail)) av.animalDetail='none';
+  if(!AV_ANIMAL_COLLAR.some(item=>item.id===av.collar)) av.collar='none';
+  if(!AV_ALIEN_MARK.some(item=>item.id===av.alienMark)) av.alienMark='none';
+  if(!AV_ALIEN_CREST.some(item=>item.id===av.alienCrest)) av.alienCrest='none';
+  if(!AV_ROBOT_ANTENNA.some(item=>item.id===av.robotAntenna)) av.robotAntenna='default';
+  if(!AV_ROBOT_SIDE.some(item=>item.id===av.robotSide)) av.robotSide='none';
+  if(!AV_ROBOT_STICKER.some(item=>item.id===av.robotSticker)) av.robotSticker='none';
+  if(!AV_BROW_COLOR.some(item=>item.id===av.browColor)) av.browColor='hair';
   return av;
 }
 
@@ -274,8 +388,8 @@ function avHumanBrows(style,hairHex){
   return `<g fill="none" stroke="${hairHex}" stroke-width="2.5" stroke-linecap="round">${d}</g>`;
 }
 function avHairBack(style,hc){
-  if(style==='long') return `<path d="M11,20 Q1,40 7,58 Q3,72 10,79 Q18,72 13,58 Q19,40 16,20 Z" fill="${hc}"/><path d="M69,20 Q79,40 73,58 Q77,72 70,79 Q62,72 67,58 Q61,40 64,20 Z" fill="${hc}"/>`;
-  if(style==='wavy') return `<path d="M12,20 Q2,32 10,42 Q1,52 10,62 Q3,72 11,79 Q19,72 13,62 Q20,52 12,42 Q19,32 16,20 Z" fill="${hc}"/><path d="M68,20 Q78,32 70,42 Q79,52 70,62 Q77,72 69,79 Q61,72 67,62 Q60,52 68,42 Q61,32 64,20 Z" fill="${hc}"/>`;
+  if(style==='long') return `<path d="M40,11 Q8,11 8,46 L7,75 Q14,85 27,78 L24,44 L56,44 L53,78 Q66,85 73,75 L72,46 Q72,11 40,11Z" fill="${hc}"/>`;
+  if(style==='wavy') return `<path d="M40,11 Q8,11 9,42 Q2,52 9,61 Q2,71 10,80 Q19,85 27,76 L24,44 L56,44 L53,76 Q61,85 70,80 Q78,71 71,61 Q78,52 71,42 Q72,11 40,11Z" fill="${hc}"/>`;
   if(style==='curly') return `<circle cx="13" cy="35" r="11" fill="${hc}"/><circle cx="67" cy="35" r="11" fill="${hc}"/><circle cx="40" cy="13" r="15" fill="${hc}"/>`;
   if(style==='twin') return `<path d="M6,30 Q1,46 3,64 Q5,71 9,65 Q7,48 8,32 Z" fill="${hc}"/><path d="M74,30 Q79,46 77,64 Q75,71 71,65 Q73,48 72,32 Z" fill="${hc}"/>`;
   if(style==='ponytail') return `<path d="M54,17 Q72,11 78,27 Q83,42 74,60 Q70,67 64,61 Q72,47 69,34 Q66,23 54,17 Z" fill="${hc}"/>`;
@@ -284,15 +398,21 @@ function avHairBack(style,hc){
   if(style==='mullet') return `<path d="M10,22 Q-2,46 6,66 Q1,82 10,90 Q20,82 14,66 Q22,46 17,22 Z" fill="${hc}"/><path d="M70,22 Q82,46 74,66 Q79,82 70,90 Q60,82 66,66 Q58,46 63,22 Z" fill="${hc}"/>`;
   if(style==='emo') return `<path d="M12,24 Q4,42 10,58" stroke="${hc}" stroke-width="8" fill="none" stroke-linecap="round"/>`;
   if(style==='odango') return `<circle cx="12" cy="20" r="9" fill="${hc}"/><circle cx="68" cy="20" r="9" fill="${hc}"/><rect x="6" y="24" width="12" height="8" fill="${hc}"/><rect x="62" y="24" width="12" height="8" fill="${hc}"/>`;
+  if(style==='hair_bob') return `<path d="M40,10 Q8,12 9,48 L8,68 Q16,72 24,66 L22,40 L58,40 L56,66 Q64,72 72,68 L71,48 Q72,12 40,10Z" fill="${hc}"/>`;
+  if(style==='hair_long_bangs') return `<path d="M40,10 Q8,12 9,48 L5,84 Q16,90 26,82 L22,40 L58,40 L54,82 Q64,90 75,84 L71,48 Q72,12 40,10Z" fill="${hc}"/>`;
+  if(style==='hair_high_pony') return `<path d="M44,13 Q60,-6 75,7 Q87,24 77,60 Q70,66 66,58 Q76,34 67,21 Q60,14 52,19Z" fill="${hc}"/>`;
   if(style==='cornrows') return '';
-  if(style==='dreadlocks') return `<path d="M18,24 Q10,36 15,46 Q19,56 11,65 Q8,73 14,80" stroke="${hc}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M27,23 Q20,34 23,45 Q27,56 19,66 Q16,73 21,78" stroke="${hc}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M62,23 Q69,34 57,45 Q53,56 61,66 Q64,73 59,78" stroke="${hc}" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M70,24 Q77,36 65,46 Q61,56 69,65 Q72,73 66,80" stroke="${hc}" stroke-width="7" stroke-linecap="round" fill="none"/>`;
+  if(style==='dreadlocks'){
+    const locks='M17,22 Q3,34 5,62 M20,24 Q9,44 10,72 M25,28 Q16,52 17,78 M63,22 Q77,34 75,62 M60,24 Q71,44 70,72 M55,28 Q64,52 63,78';
+    return `<g fill="none" stroke-linecap="round"><path d="${locks}" stroke="${hc}" stroke-width="7"/><path d="${locks}" stroke="${avShade(hc,35)}" stroke-width="7" stroke-linecap="butt" stroke-dasharray="1.2 5"/></g>`;
+  }
   return '';
 }
 function avHairFront(style,hc){
   if(style==='bald') return '';
   const base=`<path d="M13,48 Q13,14 40,12 Q67,14 67,48 Q55,27 40,21 Q25,27 13,48 Z" fill="${hc}"/>`;
   if(style==='short') return base+`<polygon points="26,18 21,7 31,17" fill="${hc}"/><polygon points="40,16 36,5 44,5 40,16" fill="${hc}"/><polygon points="54,18 49,17 59,7" fill="${hc}"/>`;
-  if(style==='long') return base;
+  if(style==='long') return `<path d="M12,45 Q9,11 40,11 Q71,11 68,45 Q62,25 50,19 Q38,25 20,24 Q14,30 12,45Z" fill="${hc}"/>`;
   if(style==='curly') return base+`<circle cx="18" cy="30" r="9" fill="${hc}"/><circle cx="62" cy="30" r="9" fill="${hc}"/><circle cx="28" cy="17" r="9" fill="${hc}"/><circle cx="52" cy="17" r="9" fill="${hc}"/><circle cx="40" cy="13" r="8" fill="${hc}"/>`;
   if(style==='ponytail') return base+`<ellipse cx="57" cy="17" rx="5" ry="4.5" fill="${avShade(hc,-18)}"/>`;
   if(style==='buzz') return `<path d="M15,48 Q15,20 40,17 Q65,20 65,48 Q56,32 40,26 Q24,32 15,48 Z" fill="${hc}" opacity="0.55"/>`;
@@ -305,26 +425,36 @@ function avHairFront(style,hc){
   if(style==='bang') return base+`<path d="M20,30 Q22,22 40,22 Q58,22 60,28 Q50,25 40,27 Q28,25 20,30" fill="${hc}"/>`;
   if(style==='twin') return base+`<ellipse cx="9" cy="28" rx="7" ry="6" fill="${hc}"/><ellipse cx="71" cy="28" rx="7" ry="6" fill="${hc}"/>`;
   if(style==='spiky') return base+`<polygon points="22,18 15,2 30,13" fill="${hc}"/><polygon points="35,14 30,0 44,2 40,14" fill="${hc}"/><polygon points="56,16 48,1 62,5 60,16" fill="${hc}"/><polygon points="18,24 11,12 22,20" fill="${hc}"/><polygon points="62,24 58,20 69,12" fill="${hc}"/>`;
-  if(style==='wavy') return base;
+  if(style==='wavy') return `<path d="M12,45 Q9,11 40,11 Q71,11 68,45 Q64,26 57,22 Q50,26 43,20 Q35,26 28,21 Q22,26 18,26 Q14,36 12,45Z" fill="${hc}"/>`;
   if(style==='afro') return `<circle cx="17" cy="33" r="11" fill="${hc}"/><circle cx="63" cy="33" r="11" fill="${hc}"/><circle cx="26" cy="16" r="11" fill="${hc}"/><circle cx="54" cy="16" r="11" fill="${hc}"/><circle cx="40" cy="9" r="12" fill="${hc}"/>`;
   if(style==='bun') return base+`<circle cx="40" cy="8" r="10" fill="${hc}"/><rect x="35" y="13" width="10" height="8" fill="${hc}"/>`;
   if(style==='braids') return base;
   if(style==='undercut'){
-    const side=`<path d="M15,48 Q15,20 40,17 Q65,20 65,48 Q56,32 40,26 Q24,32 15,48 Z" fill="${hc}" opacity="0.45"/>`;
-    const top=`<path d="M22,22 Q30,8 50,9 Q64,11 60,22 Q48,16 36,18 Q28,19 22,22Z" fill="${hc}"/>`;
+    const side=`<path d="M13,40 Q11,15 40,15 Q69,15 67,40 Q62,27 52,24 Q40,22 28,24 Q18,27 13,40Z" fill="${hc}" opacity="0.45"/>`;
+    const top=`<path d="M20,22 Q22,5 48,6 Q68,8 62,23 Q50,15 38,17 Q28,18 20,22Z" fill="${hc}"/>`;
     return side+top;
   }
   if(style==='pixie') return base+`<path d="M50,16 Q66,18 62,34 Q58,28 50,26 Q44,22 50,16Z" fill="${hc}"/><polygon points="26,18 21,7 31,17" fill="${hc}"/>`;
   if(style==='emo') return base+`<path d="M16,18 Q10,40 22,52 Q30,46 27,34 Q34,30 32,18 Q24,14 16,18Z" fill="${hc}"/>`;
   if(style==='quiff'){
-    const sides=`<path d="M15,46 Q15,22 40,20 Q65,22 65,46 Q56,30 40,26 Q24,30 15,46 Z" fill="${hc}" opacity="0.5"/>`;
-    const swoop=`<path d="M28,24 Q34,4 48,8 Q58,11 52,20 Q44,14 36,18 Q31,21 28,24Z" fill="${hc}"/>`;
+    const sides=`<path d="M13,40 Q11,13 40,13 Q69,13 67,40 Q63,27 54,24 Q40,21 26,24 Q17,27 13,40Z" fill="${hc}"/>`;
+    const swoop=`<path d="M22,21 Q20,2 44,2 Q64,3 59,19 Q52,10 41,12 Q30,14 27,23Z" fill="${hc}"/><path d="M28,13 Q38,5 52,8" stroke="${avShade(hc,35)}" stroke-width="1.6" stroke-linecap="round" fill="none"/>`;
     return sides+swoop;
   }
   if(style==='mullet') return base+`<polygon points="26,18 21,7 31,17" fill="${hc}"/><polygon points="40,16 36,5 44,5 40,16" fill="${hc}"/><polygon points="54,18 49,17 59,7" fill="${hc}"/>`;
+  if(style==='hair_bob') return base+`<path d="M18,32 Q19,15 40,14 Q61,15 62,32 Q51,25 40,26 Q29,25 18,32Z" fill="${hc}"/>`;
+  if(style==='hair_curtain') return `<path d="M40,15 Q15,13 12,50 Q20,42 24,33 Q34,29 40,15Z M40,15 Q65,13 68,50 Q60,42 56,33 Q46,29 40,15Z" fill="${hc}"/>`;
+  if(style==='hair_long_bangs') return `<path d="M12,45 Q9,11 40,11 Q71,11 68,45 Q64,30 60,26 Q40,22 20,26 Q16,30 12,45Z" fill="${hc}"/>`;
+  if(style==='hair_flame') return base+`<path d="M17,28 Q10,12 22,4 Q21,13 28,14 Q27,2 40,-3 Q37,7 46,11 Q49,2 60,2 Q55,10 60,15 Q68,14 69,6 Q74,19 63,29 Q52,18 40,19 Q28,18 17,28Z" fill="${hc}"/>`;
+  if(style==='hair_side_part') return `<path d="M12,42 Q9,11 40,11 Q71,11 68,42 Q64,27 56,23 Q42,25 30,18 Q22,23 17,28 Q14,34 12,42Z" fill="${hc}"/><path d="M30,18 Q31,14 36,12" stroke="${avShade(hc,45)}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+  if(style==='hair_high_pony') return `<path d="M12,42 Q9,11 40,11 Q71,11 68,42 Q63,26 53,23 Q40,20 27,23 Q17,26 12,42Z" fill="${hc}"/><ellipse cx="55" cy="14" rx="4" ry="6" fill="#EC4899" transform="rotate(35 55 14)"/>`;
+  if(style==='hair_side_braid'){
+    const knot=(x,y,turn)=>`<ellipse cx="${x}" cy="${y}" rx="5.5" ry="7" fill="${hc}" stroke="${avShade(hc,35)}" stroke-width="1" transform="rotate(${turn} ${x} ${y})"/>`;
+    return `<path d="M12,42 Q9,11 40,11 Q71,11 69,44 Q61,25 48,20 Q34,25 19,25 Q14,31 12,42Z" fill="${hc}"/>`+knot(68,43,-25)+knot(70,52,25)+knot(68,61,-25)+knot(69,70,25)+`<circle cx="68" cy="78" r="3.5" fill="#EC4899"/><path d="M66,80 L64,87 L72,86 L70,80Z" fill="${hc}"/>`;
+  }
   if(style==='odango') return base;
   if(style==='cornrows') return base+`<path d="M24,20 Q40,11 56,20" stroke="${avShade(hc,-20)}" fill="none" stroke-width="1.4" stroke-linecap="round"/><path d="M20,24 Q40,14 60,24" stroke="${avShade(hc,-20)}" fill="none" stroke-width="1.4" stroke-linecap="round"/><path d="M18,28 Q40,18 62,28" stroke="${avShade(hc,-20)}" fill="none" stroke-width="1.4" stroke-linecap="round"/>`;
-  if(style==='dreadlocks') return `<path d="M15,46 Q15,20 40,18 Q65,20 65,46 Q56,30 40,25 Q24,30 15,46 Z" fill="${hc}"/>`;
+  if(style==='dreadlocks') return `<path d="M12,42 Q9,11 40,11 Q71,11 68,42 Q63,27 53,24 Q40,21 27,24 Q17,27 12,42Z" fill="${hc}"/><path d="M24,23 Q27,15 36,12 M34,22 Q36,15 41,12 M46,22 Q44,15 46,12 M56,23 Q53,15 52,13" stroke="${avShade(hc,35)}" stroke-width="1.5" stroke-linecap="round" fill="none"/>`;
   if(style==='liberty'){
     const sides=`<path d="M15,50 Q15,22 40,20 Q65,22 65,50 Q56,36 40,30 Q24,36 15,50 Z" fill="${hc}" opacity="0.4"/>`;
     const spike=cx=>`<path d="M${cx-4},26 Q${cx-6},10 ${cx-2},2 Q${cx},0 ${cx+2},2 Q${cx+6},10 ${cx+4},26Z" fill="${hc}"/>`;
@@ -488,11 +618,90 @@ function avCreatureAccessory(acc,style='animal',color='#6B7280'){
 function avatarAccessoryIsBack(acc){
   return new Set(['cap','horns','wizard','halo','catears']).has(acc);
 }
+function avAnimalNose(type){
+  return {
+    anose_button:`<circle cx="40" cy="52" r="4.5" fill="#27272A"/><circle cx="38.5" cy="50.5" r="1.3" fill="#fff"/>`,
+    anose_heart:`<path d="M40,58 Q31,52 34,48 Q38,45 40,50 Q42,45 46,48 Q49,52 40,58Z" fill="#E11D48"/>`,
+    anose_pink:`<ellipse cx="40" cy="52" rx="6" ry="4.5" fill="#F472B6" stroke="#BE185D" stroke-width="1"/>`,
+    anose_triangle:`<path d="M33,49 H47 L40,57Z" fill="#7C2D12" stroke="#7C2D12" stroke-width="2" stroke-linejoin="round"/>`,
+    anose_shiny:`<circle cx="40" cy="52" r="7" fill="#EF4444" opacity=".35"/><circle cx="40" cy="52" r="5" fill="#EF4444"/><circle cx="38" cy="50" r="1.6" fill="#FEE2E2"/>`,
+  }[type];
+}
+function avAnimalDetail(type){
+  return {
+    adet_whiskers:`<path d="M28,54 L9,50 M28,58 L9,59 M52,54 L71,50 M52,58 L71,59" stroke="#52525B" stroke-width="1.4" stroke-linecap="round" fill="none"/>`,
+    adet_blush:`<ellipse cx="22" cy="52" rx="6" ry="3.5" fill="#F43F5E" opacity=".55"/><ellipse cx="58" cy="52" rx="6" ry="3.5" fill="#F43F5E" opacity=".55"/>`,
+    adet_fangs:`<path d="M33,60 L36,68 L39,61Z M41,61 L44,68 L47,60Z" fill="#fff" stroke="#52525B" stroke-width=".8"/>`,
+    adet_buckteeth:`<path d="M35,61 H45 V69 H35Z M40,61 V69" fill="#fff" stroke="#52525B" stroke-width="1"/>`,
+    adet_lashes:`<path d="M21,34 L15,29 M24,31 L21,25 M59,34 L65,29 M56,31 L59,25" stroke="#18181B" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+  }[type]||'';
+}
+function avAnimalCollar(type){
+  const band=color=>`<path d="M18,66 Q40,82 62,66" stroke="${color}" stroke-width="6" stroke-linecap="round" fill="none"/>`;
+  return {
+    collar_red:band('#DC2626'),
+    collar_bell:band('#2563EB')+`<circle cx="40" cy="78" r="6" fill="#FBBF24" stroke="#B45309" stroke-width="1.2"/><path d="M35,78 H45" stroke="#B45309" stroke-width="1.2"/>`,
+    collar_scarf:`<path d="M18,65 Q40,77 62,65 L40,87Z" fill="#16A34A" stroke="#14532D" stroke-width="1.2" stroke-linejoin="round"/>`,
+    collar_bow:`<path d="M40,75 L25,68 V83Z M40,75 L55,68 V83Z" fill="#EC4899" stroke="#9D174D" stroke-width="1.2" stroke-linejoin="round"/><circle cx="40" cy="75" r="4" fill="#F9A8D4"/>`,
+    collar_medal:band('#7C3AED')+`<circle cx="40" cy="79" r="7" fill="#FBBF24" stroke="#B45309" stroke-width="1.2"/><text x="40" y="83" text-anchor="middle" font-size="10" fill="#78350F">★</text>`,
+    collar_flower:band('#15803D')+`<g fill="#F9A8D4"><circle cx="40" cy="70" r="4"/><circle cx="46" cy="75" r="4"/><circle cx="44" cy="81" r="4"/><circle cx="36" cy="81" r="4"/><circle cx="34" cy="75" r="4"/></g><circle cx="40" cy="76" r="4" fill="#FACC15"/>`,
+  }[type]||'';
+}
+function avAlienMark(type,dark,glow){
+  return {
+    amark_dots:`<g fill="${dark}" opacity=".7"><circle cx="32" cy="26" r="2.2"/><circle cx="40" cy="23" r="2.8"/><circle cx="48" cy="26" r="2.2"/></g>`,
+    amark_stripes:`<path d="M30,23 H50 M33,28 H47 M18,51 L25,53 M62,51 L55,53" stroke="${dark}" stroke-width="2.4" stroke-linecap="round" opacity=".75" fill="none"/>`,
+    amark_stars:`<g fill="#FDE047" stroke="#A16207" stroke-width=".5" text-anchor="middle"><text x="40" y="30" font-size="12">★</text><text x="22" y="58" font-size="9">★</text><text x="58" y="58" font-size="9">★</text></g>`,
+    amark_thirdeye:`<ellipse cx="40" cy="25" rx="6.5" ry="5" fill="#fff" stroke="${dark}" stroke-width="1.2"/><circle cx="40" cy="25" r="3" fill="${dark}"/><circle cx="41" cy="24" r="1" fill="#fff"/>`,
+    amark_swirl:`<path d="M40,25 a2,2 0 1,1 2,2 a4,4 0 1,1 -4,-5 a7,6 0 0,1 10,3" stroke="${dark}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`,
+  }[type]||'';
+}
+function avAlienCrest(type,skin,dark){
+  return {
+    crest_horns:`<path d="M17,32 L6,10 L31,19Z M63,32 L74,10 L49,19Z" fill="${dark}"/>`,
+    crest_fins:`<path d="M20,34 L-1,26 L7,40 L0,52 L20,54Z M60,34 L81,26 L73,40 L80,52 L60,54Z" fill="${skin}" stroke="${dark}" stroke-width="1.8" stroke-linejoin="round"/>`,
+    crest_spikes:`<path d="M14,34 L9,12 L25,22 L26,1 L40,18 L54,1 L55,22 L71,12 L66,34Z" fill="${dark}"/>`,
+    crest_frill:`<g fill="${dark}" opacity=".85"><circle cx="13" cy="30" r="9"/><circle cx="9" cy="46" r="9"/><circle cx="13" cy="62" r="9"/><circle cx="67" cy="30" r="9"/><circle cx="71" cy="46" r="9"/><circle cx="67" cy="62" r="9"/></g>`,
+    crest_ring:`<ellipse cx="40" cy="52" rx="41" ry="11" fill="none" stroke="#FBBF24" stroke-width="3.5"/>`,
+  }[type]||'';
+}
+function avRobotAntenna(type,dark,glow){
+  const stem=`stroke="${dark}" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return {
+    rant_spring:`<path d="M40,16 L34,13 L46,10 L34,7 L46,4 L40,2" ${stem}/><circle cx="40" cy="-1" r="3.5" fill="${glow}"/>`,
+    rant_dish:`<path d="M40,16 V4" ${stem}/><path d="M28,-4 Q40,14 52,-4Z" fill="${glow}" stroke="${dark}" stroke-width="1.8"/>`,
+    rant_propeller:`<path d="M40,16 V1" ${stem}/><ellipse cx="29" cy="1" rx="11" ry="3.5" fill="${glow}" stroke="${dark}"/><ellipse cx="51" cy="1" rx="11" ry="3.5" fill="${glow}" stroke="${dark}"/><circle cx="40" cy="1" r="3" fill="${dark}"/>`,
+    rant_bolt:`<path d="M43,-7 L33,6 H40 L36,16 L49,2 H42 L48,-7Z" fill="#FACC15" stroke="#A16207" stroke-width="1.2" stroke-linejoin="round"/>`,
+    rant_twin:`<path d="M33,17 L25,1 M47,17 L55,1" ${stem}/><circle cx="25" cy="0" r="3.5" fill="${glow}"/><circle cx="55" cy="0" r="3.5" fill="${glow}"/>`,
+  }[type]||`<path d="M40,13 L40,5" stroke="${dark}" stroke-width="2"/><circle cx="40" cy="4" r="3" fill="${glow}"/>`;
+}
+function avRobotSide(type,dark,glow){
+  const gear=x=>`<circle cx="${x}" cy="44" r="9" fill="none" stroke="#94A3B8" stroke-width="4" stroke-dasharray="3.5 3.5"/><circle cx="${x}" cy="44" r="6" fill="#CBD5E1" stroke="${dark}"/>`;
+  return {
+    rside_bolts:`<g fill="#94A3B8" stroke="${dark}" stroke-width="1.5"><rect x="2" y="38" width="14" height="12" rx="2"/><rect x="64" y="38" width="14" height="12" rx="2"/></g>`,
+    rside_headphones:`<path d="M7,44 Q5,6 40,7 Q75,6 73,44" stroke="#EF4444" stroke-width="4" fill="none"/><g fill="#EF4444" stroke="#7F1D1D" stroke-width="1.5"><rect x="-1" y="33" width="15" height="24" rx="7"/><rect x="66" y="33" width="15" height="24" rx="7"/></g>`,
+    rside_lights:`<g fill="${glow}" stroke="${dark}" stroke-width="1.2"><circle cx="6" cy="32" r="4.5"/><circle cx="4" cy="45" r="4.5"/><circle cx="6" cy="58" r="4.5"/><circle cx="74" cy="32" r="4.5"/><circle cx="76" cy="45" r="4.5"/><circle cx="74" cy="58" r="4.5"/></g>`,
+    rside_wings:`<path d="M20,36 L-3,20 L1,36 L-3,40 L3,48 L0,54 L20,56Z M60,36 L83,20 L79,36 L83,40 L77,48 L80,54 L60,56Z" fill="#E0F2FE" stroke="#0369A1" stroke-width="1.5" stroke-linejoin="round"/>`,
+    rside_gears:gear(9)+gear(71),
+    rside_arms:`<path d="M16,58 L5,66 V74 M64,58 L75,66 V74" stroke="${dark}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M0,82 Q-2,72 5,73 Q12,72 10,82 M70,82 Q68,72 75,73 Q82,72 80,82" stroke="${dark}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  }[type]||'';
+}
+function avRobotSticker(type){
+  const base=(fill,inner)=>`<circle cx="58" cy="64" r="8.5" fill="${fill}" stroke="#fff" stroke-width="1.5"/>${inner}`;
+  const text=(value,color)=>`<text x="58" y="68.5" text-anchor="middle" font-size="12" font-weight="bold" font-family="sans-serif" fill="${color}">${value}</text>`;
+  return {
+    sticker_star:base('#2563EB',text('★','#FDE047')),
+    sticker_bolt:base('#FACC15','<path d="M60,57 L53,66 H58 L56,71 L63,62 H58Z" fill="#713F12"/>'),
+    sticker_heart:base('#FCE7F3','<path d="M58,69 Q50,64 53,60 Q56,58 58,62 Q60,58 63,60 Q66,64 58,69Z" fill="#E11D48"/>'),
+    sticker_number:base('#16A34A',text('1','#fff')),
+    sticker_gear:base('#475569','<circle cx="58" cy="64" r="4" fill="none" stroke="#F1F5F9" stroke-width="3" stroke-dasharray="2 1.6"/>'),
+  }[type]||'';
+}
 function buildAnimalSVG(cfg,size=80){
   const av=Object.assign({},AV_DEFAULT,cfg||{});
   const species=AV_ANIMAL_SPECIES.find(x=>x.id===av.animal)?.id||'dog';
   const eyeHex=AV_EYE_COLOR.find(x=>x.id===av.eyeColor)?.hex||'#6B3A2A';
-  const palettes={dog:['#C58B5A','#8B5E3C','#F3D0A2'],cat:['#F59E0B','#B45309','#FDE68A'],fox:['#F97316','#C2410C','#FFF7ED'],rabbit:['#E5E7EB','#9CA3AF','#FBCFE8'],bear:['#8B5E3C','#5B3A29','#D6A77A'],panda:['#F3F4F6','#111827','#FFFFFF']};
+  const palettes={dog:['#C58B5A','#8B5E3C','#F3D0A2'],cat:['#F59E0B','#B45309','#FDE68A'],fox:['#F97316','#C2410C','#FFF7ED'],rabbit:['#E5E7EB','#9CA3AF','#FBCFE8'],bear:['#8B5E3C','#5B3A29','#D6A77A'],panda:['#F3F4F6','#111827','#FFFFFF'],koala:['#A8B0BC','#5B6472','#E5E7EB'],frog:['#6FCF5B','#2F7D32','#C8F0A8'],penguin:['#334155','#0F172A','#F8FAFC'],unicorn:['#F5F0FF','#8B5CF6','#FCE7F3']};
   let [fur,dark,muzzle]=palettes[species];
   const furChoice=AV_FUR_COLOR.find(x=>x.id===av.furColor);
   if(furChoice&&!furChoice.free){fur=furChoice.fur;dark=furChoice.dark;muzzle=furChoice.muzzle;}
@@ -503,9 +712,18 @@ function buildAnimalSVG(cfg,size=80){
     rabbit:`<ellipse cx="25" cy="17" rx="10" ry="23" fill="${fur}" stroke="${dark}" stroke-width="2"/><ellipse cx="55" cy="17" rx="10" ry="23" fill="${fur}" stroke="${dark}" stroke-width="2"/>`,
     bear:`<circle cx="18" cy="24" r="13" fill="${dark}"/><circle cx="62" cy="24" r="13" fill="${dark}"/><circle cx="18" cy="24" r="7" fill="${muzzle}"/><circle cx="62" cy="24" r="7" fill="${muzzle}"/>`,
     panda:`<circle cx="18" cy="24" r="13" fill="${dark}"/><circle cx="62" cy="24" r="13" fill="${dark}"/>`,
+    koala:`<circle cx="13" cy="28" r="17" fill="${fur}" stroke="${dark}" stroke-width="1.5"/><circle cx="67" cy="28" r="17" fill="${fur}" stroke="${dark}" stroke-width="1.5"/><circle cx="13" cy="28" r="9" fill="${muzzle}"/><circle cx="67" cy="28" r="9" fill="${muzzle}"/>`,
+    frog:`<circle cx="24" cy="19" r="13" fill="${fur}" stroke="${dark}" stroke-width="1.5"/><circle cx="56" cy="19" r="13" fill="${fur}" stroke="${dark}" stroke-width="1.5"/>`,
+    penguin:`<path d="M17,44 Q0,56 7,70 Q15,66 22,58Z M63,44 Q80,56 73,70 Q65,66 58,58Z" fill="${dark}"/>`,
+    unicorn:`<path d="M17,31 L15,10 L31,21Z M63,31 L65,10 L49,21Z" fill="${fur}" stroke="${dark}" stroke-width="2"/><path d="M34,17 L40,-6 L46,17Z" fill="#FBBF24" stroke="#B45309" stroke-width="1"/><circle cx="68" cy="35" r="9" fill="#F472B6"/><circle cx="71" cy="49" r="8" fill="#A78BFA"/><circle cx="68" cy="61" r="7" fill="#60A5FA"/>`,
   }[species];
   const cheek=species==='panda'?`<ellipse cx="40" cy="55" rx="22" ry="16" fill="${muzzle}"/>`:`<ellipse cx="40" cy="54" rx="22" ry="17" fill="${muzzle}"/>`;
-  const nose=`<path d="M35,51 Q40,47 45,51 Q44,57 40,58 Q36,57 35,51Z" fill="#27272A"/>`;
+  const noses={
+    koala:`<ellipse cx="40" cy="50" rx="7" ry="9" fill="#27272A"/>`,
+    frog:`<circle cx="36" cy="50" r="1.6" fill="${dark}"/><circle cx="44" cy="50" r="1.6" fill="${dark}"/>`,
+    penguin:`<path d="M33,50 Q40,46 47,50 L40,57Z" fill="#F59E0B" stroke="#B45309" stroke-width="1"/>`,
+  };
+  const nose=avAnimalNose(av.animalNose)||noses[species]||`<path d="M35,51 Q40,47 45,51 Q44,57 40,58 Q36,57 35,51Z" fill="#27272A"/>`;
   const pandaMarks=species==='panda'&&av.furPattern!=='furpattern_mask'?`<ellipse cx="28" cy="39" rx="11" ry="14" fill="#111827" transform="rotate(-25 28 39)"/><ellipse cx="52" cy="39" rx="11" ry="14" fill="#111827" transform="rotate(25 52 39)"/>`:'';
   const blazeColor=species==='panda'?'#C7CCD3':muzzle;
   const patternShapes={
@@ -521,11 +739,11 @@ function buildAnimalSVG(cfg,size=80){
   const accessory=avCreatureAccessory(av.accessory,'animal',dark);
   const backAccessory=avatarAccessoryIsBack(av.accessory)?accessory:'';
   const frontAccessory=avatarAccessoryIsBack(av.accessory)?'':accessory;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}${ears}<circle cx="40" cy="43" r="29" fill="${fur}" stroke="${dark}" stroke-width="1.5"/><g data-fur-pattern="${av.furPattern}">${furPattern}</g>${pandaMarks}${eyes}${cheek}${nose}${mouth}${frontAccessory}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}${ears}<circle cx="40" cy="43" r="29" fill="${fur}" stroke="${dark}" stroke-width="1.5"/><g data-fur-pattern="${av.furPattern}">${furPattern}</g>${pandaMarks}${eyes}${cheek}${nose}${mouth}${avAnimalDetail(av.animalDetail)}${avAnimalCollar(av.collar)}${frontAccessory}</svg>`;
 }
 function buildExtraterrestrialSVG(cfg,size=80){
   const av=Object.assign({},AV_DEFAULT,cfg||{});
-  const palettes={greeny:['#86EFAC','#166534','#BBF7D0'],bluey:['#67E8F9','#155E75','#CFFAFE'],purply:['#C4B5FD','#5B21B6','#EDE9FE'],crystal:['#BFDBFE','#2563EB','#DBEAFE'],slime:['#BEF264','#3F6212','#ECFCCB'],cosmic:['#F0ABFC','#86198F','#FAE8FF'],sunny:['#FDE047','#A16207','#FEF9C3'],nebula:['#FDA4AF','#9D174D','#FCE7F3'],lava:['#FB7185','#9F1239','#FED7AA'],ice:['#A5F3FC','#0E7490','#ECFEFF']};
+  const palettes={greeny:['#86EFAC','#166534','#BBF7D0'],bluey:['#67E8F9','#155E75','#CFFAFE'],purply:['#C4B5FD','#5B21B6','#EDE9FE'],crystal:['#BFDBFE','#2563EB','#DBEAFE'],slime:['#BEF264','#3F6212','#ECFCCB'],cosmic:['#F0ABFC','#86198F','#FAE8FF'],sunny:['#FDE047','#A16207','#FEF9C3'],nebula:['#FDA4AF','#9D174D','#FCE7F3'],lava:['#FB7185','#9F1239','#FED7AA'],ice:['#A5F3FC','#0E7490','#ECFEFF'],jelly:['#F9A8D4','#9D174D','#FCE7F3'],mushroom:['#FCA5A5','#991B1B','#FFF1F2'],moon:['#E2E8F0','#475569','#F8FAFC'],heart:['#FB7FA8','#9F1239','#FFE4EC']};
   let [skin,dark,glow]=palettes[av.extraterrestrial]||palettes.greeny;
   const alienChoice=AV_ALIEN_COLOR.find(x=>x.id===av.alienColor);
   if(alienChoice&&!alienChoice.free){skin=alienChoice.skin;dark=alienChoice.dark;}
@@ -552,17 +770,23 @@ function buildExtraterrestrialSVG(cfg,size=80){
     lava:`<polygon points="40,12 62,18 70,42 60,67 40,75 20,67 10,42 18,18" fill="${skin}" stroke="${dark}" stroke-width="1.5"/>`,
     ice:`<polygon points="40,10 59,19 69,40 59,63 40,76 21,63 11,40 21,19" fill="${skin}" stroke="${dark}" stroke-width="1.5"/>`,
   };
+  Object.assign(headShapes,{
+    jelly:`<path d="M12,46 Q12,13 40,13 Q68,13 68,46 L68,62 Q63,80 58,66 Q53,82 47,68 Q40,84 33,68 Q27,82 22,66 Q17,80 12,62Z" fill="${skin}" stroke="${dark}" stroke-width="1.5"/>`,
+    mushroom:`<path d="M19,36 H61 V65 Q61,76 40,76 Q19,76 19,65Z" fill="${skin}" stroke="${dark}" stroke-width="1.5"/><path d="M5,37 Q8,10 40,10 Q72,10 75,37 Q40,28 5,37Z" fill="${dark}"/><circle cx="21" cy="24" r="4" fill="${glow}"/><circle cx="58" cy="23" r="5" fill="${glow}"/>`,
+    moon:`<circle cx="40" cy="45" r="29" fill="${skin}" stroke="${dark}" stroke-width="1.5"/><circle cx="23" cy="26" r="5" fill="${dark}" opacity=".25"/><circle cx="60" cy="59" r="4" fill="${dark}" opacity=".25"/><circle cx="20" cy="57" r="3" fill="${dark}" opacity=".25"/>`,
+    heart:`<path d="M40,78 Q9,57 9,35 Q9,15 25,15 Q36,15 40,25 Q44,15 55,15 Q71,15 71,35 Q71,57 40,78Z" fill="${skin}" stroke="${dark}" stroke-width="1.5"/>`,
+  });
   const head=headShapes[av.extraterrestrial]||headShapes.greeny;
   const eyes=avCreatureEyes(av.eyeType,eyeHex,'extraterrestrial');
   const mouth=avCreatureMouth(av.mouth,'extraterrestrial',dark);
   const accessory=avCreatureAccessory(av.accessory,'extraterrestrial',glow);
   const backAccessory=avatarAccessoryIsBack(av.accessory)?accessory:'';
   const frontAccessory=avatarAccessoryIsBack(av.accessory)?'':accessory;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}${antenna}${head}${eyes}${mouth}${frontAccessory}<circle cx="40" cy="20" r="3" fill="${faceHighlight}" opacity=".7"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}${avAlienCrest(av.alienCrest,skin,dark)}${antenna}${head}${avAlienMark(av.alienMark,dark,glow)}${eyes}${mouth}${frontAccessory}<circle cx="40" cy="20" r="3" fill="${faceHighlight}" opacity=".7"/></svg>`;
 }
 function buildRobotSVG(cfg,size=80){
   const av=Object.assign({},AV_DEFAULT,cfg||{});
-  const palettes={android:['#CBD5E1','#475569','#22D3EE'],droid:['#D1D5DB','#374151','#FBBF24'],mecha:['#93C5FD','#1D4ED8','#F87171'],retro:['#FDE68A','#92400E','#F97316'],cyber:['#C4B5FD','#6D28D9','#22D3EE'],sentinel:['#A7F3D0','#047857','#FDE047'],stealth:['#64748B','#0F172A','#94A3B8'],quantum:['#DDD6FE','#7C3AED','#F0ABFC'],worker:['#FDBA74','#9A3412','#FACC15'],hologram:['#A5F3FC','#155E75','#FFFFFF']};
+  const palettes={android:['#CBD5E1','#475569','#22D3EE'],droid:['#D1D5DB','#374151','#FBBF24'],mecha:['#93C5FD','#1D4ED8','#F87171'],retro:['#FDE68A','#92400E','#F97316'],cyber:['#C4B5FD','#6D28D9','#22D3EE'],sentinel:['#A7F3D0','#047857','#FDE047'],stealth:['#64748B','#0F172A','#94A3B8'],quantum:['#DDD6FE','#7C3AED','#F0ABFC'],worker:['#FDBA74','#9A3412','#FACC15'],hologram:['#A5F3FC','#155E75','#FFFFFF'],tv:['#FCA5A5','#7F1D1D','#4ADE80'],bulb:['#FEF08A','#854D0E','#38BDF8'],rocket:['#E2E8F0','#B91C1C','#FB923C'],catbot:['#F9A8D4','#831843','#67E8F9']};
   let [metal,dark,glow]=palettes[av.robot]||palettes.android;
   const shellChoice=AV_ROBOT_SHELL.find(x=>x.id===av.robotShell),screenChoice=AV_ROBOT_SCREEN.find(x=>x.id===av.robotScreen);
   if(shellChoice&&!shellChoice.free){metal=shellChoice.hex;dark=avShade(metal,-75);}
@@ -581,13 +805,19 @@ function buildRobotSVG(cfg,size=80){
     worker:`<path d="M22,16 H58 Q65,16 65,24 V62 Q65,70 58,70 H22 Q15,70 15,62 V24 Q15,16 22,16Z" fill="${metal}" stroke="${dark}" stroke-width="2"/><ellipse cx="40" cy="18" rx="18" ry="5" fill="${glow}" opacity=".5"/>`,
     hologram:`<path d="M40,8 L69,39 L40,78 L11,39Z" fill="${metal}" fill-opacity=".65" stroke="${glow}" stroke-width="2"/>`,
   };
+  Object.assign(robotHeads,{
+    tv:`<path d="M26,18 L16,2 M54,18 L64,2" stroke="${dark}" stroke-width="2.5" stroke-linecap="round"/><rect x="8" y="18" width="64" height="54" rx="9" fill="${metal}" stroke="${dark}" stroke-width="2.5"/><circle cx="66" cy="62" r="2.5" fill="${dark}"/>`,
+    bulb:`<path d="M27,64 Q11,50 11,36 Q13,12 40,12 Q67,12 69,36 Q69,50 53,64Z" fill="${metal}" stroke="${dark}" stroke-width="2"/><rect x="27" y="63" width="26" height="14" rx="4" fill="#94A3B8" stroke="${dark}" stroke-width="2"/><path d="M28,70 H52" stroke="${dark}" stroke-width="2"/>`,
+    rocket:`<path d="M16,48 L3,76 L22,67Z M64,48 L77,76 L58,67Z" fill="${dark}"/><path d="M40,6 Q66,24 66,50 V70 H14 V50 Q14,24 40,6Z" fill="${metal}" stroke="${dark}" stroke-width="2"/>`,
+    catbot:`<path d="M14,34 L12,7 L34,20Z M66,34 L68,7 L46,20Z" fill="${metal}" stroke="${dark}" stroke-width="2"/><rect x="11" y="18" width="58" height="52" rx="20" fill="${metal}" stroke="${dark}" stroke-width="2"/><path d="M3,56 L19,59 M3,66 L19,63 M77,56 L61,59 M77,66 L61,63" stroke="${dark}" stroke-width="1.8" stroke-linecap="round"/>`,
+  });
   const eyes=avCreatureEyes(av.eyeType,eyeHex,'robot');
   const screen=`<rect x="20" y="31" width="40" height="27" rx="6" fill="${avShade(glow,-105)}" stroke="${glow}" stroke-width="1.5" opacity=".96"/>`;
   const mouth=avCreatureMouth(av.mouth,'robot',dark);
   const accessory=avCreatureAccessory(av.accessory,'robot',glow);
   const backAccessory=avatarAccessoryIsBack(av.accessory)?accessory:'';
   const frontAccessory=avatarAccessoryIsBack(av.accessory)?'':accessory;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}<path d="M40,13 L40,5" stroke="${dark}" stroke-width="2"/><circle cx="40" cy="4" r="3" fill="${glow}"/>${robotHeads[av.robot]||robotHeads.android}${screen}${details}${eyes}${mouth}${frontAccessory}<circle cx="22" cy="61" r="3" fill="${glow}"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -8 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${backAccessory}${avRobotAntenna(av.robotAntenna,dark,glow)}${avRobotSide(av.robotSide,dark,glow)}${robotHeads[av.robot]||robotHeads.android}${screen}${details}${eyes}${mouth}${avRobotSticker(av.robotSticker)}${frontAccessory}<circle cx="22" cy="61" r="3" fill="${glow}"/></svg>`;
 }
 function buildAvatarSVG(cfg,size=80){
   const av=normalizeAvatarConfig(cfg);
@@ -601,10 +831,10 @@ function buildAvatarSVG(cfg,size=80){
   const p=[];
   p.push(avHairBack(av.hairStyle,hairHex));
   if(avatarAccessoryIsBack(av.accessory)) p.push(avAccessory(av.accessory));
-  const headShapes={oval:`<ellipse cx="40" cy="46" rx="27" ry="30" fill="${skinHex}"/>`,head_round:`<ellipse cx="40" cy="46" rx="29" ry="29" fill="${skinHex}"/>`,head_soft_square:`<path d="M17,24 Q17,16 25,16 H55 Q63,16 63,24 V58 Q63,75 40,76 Q17,75 17,58Z" fill="${skinHex}"/>`,head_long:`<ellipse cx="40" cy="46" rx="25" ry="33" fill="${skinHex}"/>`};
+  const headShapes={oval:`<ellipse cx="40" cy="46" rx="27" ry="30" fill="${skinHex}"/>`,head_round:`<ellipse cx="40" cy="46" rx="29" ry="29" fill="${skinHex}"/>`,head_long:`<ellipse cx="40" cy="46" rx="25" ry="33" fill="${skinHex}"/>`};
   p.push(headShapes[av.headShape]||headShapes.oval);
   p.push(avEars(av.ears,skinHex,skinD));
-  p.push(avHumanBrows(av.brows,hairHex));
+  p.push(avHumanBrows(av.brows,AV_BROW_COLOR.find(x=>x.id===av.browColor)?.hex||hairHex));
   p.push(avEyes(av.eyeType,eyeHex,skinHex));
   p.push(avNose(av.nose,skinD));
   p.push(avMouth(av.mouth,skinHex));
@@ -612,5 +842,5 @@ function buildAvatarSVG(cfg,size=80){
   if(!avatarAccessoryIsBack(av.accessory)) p.push(avAccessory(av.accessory));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 88 96" preserveAspectRatio="xMidYMid meet" width="${size}" height="${size}">${p.join('')}</svg>`;
 }
-root.MATH_ATTACK_AVATAR_RENDERER=Object.freeze({buildAvatarSVG,normalizeAvatarConfig});
+root.MATH_ATTACK_AVATAR_RENDERER=Object.freeze({buildAvatarSVG,normalizeAvatarConfig,catalogs:Object.freeze({AV_BROW_COLOR,AV_ANIMAL_NOSE,AV_ANIMAL_DETAIL,AV_ANIMAL_COLLAR,AV_ALIEN_MARK,AV_ALIEN_CREST,AV_ROBOT_ANTENNA,AV_ROBOT_SIDE,AV_ROBOT_STICKER})});
 })(typeof globalThis!=='undefined'?globalThis:this);

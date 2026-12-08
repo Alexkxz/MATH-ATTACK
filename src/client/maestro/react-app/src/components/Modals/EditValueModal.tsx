@@ -41,8 +41,8 @@ export const EditValueModal: React.FC<EditValueModalProps> = ({
   const handleSave = () => {
     if (type === 'password') {
       const password=String(value),length=[...password].length;
-      if(length<8||length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){
-        setPasswordError('Usa de 8 a 64 caracteres, sin espacios, con al menos una letra y un número.');
+      if(length<4||length>16||/\s/u.test(password)||(! /\p{L}/u.test(password)&&!/[0-9]/.test(password))){
+        setPasswordError('Usa de 4 a 16 caracteres, sin espacios, con al menos una letra o un número.');
         return;
       }
       if(password!==confirmPassword){setPasswordError('Las contraseñas no coinciden.');return;}
@@ -99,10 +99,10 @@ export const EditValueModal: React.FC<EditValueModalProps> = ({
           ) : type === 'password' ? (
             <div className="space-y-3">
               <div className="flex gap-2">
-                <input type={showPassword?'text':'password'} maxLength={64} autoComplete="new-password" value={String(value)} onChange={e=>{setValue(e.target.value);setPasswordError('');}} placeholder="Nueva contraseña" className="min-w-0 flex-1 rounded border border-cyan-500/50 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" autoFocus />
+                <input type={showPassword?'text':'password'} maxLength={16} autoComplete="new-password" value={String(value)} onChange={e=>{setValue(e.target.value);setPasswordError('');}} placeholder="Nueva contraseña" className="min-w-0 flex-1 rounded border border-cyan-500/50 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" autoFocus />
                 <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Ocultar contraseña':'Mostrar contraseña'} className="rounded border border-purple-400/40 bg-purple-950/50 px-3 text-xs text-purple-200">{showPassword?'OCULTAR':'VER'}</button>
               </div>
-              <input type={showPassword?'text':'password'} maxLength={64} autoComplete="new-password" value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setPasswordError('');}} placeholder="Confirma la contraseña" className="w-full rounded border border-purple-500/40 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
+              <input type={showPassword?'text':'password'} maxLength={16} autoComplete="new-password" value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setPasswordError('');}} placeholder="Confirma la contraseña" className="w-full rounded border border-purple-500/40 bg-black/70 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
               {passwordError&&<p role="alert" className="text-xs font-semibold text-rose-300">{passwordError}</p>}
             </div>
           ) : (

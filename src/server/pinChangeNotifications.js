@@ -42,13 +42,20 @@ function createPinChangeNotifications(filePath) {
     return { ...event };
   }
 
+  function remove(id) {
+    const next=notifications.filter(item=>item.id!==id);
+    if(next.length===notifications.length)return false;
+    persist(next);
+    return true;
+  }
+
   function markAllRead() {
     const now = Date.now();
     persist(notifications.map(item => item.readAt ? item : { ...item, readAt: now }));
     return list();
   }
 
-  return { list, record, markAllRead };
+  return { list, record, remove, markAllRead };
 }
 
 module.exports = { createPinChangeNotifications };

@@ -1,14 +1,15 @@
+import { scoreCell, scoreFill, scoreText } from '../utils/scoreScale';
 import React, { useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
 
-/** Piezas compartidas para las vistas comparativas (Mi Salón, Mapa de Calor y Problemas). */
+/** Piezas compartidas para las vistas comparativas (Mi Salón, Alumnos y Problemas). */
 export const MIN_SAMPLE = 5;
 
 export const ratio = (correct: number, total: number): number | null => (total ? Math.round((correct / total) * 100) : null);
 
-export const pctText = (pct: number | null) => (pct === null ? 'text-slate-500' : pct >= 80 ? 'text-emerald-300' : pct >= 50 ? 'text-amber-300' : 'text-rose-300');
-export const pctFill = (pct: number | null) => (pct === null ? 'bg-slate-700' : pct >= 80 ? 'bg-emerald-400' : pct >= 50 ? 'bg-amber-400' : 'bg-rose-400');
-export const pctCell = (pct: number | null) => (pct === null ? 'bg-slate-900/40 border-slate-800' : pct >= 80 ? 'bg-emerald-500/20 border-emerald-500/30' : pct >= 50 ? 'bg-amber-500/20 border-amber-500/30' : 'bg-rose-500/20 border-rose-500/35');
+export const pctText = (pct: number | null) => (pct === null ? 'text-slate-500' : scoreText(pct));
+export const pctFill = (pct: number | null) => (pct === null ? 'bg-slate-700' : scoreFill(pct));
+export const pctCell = (pct: number | null) => (pct === null ? 'bg-slate-900/40 border-slate-800' : scoreCell(pct));
 
 export const selectClass = 'rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200';
 export const panelClass = 'rounded-2xl border border-cyan-500/15 bg-slate-900/80 shadow-lg shadow-black/20';

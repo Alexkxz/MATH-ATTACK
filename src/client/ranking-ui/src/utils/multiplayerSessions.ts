@@ -48,6 +48,24 @@ function groupHasEvidence(group: { rows: RankingRow[]; names: Set<string>; minTi
   return overlap >= 2 || currentMentionsGroup || groupMentionsCurrent;
 }
 
+// El id de cada fila es el instante en que empezó la partida en ese equipo.
+const SAME_START_MS = 60 * 1000;
+
+// Un guardado parcial, o de un equipo que perdió los datos de la sala, llega sin sesión ni rival.
+// Se une a la sesión que lo nombra como rival y empezó a la vez (con el mismo modo, si lo trae).
+function attachOrphanRow(row: RankingRow, sessions: Map<string, RankingRow[]>): boolean {
+  if (String(row.vs || '').trim()) return false;
+  const name = normalizePlayerName(row.name);
+  const matches = [...sessions.values()].filter(sessionRows =>
+    !sessionRows.some(item => normalizePlayerName(item.name) === name)
+    && sessionRows.some(item => (!row.mpGameMode || item.mpGameMode === row.mpGameMode)
+      && namedParticipants(item).has(name)
+      && Math.abs(Number(item.id) - Number(row.id)) <= SAME_START_MS));
+  if (matches.length !== 1) return false;
+  matches[0].push(row);
+  return true;
+}
+
 function addLegacyRows(rows: RankingRow[], sessions: Map<string, RankingRow[]>): void {
   const datedGroups = new Map<string, RankingRow[]>();
   rows.forEach(row => {
@@ -151,7 +169,7 @@ export function groupMultiplayerSessions(rows: RankingRow[]): MultiplayerSession
     if (!sessions.has(key)) sessions.set(key, []);
     sessions.get(key)!.push(row);
   });
-  addLegacyRows(legacyRows, sessions);
+  addLegacyRows(legacyRows.filter(row => !attachOrphanRow(row, sessions)), sessions);
   return [...sessions.entries()]
     .map(([key, sessionRows]) => ({ key, rows: sessionRows }))
     .sort((a, b) => getSessionSortValue(b) - getSessionSortValue(a));

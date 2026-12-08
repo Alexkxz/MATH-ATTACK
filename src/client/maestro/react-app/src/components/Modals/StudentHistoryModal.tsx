@@ -1,3 +1,4 @@
+import { scoreText } from '../../utils/scoreScale';
 import React from 'react';
 import { Player } from '../../types/maestro';
 
@@ -15,7 +16,7 @@ export const StudentHistoryModal: React.FC<Props> = ({isOpen,student,onClose}) =
         <button onClick={onClose} className="rounded border border-slate-600 px-3 py-2 text-sm text-slate-200 hover:border-cyan-400" aria-label="Cerrar">Cerrar</button>
       </header>
       {records.length===0?<p className="py-10 text-center text-sm text-slate-400">El servidor no tiene partidas guardadas para este alumno.</p>:<div className="mt-4 space-y-2">{records.map((row,index)=><article key={`${row.date}-${row.time}-${index}`} className="grid grid-cols-2 gap-2 rounded border border-purple-500/20 bg-black/30 p-3 text-sm sm:grid-cols-6">
-        <span className="text-slate-300">{row.date||'—'} {row.time||''}</span><span className="text-purple-300">{row.gameMode||'Partida'}</span><span className="text-cyan-300">{Number(row.score||0).toLocaleString()} pts</span><span className="text-emerald-300">{Number(row.pct||0)}%</span><span className="text-emerald-400">{row.correct||0} aciertos</span><span className="text-rose-300">{row.wrong||0} errores</span>
+        <span className="text-slate-300">{row.date||'—'} {row.time||''}</span><span className="text-purple-300">{row.gameMode||'Partida'}</span><span className="text-cyan-300">{Number(row.score||0).toLocaleString()} pts</span><span className={scoreText(Number(row.pct||0))}>{Number(row.pct||0)}%</span><span className="text-emerald-400">{row.correct||0} aciertos</span><span className="text-rose-300">{row.wrong||0} errores</span>
       </article>)}</div>}
     </section>
   </div>;

@@ -1,3 +1,4 @@
+import { scoreText } from '../utils/scoreScale';
 import React from 'react';
 import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from 'lucide-react';
 import { RankingRow } from '../types/ranking';
@@ -88,7 +89,7 @@ function SnapshotCell({ title, snapshot, accent }: { title: string; snapshot: Sn
   return (
     <div className={`min-w-0 rounded-lg p-2 ${accent === 'violet' ? 'bg-violet-500/5' : 'bg-cyan-500/5'}`}>
       <div className="text-[9px] font-bold uppercase tracking-wide text-slate-500">{title}</div>
-      <div className="mt-0.5 text-sm font-extrabold text-white">
+      <div className={`mt-0.5 text-sm font-extrabold ${scoreText(snapshot.pct)}`}>
         {snapshot.pct}% <span className="text-[10px] font-medium text-slate-400">({snapshot.correct}/{snapshot.total})</span>
       </div>
       <div className="mt-0.5 break-words text-[9px] text-slate-500">{sessionLabel(snapshot.game)}</div>

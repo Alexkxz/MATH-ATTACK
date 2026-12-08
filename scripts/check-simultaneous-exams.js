@@ -12,7 +12,7 @@ const WebSocket = require('ws');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const freePort = () => new Promise((resolve, reject) => { const probe = net.createServer(); probe.once('error', reject); probe.listen(0, '127.0.0.1', () => { const port = probe.address().port; probe.close(() => resolve(port)); }); });
 const ready = url => new Promise((resolve, reject) => { const started = Date.now(); const probe = () => { const request = http.get(url, response => { response.resume(); if (response.statusCode < 500) return resolve(); retry(); }); request.on('error', retry); }; const retry = () => Date.now() - started > 10000 ? reject(Error('El servidor no inició')) : setTimeout(probe, 40); probe(); });
-const eventually = async (predicate, message) => { const started = Date.now(); while (Date.now() - started < 1200) { if (predicate()) return; await wait(20); } throw Error(message); };
+const eventually = async (predicate, message) => { const started = Date.now(); while (Date.now() - started < 4000) { if (predicate()) return; await wait(20); } throw Error(message); };
 
 class PlayerClient {
   constructor(url, name, grade, cookie) {

@@ -107,14 +107,17 @@ const legacy = { id: 3, name: 'Mia', grade: '5A', score: 70, correct: 7, wrong: 
     assert(report.includes('Respuesta del alumno:'));
     assert(report.includes('Completar operación') && report.includes(longDetail ? 'Palabras clave' : 'Problema contextual'), 'Los tipos de problemas deben mostrarse con etiquetas legibles en español');
     assert(report.includes('Respuesta esperada:'));
-    await page.evaluate(() => { window.print = () => {}; });
+    // El PDF se arma en un iframe aislado; se intercepta su impresión.
+    await page.evaluate(() => new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+      if (node.tagName === 'IFRAME') node.addEventListener('load', () => { node.contentWindow.print = () => {}; }, { capture: true });
+    }))).observe(document.body, { childList: true }));
     await page.getByRole('button', { name: /Generar PDF de matriz/ }).click();
-    await page.emulateMedia({ media: 'print' });
-    const matrixPrintState = await page.evaluate(() => ({ active: document.body.classList.contains('print-selected-student-details'), title: document.title, panel: getComputedStyle(document.querySelector('.pdf-student-print-root')).visibility, app: getComputedStyle(document.querySelector('#root')).display }));
-    assert(matrixPrintState.active && matrixPrintState.title.includes('Matriz') && matrixPrintState.panel === 'visible' && matrixPrintState.app === 'none', 'El PDF de matriz debe limitar la impresión al panel del alumno seleccionado.');
-    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
-    await page.emulateMedia({ media: 'screen' });
-    assert.equal(await page.evaluate(() => document.body.classList.contains('print-selected-student-details')), false, 'Al cerrar impresión debe restaurarse la vista normal.');
+    const printed = page.frameLocator('iframe[aria-hidden="true"]');
+    await printed.getByText('REPORTE DE EVALUACIÓN').waitFor({ state: 'attached' });
+    assert((await printed.locator('body').textContent()).includes(official.name), 'El PDF debe corresponder al alumno seleccionado.');
+    assert((await page.title()).includes('Matriz'), 'El nombre sugerido del PDF debe indicar la vista.');
+    await page.evaluate(() => { const frame = document.querySelector('iframe[aria-hidden="true"]'); frame.contentWindow.dispatchEvent(new Event('afterprint')); });
+    assert.equal(await page.locator('iframe[aria-hidden="true"]').count(), 0, 'Al cerrar impresión debe retirarse el reporte.');
     assert(report.includes('Errores de procedimiento') && report.includes('1'));
     assert(report.includes('En qué parte del proceso se equivocó') && report.includes('Escritura de palabras clave') && report.includes('Elección o escritura de la operación'), 'Debe identificar la etapa y respuesta equivocada del problema');
     assert(report.includes('Errores en pasos de operación vertical') && report.includes('Resultado abajo') && report.includes('Llevadas'), 'Debe usar el nombre del paso correspondiente a cada operación');
@@ -164,8 +167,8 @@ const legacy = { id: 3, name: 'Mia', grade: '5A', score: 70, correct: 7, wrong: 
     await page.getByRole('button', { name: /^Gr/ }).last().click();
     assert.equal(await page.locator('[data-result-mode] [data-testid="exercise-bars"]').count(), 3, 'La gráfica debe aparecer dentro de cada modo del alumno');
     await page.getByRole('button', { name: /Generar PDF de gr/ }).click();
-    assert((await page.title()).includes('Grafica'), 'El PDF debe usar el nombre de archivo correspondiente a la gráfica activa.');
-    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await page.waitForFunction(() => document.title.includes('Grafica'), null, { timeout: 5000 });
+    await page.evaluate(() => document.querySelector('iframe[aria-hidden="true"]').contentWindow.dispatchEvent(new Event('afterprint')));
     const individualChartText = await page.locator('[data-result-mode="individual"] [data-testid="exercise-bars"]').textContent();
     assert(individualChartText.includes('Escritura') && individualChartText.includes('3 cifras') && individualChartText.includes('Lectura') && individualChartText.includes('2 cifras'), 'Sentido numerico debe separar las barras por cantidad de cifras');
     const wrongSumSegment = page.getByRole('img', { name: /Suma.*Errores/ }).first();

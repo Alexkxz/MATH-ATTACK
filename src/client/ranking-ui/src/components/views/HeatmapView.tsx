@@ -1,3 +1,4 @@
+import { LEVEL_CLASSES, SCORE_SCALE, scoreLevel } from '../../utils/scoreScale';
 import React, { useMemo, useState } from 'react';
 import { RankingRow, OperationType } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
@@ -70,7 +71,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({ rows, onSelectStudent,
   const rankable = (stat: { correct: number; total: number }) => (stat.total < MIN_SAMPLE ? null : pctOf(stat));
   const sorted = sortBy<Entry>(table, sort, (e, key) => key === 'name' ? e.name : key === 'overall' ? rankable(overallOf(e.ops)) : rankable(e.ops[key as OperationType]));
 
-  if (!entries.length) {
+  if (!rows.length) {
     return (
       <div className="text-center py-16 bg-slate-900/50 border border-dashed border-slate-800 rounded-3xl">
         <div className="text-4xl mb-3">🗺️</div>
@@ -90,7 +91,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({ rows, onSelectStudent,
               <div className="flex items-center justify-between gap-2"><span className="text-sm font-bold text-slate-100">{op} {OP_NAMES[op]}</span>{hardest === op && <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[9px] font-bold uppercase text-rose-200">Más difícil</span>}</div>
               <div className="mt-2 flex items-baseline justify-between"><strong className={`text-2xl font-extrabold tabular-nums ${pctText(pct)}`}>{pct === null ? '—' : `${pct}%`}</strong><span className="font-mono text-[10px] text-slate-500">{scopeTotals[op].correct}/{scopeTotals[op].total}</span></div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className={`h-full ${pctFill(pct)}`} style={{ width: `${pct ?? 0}%` }} /></div>
-              <div className="mt-2.5 flex justify-between gap-2 text-[10px]"><span className="text-rose-300">{measured.filter(v => v < 50).length} en apoyo</span><span className="text-amber-300">{measured.filter(v => v >= 50 && v < 80).length} practicando</span><span className="text-emerald-300">{measured.filter(v => v >= 80).length} fuertes</span></div>
+              <div className="mt-2.5 flex flex-wrap justify-between gap-x-2 gap-y-0.5 text-[10px]">{[...SCORE_SCALE].reverse().map(step => <span key={step.level} className={LEVEL_CLASSES.text[step.level]} title={`${step.label}: ${step.range}`}>{measured.filter(v => scoreLevel(v) === step.level).length} {step.range}</span>)}</div>
             </article>
           );
         })}
@@ -104,7 +105,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({ rows, onSelectStudent,
             {view === 'alumnos' && <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar alumno…" aria-label="Buscar alumno" className={selectClass} />}
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
-            {[['bg-rose-400', '< 50% apoyo'], ['bg-amber-400', '50–79% práctica'], ['bg-emerald-400', '≥ 80% fuerte']].map(([color, label]) => <span key={label} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${color}`} />{label}</span>)}
+            {[...SCORE_SCALE].reverse().map(step => <span key={step.level} className="inline-flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-sm ${LEVEL_CLASSES.fill[step.level]}`} />{step.range} {step.label.toLowerCase()}</span>)}
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm border border-dashed border-slate-400" />menos de {MIN_SAMPLE} respuestas</span>
           </div>
         </div>
@@ -121,7 +122,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({ rows, onSelectStudent,
             <tbody className="divide-y divide-slate-800/60">
               {sorted.map(entry => {
                 const weakest = weakestOf(entry.ops);
-                const needs = weakest && pctOf(entry.ops[weakest])! < 80 ? weakest : null;
+                const needs = weakest && pctOf(entry.ops[weakest])! < 85 ? weakest : null;
                 return (
                   <tr key={entry.name} className="transition-colors hover:bg-slate-800/30">
                     <td className="sticky left-0 z-10 bg-slate-900 py-2 pl-4 pr-3">
@@ -150,7 +151,7 @@ export const HeatmapView: React.FC<HeatmapViewProps> = ({ rows, onSelectStudent,
             </tbody>
           </table>
         </div>
-        <p className="text-center border-t border-slate-800 px-4 py-2.5 text-[11px] text-slate-500">Global = aciertos totales entre respuestas totales. El borde rojo marca la operación a reforzar: la más baja por debajo de 80% con al menos {MIN_SAMPLE} respuestas. Al ordenar, las muestras menores quedan al final.</p>
+        <p className="text-center border-t border-slate-800 px-4 py-2.5 text-[11px] text-slate-500">Global = aciertos totales entre respuestas totales. El borde rojo marca la operación a reforzar: la más baja por debajo de 85% con al menos {MIN_SAMPLE} respuestas. Al ordenar, las muestras menores quedan al final.</p>
       </section>
     </div>
   );

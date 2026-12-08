@@ -1,6 +1,8 @@
+import { scoreFill, scoreText } from '../../utils/scoreScale';
 import React from 'react';
 import { RankingRow, StudentAggregated } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
+import { MIN_SAMPLE } from '../compare';
 import { Trash2, Flame } from 'lucide-react';
 
 interface PartidasViewProps {
@@ -22,13 +24,6 @@ const OP_ICONS: Record<string, string> = {
   '+': '➕',
   '−': '➖',
   '÷': '➗'
-};
-
-const OP_COLORS: Record<string, string> = {
-  '×': '#a78bfa',
-  '+': '#34d399',
-  '−': '#fbbf24',
-  '÷': '#60a5fa'
 };
 
 const GAME_TYPES: Record<string, string> = {
@@ -143,11 +138,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                     <div className="text-[10px] uppercase font-bold text-slate-500">Precisión</div>
                     <div
                       className={`text-sm font-bold font-mono mt-0.5 ${
-                        st.avgPct >= 80
-                          ? 'text-emerald-400'
-                          : st.avgPct >= 50
-                          ? 'text-amber-400'
-                          : 'text-rose-400'
+                        scoreText(st.avgPct)
                       }`}
                     >
                       {st.avgPct}%
@@ -160,30 +151,19 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                   {(['×', '+', '−', '÷'] as const).map((op) => {
                     const r = st.opAgg[op];
                     const pct = r && r.total > 0 ? Math.round((r.correct / r.total) * 100) : null;
+                    // Con poca muestra la fila se atenúa, igual que en el mapa de calor.
+                    const few = pct !== null && r.total < MIN_SAMPLE;
                     return (
-                      <div key={op} className="flex items-center gap-2 text-xs">
-                        <span className="w-4 text-center">{OP_ICONS[op]}</span>
-                        <div className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{
-                              width: `${pct || 0}%`,
-                              backgroundColor: OP_COLORS[op]
-                            }}
-                          />
+                      <div key={op} className={`flex items-center gap-2 text-xs ${few ? 'opacity-60' : ''}`} title={few ? `Pocos datos: menos de ${MIN_SAMPLE} respuestas` : undefined}>
+                        <span className="w-4 shrink-0 text-center">{OP_ICONS[op]}</span>
+                        <div className="min-w-0 flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                          <div className={`h-full rounded-full transition-all ${pct === null ? '' : scoreFill(pct)}`} style={{ width: `${pct || 0}%` }} />
                         </div>
-                        <span
-                          className={`w-[82px] text-right font-mono text-[10px] tabular-nums ${
-                            pct === null
-                              ? 'text-slate-600'
-                              : pct >= 80
-                              ? 'text-emerald-400 font-bold'
-                              : pct >= 50
-                              ? 'text-amber-400 font-medium'
-                              : 'text-rose-400 font-medium'
-                          }`}
-                        >
-                          {pct !== null ? `${pct}% · ${r.correct}/${r.total}` : '—'}
+                        <span className={`w-10 shrink-0 text-right font-mono text-xs font-extrabold tabular-nums ${pct === null ? 'text-slate-600' : scoreText(pct)}`}>
+                          {pct === null ? '—' : `${pct}%`}
+                        </span>
+                        <span className="w-[74px] shrink-0 whitespace-nowrap text-right font-mono text-[10px] tabular-nums text-slate-500">
+                          {pct === null ? '' : `${r.correct}/${r.total}`}
                         </span>
                       </div>
                     );
@@ -277,11 +257,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                     <div className="flex items-center gap-2">
                       <span
                         className={`font-mono font-bold w-10 ${
-                          row.pct >= 80
-                            ? 'text-emerald-400'
-                            : row.pct >= 50
-                            ? 'text-amber-400'
-                            : 'text-rose-400'
+                          scoreText(row.pct)
                         }`}
                       >
                         {row.pct}%
@@ -289,11 +265,7 @@ export const PartidasView: React.FC<PartidasViewProps> = ({
                       <div className="w-16 h-1.5 rounded-full bg-slate-800 overflow-hidden hidden sm:block">
                         <div
                           className={`h-full rounded-full ${
-                            row.pct >= 80
-                              ? 'bg-emerald-400'
-                              : row.pct >= 50
-                              ? 'bg-amber-400'
-                              : 'bg-rose-400'
+                            scoreFill(row.pct)
                           }`}
                           style={{ width: `${row.pct}%` }}
                         />

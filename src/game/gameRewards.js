@@ -17,6 +17,23 @@ function calculateDirectGameReward(amount){
   };
 }
 
+function streakTableRewardFactor(result){
+  const expected=Math.max(0,Math.floor(Number(result.correct)||0));
+  const detail=result.tableDetail;
+  if(!expected||!detail||typeof detail!=='object'||Array.isArray(detail))return 1;
+  let counted=0,weighted=0;
+  for(const tables of Object.values(detail)){
+    if(!tables||typeof tables!=='object'||Array.isArray(tables))return 1;
+    for(const row of Object.values(tables)){
+      const correct=Number(row?.correct);
+      if(!Number.isSafeInteger(correct)||correct<0)return 1;
+      counted+=correct;
+      weighted+=Math.min(correct,10)+Math.min(Math.max(correct-10,0),10)*0.5;
+    }
+  }
+  return counted===expected?weighted/expected:1;
+}
+
 function calculateGameRewards(result, options={}){
   const gameType=result.gameType||'free';
   const difficulty=result.difficulty||'';
@@ -54,9 +71,11 @@ function calculateGameRewards(result, options={}){
   const problemRewardAureos=result.setupMode==='problems'
     ? Math.max(0,Math.floor(Number(result.correct)||0))*problemRewardRate
     : 0;
-  const earnedAureos=result.setupMode==='problems'
+  const earnedBeforeStreakLimit=result.setupMode==='problems'
     ? problemRewardAureos
     : Math.round(baseEarnedAureos*multiplayerMultiplier)+operationBonusAureos;
+  const streakRewardFactor=gameType==='streak'&&result.setupMode!=='problems'?streakTableRewardFactor(result):1;
+  const earnedAureos=Math.floor(earnedBeforeStreakLimit*streakRewardFactor);
 
   return {
     gameType,
@@ -70,6 +89,7 @@ function calculateGameRewards(result, options={}){
     operationBonusAureos,
     problemRewardAureos,
     earnedAureos,
+    streakRewardFactor,
     earnedExperience:baseReward*GAME_EXPERIENCE_MULT,
     playedTables,
     tableHistory,

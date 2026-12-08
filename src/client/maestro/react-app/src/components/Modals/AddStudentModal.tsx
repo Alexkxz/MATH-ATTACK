@@ -26,8 +26,8 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
       return;
     }
     const length=[...password].length;
-    if(length<8||length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){
-      setErr('La contraseña debe tener de 8 a 64 caracteres, sin espacios, con una letra y un número.');
+    if(length<4||length>16||/\s/u.test(password)||(! /\p{L}/u.test(password)&&!/[0-9]/.test(password))){
+      setErr('La contraseña debe tener de 4 a 16 caracteres, sin espacios, con al menos una letra o un número.');
       arcadeAudio.playWarning();
       return;
     }
@@ -118,15 +118,15 @@ export const AddStudentModal: React.FC<AddStudentModalProps> = ({ isOpen, onClos
             <label className="block text-[10px] font-['Press_Start_2P'] text-purple-300 uppercase tracking-wider mb-2">
               ▶ Contraseña de acceso
             </label>
-            <p className="mb-2 text-[11px] leading-relaxed text-slate-400">8–64 caracteres, al menos una letra y un número. El maestro podrá restablecerla, pero no verla.</p>
+            <p className="mb-2 text-[11px] leading-relaxed text-slate-400">4–16 caracteres, sin espacios, con al menos una letra o un número. El maestro podrá restablecerla, pero no verla.</p>
             <div className="flex gap-2">
-              <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={64} value={password} onChange={e=>{setPassword(e.target.value);setErr('');}} placeholder="Crea una contraseña" className="min-w-0 flex-1 rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
+              <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={16} value={password} onChange={e=>{setPassword(e.target.value);setErr('');}} placeholder="Crea una contraseña" className="min-w-0 flex-1 rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
               <button type="button" onClick={()=>setShowPassword(v=>!v)} aria-label={showPassword?'Ocultar contraseña':'Mostrar contraseña'} className="rounded border border-cyan-500/40 px-3 text-[9px] text-cyan-200">{showPassword?'OCULTAR':'VER'}</button>
             </div>
           </div>
           <div>
             <label className="mb-2 block text-[10px] font-['Press_Start_2P'] uppercase tracking-wider text-purple-300">▶ Confirmar contraseña</label>
-            <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={64} value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setErr('');}} placeholder="Repite la contraseña" className="w-full rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
+            <input type={showPassword?'text':'password'} autoComplete="new-password" maxLength={16} value={confirmPassword} onChange={e=>{setConfirmPassword(e.target.value);setErr('');}} placeholder="Repite la contraseña" className="w-full rounded border border-purple-500/40 bg-black/60 px-3 py-2 text-sm text-slate-100 focus:border-[#00e5ff] focus:outline-none" />
           </div>
 
           {err && (

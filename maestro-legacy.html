@@ -316,6 +316,17 @@ body.proj-mode .q-display{font-size:48px;letter-spacing:4px}
   .tab-btn{flex:0 0 auto;padding:10px 12px}
   .students-actions{width:100%}
 }
+/* Escala única de porcentajes */
+.op-card.blue{border-color:rgba(96,165,250,.35)}
+.hcell.hc-blue{background:rgba(96,165,250,.14);color:rgb(96,165,250);border-color:rgba(96,165,250,.35)}
+.op-card.green{border-color:rgba(52,211,153,.35)}
+.hcell.hc-green{background:rgba(52,211,153,.14);color:rgb(52,211,153);border-color:rgba(52,211,153,.35)}
+.op-card.yellow{border-color:rgba(250,204,21,.35)}
+.hcell.hc-yellow{background:rgba(250,204,21,.14);color:rgb(250,204,21);border-color:rgba(250,204,21,.35)}
+.op-card.orange{border-color:rgba(251,146,60,.35)}
+.hcell.hc-orange{background:rgba(251,146,60,.14);color:rgb(251,146,60);border-color:rgba(251,146,60,.35)}
+.op-card.red{border-color:rgba(251,113,133,.35)}
+.hcell.hc-red{background:rgba(251,113,133,.14);color:rgb(251,113,133);border-color:rgba(251,113,133,.35)}
 </style>
 </head>
 <body>
@@ -802,7 +813,7 @@ body.proj-mode .q-display{font-size:48px;letter-spacing:4px}
           <option value="rewards-pending">Recompensas pendientes</option>
           <option value="rewards-completed">Recompensas aplicadas</option>
         </select>
-        <input id="prAttemptTestId" class="legacy-test-id-fallback" type="text" maxlength="64" placeholder="Se completa desde la prueba seleccionada" autocomplete="off" readonly aria-readonly="true" hidden>
+        <input id="prAttemptTestId" class="legacy-test-id-fallback" type="text" maxlength="16" placeholder="Se completa desde la prueba seleccionada" autocomplete="off" readonly aria-readonly="true" hidden>
         <button class="pr-tbl-mini-btn" type="button" onclick="prLoadAttempts()">↻ Actualizar intentos</button>
         <button id="prExportAttempts" class="pr-export-attempts-btn" type="button" onclick="prExportAttemptsCsv()">⇩ EXPORTAR CSV</button>
         <button id="prPrintAttempts" class="pr-print-attempts-btn" type="button" onclick="prPrintAttempts()">▣ IMPRIMIR / PDF</button>
@@ -824,8 +835,8 @@ body.proj-mode .q-display{font-size:48px;letter-spacing:4px}
     <h2>➕ Agregar nuevo alumno</h2>
     <div class="asm-field"><label>Nombre completo</label><input id="asmName" type="text" placeholder="Ej. Juan Pérez" autocomplete="off"></div>
     <div class="asm-field"><label>Grado escolar</label><select id="asmGrade"><option value="">— Selecciona grado —</option><option>1° Grado</option><option>2° Grado</option><option>3° Grado</option><option>4° Grado</option><option>5° Grado</option><option>6° Grado</option></select></div>
-    <div class="asm-field"><label>Contraseña (8–64 caracteres, letras y números)</label><input id="asmPin" type="password" autocomplete="new-password" maxlength="64" placeholder="Crea una contraseña"></div>
-    <div class="asm-field"><label>Confirmar contraseña</label><input id="asmPin2" type="password" autocomplete="new-password" maxlength="64" placeholder="Repite la contraseña"></div>
+    <div class="asm-field"><label>Contrasena nueva: 4 a 16 caracteres (letras o numeros)</label><input id="asmPin" type="password" autocomplete="new-password" maxlength="16" placeholder="Crea una contraseña"></div>
+    <div class="asm-field"><label>Confirmar contraseña</label><input id="asmPin2" type="password" autocomplete="new-password" maxlength="16" placeholder="Repite la contraseña"></div>
     <div class="asm-msg" id="asmMsg"></div>
     <div class="asm-actions">
       <button class="btn-reg" style="flex:1" onclick="registerStudent()">✅ Registrar</button>
@@ -960,8 +971,9 @@ body.proj-mode .q-display{font-size:48px;letter-spacing:4px}
     </div>
   </div>
 </div>
+<script src="/src/client/maestro/scoreScale.js"></script>
 <script src="/src/client/maestro/textHelpers.js"></script>
-<script src="/src/client/shared/avatarRenderer.js"></script>
+<script src="/src/client/shared/avatarRenderer.js?v=4"></script>
 <script src="/src/client/maestro/visualHelpers.js"></script>
 <script src="/src/client/maestro/sessionRenderers.js"></script>
 <script src="/src/client/maestro/studentRenderers.js"></script>
@@ -1092,10 +1104,10 @@ function updateOpStats(opStats){
     if(pct===null){ pctEl.textContent='—'; barEl.style.width='0%'; }
     else{
       pctEl.textContent=pct+'%';
-      pctEl.style.color=pct>=80?'#34d399':pct>=50?'#fbbf24':'#f87171';
+      pctEl.style.color=scoreHex(pct);
       barEl.style.width=pct+'%';
-      barEl.style.background=pct>=80?'#34d399':pct>=50?'#fbbf24':'#f87171';
-      card.className='op-card '+(pct>=80?'hi':pct>=50?'mid':'lo');
+      barEl.style.background=scoreHex(pct);
+      card.className='op-card '+scoreLevel(pct);
     }
     gamesEl.textContent=(st.games||0)+' partida'+(st.games!==1?'s':'');
   });
@@ -1208,7 +1220,7 @@ function renderHeatmap(cont, tblStats){
     const st=tblStats[t];
     if(!st||st.c+st.w===0) return `<div class="hcell hc-none" title="Tabla ${t}: sin datos"><span class="hn">${t}</span>—</div>`;
     const pct=Math.round(st.c/(st.c+st.w)*100);
-    const cls=pct>=80?'hc-good':pct>=50?'hc-ok':'hc-bad';
+    const cls='hc-'+scoreLevel(pct);
     return `<div class="hcell ${cls}" title="Tabla ${t}: ${pct}% (${st.c}✅ ${st.w}❌)"><span class="hn">${t}</span>${pct}%</div>`;
   }).join('');
   cont.innerHTML=`<div class="heat-grid">${cells}</div>`;
@@ -1877,7 +1889,7 @@ function renderPruebas(){
     document.getElementById('prFinishedBody').innerHTML=finished
       .sort((a,b)=>b.pct-a.pct)
       .map(f=>{
-        const pctColor=f.pct>=80?'#34d399':f.pct>=60?'#fbbf24':'#f87171';
+        const pctColor=scoreHex(f.pct);
         const statusCell=f.finished===false
           ? '<td style="color:#f87171;font-size:11px">⚠️ No terminó</td>'
           : '<td style="color:#34d399;font-size:11px">✅ Terminó</td>';

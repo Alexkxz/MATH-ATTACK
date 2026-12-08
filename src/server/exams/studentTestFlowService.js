@@ -496,14 +496,21 @@ function generateNumberSenseQuestions(config={},random=Math.random){
  }
  return questions;
 }
-function publicQuestion(q){const prompt=q.prompt||q.problem||`${q.a} ${q.op} ${q.b}`,view={questionId:q.questionId,op:q.op,a:q.a,b:q.b,text:prompt};if(q.numberSense===true)view.prompt=prompt;if(q.questionMode)view.questionMode=q.questionMode;if(q.activityMode)view.activityMode=q.activityMode;if(q.numberSense===true){view.numberSense=true;view.useVoice=q.useVoice===true;}if(Number.isInteger(q.digitLevel))view.digitLevel=q.digitLevel;if(q.problemKind)view.problemKind=q.problemKind;if(q.answerMode)view.answerMode=q.answerMode;if(q.choices&&(q.problemKind===undefined||q.problemKind==='keywords'))view.choices=clone(q.choices);if(q.problemId)view.problemId=q.problemId;if(Number.isInteger(q.difficulty))view.difficulty=q.difficulty;if(q.table!==undefined)view.table=q.table;return view;}
+function publicQuestion(q){const prompt=q.prompt||q.problem||`${q.a} ${q.op} ${q.b}`,view={questionId:q.questionId,op:q.op,a:q.a,b:q.b,text:prompt};if(q.numberSense===true)view.prompt=prompt;if(q.questionMode)view.questionMode=q.questionMode;if(q.activityMode)view.activityMode=q.activityMode;if(q.numberSense===true){view.numberSense=true;view.useVoice=q.useVoice===true;}if(Number.isInteger(q.digitLevel))view.digitLevel=q.digitLevel;if(q.problemKind)view.problemKind=q.problemKind;if(q.answerMode)view.answerMode=q.answerMode;if(q.choices&&q.problemKind===undefined)view.choices=clone(q.choices);if(q.problemId)view.problemId=q.problemId;if(Number.isInteger(q.difficulty))view.difficulty=q.difficulty;if(q.table!==undefined)view.table=q.table;return view;}
 function publicQuestions(questions){return (questions||[]).map(publicQuestion);}
 function scoreFor(correct,multiplier=1){return Math.max(0,correct)*Math.max(1,int(multiplier,1));}
+// Modo Seleccionar: el alumno toca una palabra del enunciado; vale si forma parte de una palabra clave (p. ej. "total" en "en total").
+function tappedKeywordMatches(question,answer){
+ const words=value=>normalizeText(value).replace(/[^a-z0-9]+/g,' ').trim(),tapped=words(answer);
+ if(!tapped)return false;
+ const tokens=String(question.problem||question.prompt||'').split(/\s+/).map(words),keywords=new Set((question.keywords||[]).map(words).filter(Boolean));
+ return tokens.some((_,start)=>tokens.slice(start,start+6).some((__,length)=>{const span=tokens.slice(start,start+length+1);return span.includes(tapped)&&keywords.has(span.filter(Boolean).join(' '));}));
+}
 function answerQuestion(question,answer){
  if(question.questionMode==='problems'){
   const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLocaleLowerCase('es');
   const operationMatches=value=>{const source=String(value??'').trim(),symbols={'+':['+'],'\u2212':['\u2212','-'],'\u00d7':['\u00d7'],'\u00f7':['\u00f7']};if((symbols[question.op]||[]).includes(source))return true;const raw=normalize(source),labels={'+':['suma','sumar','adicion'],'\u2212':['resta','restar','sustraccion'],'\u00d7':['x','multiplicacion','multiplicar'],'\u00f7':['division','dividir']};return !!raw&&(labels[question.op]||[]).some(alias=>normalize(alias)===raw);};
-  if(question.problemKind==='keywords')return (question.keywords||[]).some(keyword=>normalize(keyword)===normalize(answer));
+  if(question.problemKind==='keywords')return (question.keywords||[]).some(keyword=>normalize(keyword)===normalize(answer))||((question.answerMode||'options')==='options'&&tappedKeywordMatches(question,answer));
   if(question.problemKind==='operation')return operationMatches(answer);
   if(question.problemKind==='complete')return !!answer&&typeof answer==='object'&&operationMatches(answer.operation)&&Number(answer.value)===Number(question.answer);
  }

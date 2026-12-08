@@ -108,7 +108,6 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           >
             <option value="">Todos los modos</option>
             <option value="solo">🧠 Cálculo Mental</option>
-            <option value="exam">Pruebas oficiales (separadas)</option>
             <option value="duel">⚔️ Duelo local</option>
             <option value="online">🌐 Multijugador LAN</option>
           </select>
@@ -162,22 +161,24 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           <option value="÷">➗ División</option>
         </select>
 
-        {/* Recent Limit */}
-        <div className="flex items-center gap-1.5 min-w-[120px]">
-          <input
-            type="number"
-            min="1"
-            step="1"
-            value={recentLimit}
-            aria-label={currentTab === 'alumnos' ? 'Últimos resultados por alumno' : currentTab === 'multijugador' ? 'Últimas sesiones' : 'Últimas partidas'}
-            onChange={(e) =>
-              onRecentLimitChange(e.target.value ? parseInt(e.target.value, 10) : '')
-            }
-            placeholder="Últimas N"
-            title={currentTab === 'multijugador' ? 'Cantidad de sesiones recientes a considerar' : currentTab === 'alumnos' ? 'Cantidad de resultados recientes por cada alumno' : 'Cantidad de partidas recientes a considerar'}
-            className="w-24 px-2.5 py-2 bg-slate-950/80 border border-slate-700/60 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-          />
-        </div>
+        {/* Recent Limit: en las vistas de alumnos el control está sobre las tarjetas. */}
+        {currentTab !== 'alumnos' && !(currentTab === 'partidas' && viewMode === 'tarjetas') && (
+          <div className="flex items-center gap-1.5 min-w-[120px]">
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={recentLimit}
+              aria-label={currentTab === 'multijugador' ? 'Últimas sesiones' : 'Últimas partidas'}
+              onChange={(e) =>
+                onRecentLimitChange(e.target.value ? parseInt(e.target.value, 10) : '')
+              }
+              placeholder="Últimas N"
+              title={currentTab === 'multijugador' ? 'Cantidad de sesiones recientes a considerar' : 'Cantidad de partidas recientes a considerar'}
+              className="w-24 px-2.5 py-2 bg-slate-950/80 border border-slate-700/60 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+            />
+          </div>
+        )}
 
         {showStudentViewToggle && (
           <>

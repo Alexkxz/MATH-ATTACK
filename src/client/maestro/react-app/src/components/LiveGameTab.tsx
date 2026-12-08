@@ -1,3 +1,4 @@
+import { scoreText } from '../utils/scoreScale';
 import React, { useState } from 'react';
 import { GameSession, MultiplayerRoom } from '../types/maestro';
 import { buildAvatarSVG } from '../utils/avatar';
@@ -324,7 +325,7 @@ export const LiveGameTab: React.FC<LiveGameTabProps> = ({
                       <div className="flex items-center gap-2 mt-1.5 text-[8px] font-['Press_Start_2P']">
                         <span className="text-emerald-400 font-bold">✓ {session.correct}</span>
                         <span className="text-rose-400 font-bold">✕ {session.wrong}</span>
-                        <span className="text-cyan-300 ml-auto">{accuracy}% ACC</span>
+                        <span className={`ml-auto ${session.correct + session.wrong > 0 ? scoreText(accuracy) : 'text-slate-400'}`}>{accuracy}% ACC</span>
                       </div>
                     </div>
                   </div>

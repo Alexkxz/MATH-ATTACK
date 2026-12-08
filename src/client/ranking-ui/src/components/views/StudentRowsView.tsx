@@ -1,10 +1,14 @@
+import { scoreBadge, scoreText } from '../../utils/scoreScale';
 import React from 'react';
+import { Delta, SortTh, sortBy, useSort } from '../compare';
+import { STATUS, STATUS_ORDER, Student } from '../../utils/studentLevels';
 import { RankingRow, StudentAggregated } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
 
 interface StudentRowsViewProps {
   students: StudentAggregated[];
-  itemLabel: 'partidas' | 'pruebas';
+  levels: Map<string, Student>;
+  versus: (student: Student) => number | null;
   playerAvatarMap: Map<string, any>;
   onSelectStudent: (name: string) => void;
 }
@@ -16,26 +20,47 @@ const OPERATION_LABELS: Record<string, string> = {
   '÷': 'División',
 };
 
-export const StudentRowsView: React.FC<StudentRowsViewProps> = ({ students, itemLabel, playerAvatarMap, onSelectStudent }) => (
+export const StudentRowsView: React.FC<StudentRowsViewProps> = ({ students, levels, versus, playerAvatarMap, onSelectStudent }) => {
+  // Sin columna elegida se respeta el orden de la barra de filtros.
+  const { sort, toggle } = useSort({ key: '', dir: 1 });
+  const levelOf = (name: string) => levels.get(name.trim().toLocaleLowerCase());
+  const sorted = sortBy<StudentAggregated>(students, sort, (student, key) => {
+    const level = levelOf(student.name);
+    if (key === 'name') return student.name;
+    if (key === 'pct') return student.games.length ? student.avgPct : null;
+    if (key === 'points') return student.totalScore;
+    if (key === 'best') return student.bestScore;
+    if (!level) return null;
+    if (key === 'status') return STATUS_ORDER.indexOf(level.status);
+    if (key === 'versus') return versus(level);
+    if (key === 'trend') return level.trend;
+    return key === 'last' ? level.lastIndex : null;
+  });
+  return (
   <div className="w-full overflow-hidden rounded-2xl border border-cyan-500/15 bg-slate-900/90 shadow-lg shadow-black/20">
     <p className="border-b border-slate-800 px-4 py-2 text-[10px] text-cyan-200/80 sm:hidden">Desliza la tabla horizontalmente para consultar todas las columnas.</p>
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[880px] border-collapse text-left text-xs">
+      <table className="w-full min-w-[1240px] border-collapse text-left text-xs">
         <thead className="bg-slate-950/70 text-[10px] font-bold uppercase tracking-wider text-slate-400">
           <tr>
-            <th className="px-4 py-3">Alumno</th>
-            <th className="px-4 py-3">Precisión general</th>
-            <th className="px-4 py-3 text-right">Puntos acumulados</th>
-            <th className="px-4 py-3 text-right">Mejor puntaje</th>
-            <th className="px-4 py-3 text-center">Actividad</th>
+            <SortTh label="Alumno" sortKey="name" sort={sort} onSort={toggle} className="pl-4" />
+            <SortTh label="Nivel" sortKey="status" sort={sort} onSort={toggle} />
+            <SortTh label="Precisión" sortKey="pct" sort={sort} onSort={toggle} />
+            <SortTh label="Vs. su grado" sortKey="versus" sort={sort} onSort={toggle} />
+            <SortTh label="Tendencia" sortKey="trend" sort={sort} onSort={toggle} />
+            <SortTh label="Puntos" sortKey="points" sort={sort} onSort={toggle} firstDir={-1} />
+            <SortTh label="Mejor" sortKey="best" sort={sort} onSort={toggle} firstDir={-1} />
+            <th className="px-3 py-3 text-center">Racha</th>
+            <SortTh label="Última partida" sortKey="last" sort={sort} onSort={toggle} />
             <th className="min-w-[250px] px-4 py-3">Precisión por operación</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-800/70">
-          {students.map(student => {
+          {sorted.map(student => {
             const correct = student.games.reduce((sum, game) => sum + (Number(game.correct) || 0), 0);
             const total = student.games.reduce((sum, game) => sum + (Number(game.total) || (Number(game.correct) || 0) + (Number(game.wrong) || 0) + (Number(game.timeout) || 0)), 0);
-            const countLabel = itemLabel === 'pruebas' ? student.games.length === 1 ? 'prueba' : 'pruebas' : student.games.length === 1 ? 'partida' : 'partidas';
+            const countLabel = student.games.length === 1 ? 'partida' : 'partidas';
+            const level = levelOf(student.name);
             const avatar = playerAvatarMap.get(student.name.trim().toLocaleLowerCase())?.avatar;
             return <tr key={student.name} className="cursor-pointer transition-colors hover:bg-slate-800/50" onClick={() => onSelectStudent(student.name)}>
               <td className="px-4 py-3">
@@ -44,20 +69,24 @@ export const StudentRowsView: React.FC<StudentRowsViewProps> = ({ students, item
                   <span className="min-w-0"><span className="block truncate font-bold text-slate-100">{student.name}</span><span className="mt-0.5 block text-[10px] text-slate-500">{student.grade || 'Sin grado'} · {student.games.length} {countLabel}</span></span>
                 </button>
               </td>
+              <td className="px-3 py-3">{level ? <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS[level.status].badge}`}>{STATUS[level.status].label}</span> : <span className="text-slate-600">—</span>}</td>
               <td className="px-4 py-3">
-                <span className={`font-mono text-sm font-extrabold ${student.avgPct >= 80 ? 'text-emerald-300' : student.avgPct >= 50 ? 'text-amber-300' : 'text-rose-300'}`}>{student.avgPct}%</span>
+                <span className={`font-mono text-sm font-extrabold ${scoreText(student.avgPct)}`}>{student.avgPct}%</span>
                 <span className="ml-2 whitespace-nowrap text-[10px] text-slate-500">{correct}/{total} ejercicios</span>
               </td>
+              <td className="px-3 py-3"><Delta value={level ? versus(level) : null} /></td>
+              <td className="px-3 py-3"><Delta value={level ? level.trend : null} /></td>
               <td className="px-4 py-3 text-right font-mono font-bold text-amber-300">{student.totalScore.toLocaleString()}</td>
               <td className="px-4 py-3 text-right font-mono font-bold text-cyan-200">{student.bestScore.toLocaleString()}</td>
               <td className="px-4 py-3 text-center">
                 {student.maxStreak > 0 ? <span className="font-mono font-bold text-orange-300">Racha {student.maxStreak}</span> : <span className="text-slate-600">—</span>}
               </td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono text-[11px] text-slate-400">{level?.last ? <>{level.last.date} · <b className={scoreText(level.last.pct)}>{level.last.pct}%</b></> : 'Sin registro'}</td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(student.opAgg).filter(([, stats]) => stats.total > 0).map(([operation, stats]) => {
                     const pct = Math.round(stats.correct / stats.total * 100);
-                    return <span key={operation} title={`${OPERATION_LABELS[operation] || operation}: ${pct}% (${stats.correct}/${stats.total})`} className={`rounded-md border px-1.5 py-1 text-[10px] font-semibold ${pct >= 80 ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-200' : pct >= 50 ? 'border-amber-500/20 bg-amber-500/10 text-amber-200' : 'border-rose-500/20 bg-rose-500/10 text-rose-200'}`}>{operation} {pct}% · {stats.correct}/{stats.total}</span>;
+                    return <span key={operation} title={`${OPERATION_LABELS[operation] || operation}: ${pct}% (${stats.correct}/${stats.total})`} className={`rounded-md border px-1.5 py-1 text-[10px] font-semibold ${scoreBadge(pct)}`}>{operation} {pct}% · {stats.correct}/{stats.total}</span>;
                   })}
                   {!Object.values(student.opAgg).some(stats => stats.total > 0) && <span className="text-[10px] text-slate-500">Sin desglose por operación</span>}
                 </div>
@@ -67,6 +96,7 @@ export const StudentRowsView: React.FC<StudentRowsViewProps> = ({ students, item
         </tbody>
       </table>
     </div>
-    <p className="border-t border-slate-800 px-4 py-2 text-[10px] text-slate-500">Selecciona un alumno para abrir su historial y gráfica de progreso.</p>
+    <p className="border-t border-slate-800 px-4 py-2 text-[10px] text-slate-500">Selecciona un alumno para abrir su ficha. Nivel, Vs. su grado, Tendencia y Última partida usan todo su historial de práctica del modo elegido; Tendencia compara las últimas 3 partidas con las 3 anteriores.</p>
   </div>
-);
+  );
+};

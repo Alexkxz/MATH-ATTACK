@@ -17,28 +17,16 @@ import { PartidasView } from './components/views/PartidasView';
 import { MultijugadorView } from './components/views/MultijugadorView';
 import { SalonView } from './components/views/SalonView';
 import { OperationInsightsView } from './components/views/OperationInsightsView';
-import { HeatmapView } from './components/views/HeatmapView';
-import { GraficasView } from './components/views/GraficasView';
 import { PruebasView } from './components/views/PruebasView';
 import { ProblemasView } from './components/views/ProblemasView';
 import { StudentRowsView } from './components/views/StudentRowsView';
+import { STATUS, STATUS_ORDER, Status, buildStudentLevels, versusGrade } from './utils/studentLevels';
+import { Segmented } from './components/compare';
+import { CardScope } from './components/CardScope';
 import { groupMultiplayerSessions } from './utils/multiplayerSessions';
+import { rankingRowTimestamp } from './utils/rowTimestamp';
 
 type StudentSortBy = 'totalScore' | 'avgPct' | 'bestScore' | 'name';
-
-function rankingRowTimestamp(row: RankingRow): number {
-  const explicit = Date.parse(row.publishedAt || row.createdAt || '');
-  if (Number.isFinite(explicit)) return explicit;
-  const date = String(row.date || '').match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if (date) {
-    const time = String(row.time || '').trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?)?$/i);
-    let hour = time ? Number(time[1]) : 0;
-    if (time?.[4]) { hour %= 12; if (/^p/i.test(time[4])) hour += 12; }
-    return new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), hour, Number(time?.[2] || 0), Number(time?.[3] || 0)).getTime();
-  }
-  const parsedDate = Date.parse(row.date || '');
-  return Number.isFinite(parsedDate) ? parsedDate : Number(row.id) || 0;
-}
 
 function getOperationStats(row: RankingRow, operation: string) {
   const stored = row.tblResults?.[operation];
@@ -51,6 +39,7 @@ function getOperationStats(row: RankingRow, operation: string) {
   return { correct, wrong, timeout, total: detail.length };
 }
 
+const TABLE_PAGE = 100;
 const PASSWORD_KEY = 'mathAttackRankingPassword';
 
 function readStoredPassword() {
@@ -82,7 +71,7 @@ export default function App() {
   const [players, setPlayers] = useState<PlayerAccount[]>([]);
   const [registeredStudents, setRegisteredStudents] = useState<PlayerAccount[]>([]);
   const [modalIds, setModalIds] = useState<number[] | null>(null);
-  const [activeTab, setActiveTab] = useState<TabId>('partidas');
+  const [activeTab, setActiveTab] = useState<TabId>('salon');
   const [viewMode, setViewMode] = useState<'tarjetas' | 'tabla'>('tarjetas');
   const [studentViewMode, setStudentViewMode] = useState<'tarjetas' | 'filas'>(() => {
     try { return window.localStorage.getItem('mathAttackRankingStudentView') === 'filas' ? 'filas' : 'tarjetas'; }
@@ -100,6 +89,8 @@ export default function App() {
   const [mpModeFilter, setMpModeFilter] = useState('');
   const [opFilter, setOpFilter] = useState('');
   const [recentLimit, setRecentLimit] = useState<number | ''>('');
+  const [levelFilter, setLevelFilter] = useState<'' | Status>('');
+  const [tableLimit, setTableLimit] = useState(TABLE_PAGE);
 
   const changeStudentViewMode = (mode: 'tarjetas' | 'filas') => {
     setStudentViewMode(mode);
@@ -276,7 +267,7 @@ export default function App() {
   // Filtered dataset
   const filteredRows = useMemo(() => {
     let result = rankingData.filter((r) => {
-      if (activeTab !== 'pruebas' && !(activeTab === 'alumnos' && modeFilter === 'exam') && r.isExam) return false;
+      if (activeTab !== 'pruebas' && r.isExam) return false;
       if (activeTab !== 'problemas' && r.setupMode === 'problems') return false;
       if (activeTab === 'problemas' && r.setupMode !== 'problems') return false;
       if (activeTab !== 'multijugador' && search && !r.name.toLowerCase().includes(search.toLowerCase())) return false;
@@ -297,7 +288,7 @@ export default function App() {
       }
 
       if (activeTab === 'alumnos') {
-        if (modeFilter === 'exam' ? !r.isExam : (r.isExam || (modeFilter && r.gameMode !== modeFilter))) return false;
+        if (modeFilter && r.gameMode !== modeFilter) return false;
       }
 
       if (activeTab === 'modo-operaciones') {
@@ -312,7 +303,7 @@ export default function App() {
     });
 
     // Apply recent limit
-    if (typeof recentLimit === 'number' && recentLimit > 0 && activeTab !== 'multijugador' && activeTab !== 'alumnos') result = result.slice(0, recentLimit);
+    if (typeof recentLimit === 'number' && recentLimit > 0 && activeTab !== 'multijugador' && activeTab !== 'alumnos' && !(activeTab === 'partidas' && viewMode === 'tarjetas')) result = result.slice(0, recentLimit);
 
     return result;
   }, [
@@ -324,7 +315,8 @@ export default function App() {
     gameTypeFilter,
     mpModeFilter,
     opFilter,
-    recentLimit
+    recentLimit,
+    viewMode
   ]);
 
   const visibleMultiplayerRows = useMemo(() => {
@@ -345,7 +337,7 @@ export default function App() {
     const map = new Map<string, StudentAggregated>();
 
     let rowsToAggregate = filteredRows;
-    if (activeTab === 'alumnos' && typeof recentLimit === 'number' && recentLimit > 0) {
+    if ((activeTab === 'alumnos' || (activeTab === 'partidas' && viewMode === 'tarjetas')) && typeof recentLimit === 'number' && recentLimit > 0) {
       const byStudent = new Map<string, RankingRow[]>();
       filteredRows.forEach(row => {
         const key = row.name.trim().toLocaleLowerCase();
@@ -405,7 +397,7 @@ export default function App() {
         })()
       }))
       .sort((a, b) => b.totalScore - a.totalScore);
-  }, [filteredRows, activeTab, recentLimit]);
+  }, [filteredRows, activeTab, recentLimit, viewMode]);
 
   const sortedStudentAggregates = useMemo(() => [...studentAggregates].sort((a, b) => {
     if (studentSortBy === 'name') return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
@@ -415,7 +407,7 @@ export default function App() {
     return difference || a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
   }), [studentAggregates, studentSortBy]);
 
-  // Individual cards represent the registered student roster; their metrics still come from matching game history.
+  // Las tarjetas de Cálculo Mental muestran a todos los alumnos registrados, con sus partidas de este modo.
   const individualAggregates = useMemo(() => {
     const historyByName = new Map(studentAggregates.map(student => [student.name.trim().toLocaleLowerCase(), student]));
     return registeredStudents
@@ -436,6 +428,32 @@ export default function App() {
       .sort((a, b) => b.totalScore - a.totalScore || a.name.localeCompare(b.name, 'es'));
   }, [registeredStudents, studentAggregates, search, gradeFilter]);
 
+  // La tabla de Cálculo Mental se muestra por bloques; solo lo que se ve puede seleccionarse.
+  const shownRows = useMemo(() => filteredRows.slice(0, tableLimit), [filteredRows, tableLimit]);
+  useEffect(() => {
+    setTableLimit(TABLE_PAGE);
+    setSelectedIds(new Set());
+  }, [activeTab, search, gradeFilter, gameTypeFilter, opFilter, recentLimit]);
+
+  const studentLevels = useMemo(() => {
+    const practice = rankingData.filter((r) => !r.isExam && r.setupMode !== 'problems' && (!modeFilter || r.gameMode === modeFilter));
+    const roster = modeFilter ? players.map((p) => ({ ...p, gamesPlayed: 0, avgPct: undefined })) : players;
+    const list = buildStudentLevels(roster, practice);
+    return { list, byName: new Map(list.map((s) => [s.name.trim().toLocaleLowerCase(), s])), versus: versusGrade(list) };
+  }, [rankingData, players, modeFilter]);
+
+  // Alumnos incluye también a los registrados que todavía no tienen partidas.
+  const studentDirectory = useMemo(() => {
+    const known = new Set(sortedStudentAggregates.map((s) => s.name.trim().toLocaleLowerCase()));
+    const query = search.trim().toLocaleLowerCase();
+    const idle = modeFilter || opFilter ? [] : registeredStudents
+      .filter((s) => !known.has(s.name.trim().toLocaleLowerCase()) && s.name.toLocaleLowerCase().includes(query) && (!gradeFilter || s.grade === gradeFilter))
+      .map((s) => ({ name: s.name, grade: s.grade || '', games: [], totalScore: 0, bestScore: 0, avgPct: 0, maxStreak: 0, opAgg: {} as StudentAggregated['opAgg'] }));
+    return [...sortedStudentAggregates, ...idle];
+  }, [sortedStudentAggregates, registeredStudents, search, gradeFilter, modeFilter, opFilter]);
+  const levelOf = (name: string) => studentLevels.byName.get(name.trim().toLocaleLowerCase())?.status;
+  const visibleStudents = studentDirectory.filter((s) => !levelFilter || levelOf(s.name) === levelFilter);
+
   // Metrics counts for tab badges
   const tabMetrics = useMemo(() => {
     const generalRows = rankingData.filter((r) => !r.isExam && r.setupMode !== 'problems');
@@ -443,7 +461,6 @@ export default function App() {
     const exams = rankingData.filter((r) => r.isExam).length;
     const online = groupMultiplayerSessions(generalRows.filter((r) => r.gameMode === 'online')).length;
     const solo = generalRows.filter((r) => r.gameMode === 'solo' && r.setupMode !== 'operations').length;
-    const students = new Set(generalRows.map((r) => r.name)).size;
     const operationsMode = generalRows.filter(
       (r) => r.setupMode === 'operations' || r.gameMode === 'operations'
     ).length;
@@ -451,15 +468,13 @@ export default function App() {
     return {
       partidas: solo,
       multijugador: online,
-      alumnos: students,
+      alumnos: new Set([...generalRows, ...registeredStudents].map((r) => r.name.trim().toLocaleLowerCase())).size,
       salon: players.length,
       'modo-operaciones': operationsMode,
       problemas: problemRows.length,
-      calor: students,
-      graficas: generalRows.length,
       pruebas: exams
     };
-  }, [rankingData, players]);
+  }, [rankingData, players, registeredStudents]);
 
   const postRankingAction = async (url: string, payload: Record<string, unknown>) => {
     const response = await fetch(url, {
@@ -483,7 +498,7 @@ export default function App() {
   };
 
   const selectAllVisible = () => {
-    setSelectedIds(new Set((activeTab === 'multijugador' ? visibleMultiplayerRows : filteredRows).map((r) => r.id)));
+    setSelectedIds(new Set((activeTab === 'multijugador' ? visibleMultiplayerRows : shownRows).map((r) => r.id)));
   };
 
   const clearSelection = () => {
@@ -761,7 +776,7 @@ export default function App() {
             selectedCount={activeTab === 'multijugador'
               ? groupMultiplayerSessions(visibleMultiplayerRows).filter(session => session.rows.length > 0 && session.rows.every(row => selectedIds.has(row.id))).length
               : selectedIds.size}
-            totalVisible={activeTab === 'multijugador' ? groupMultiplayerSessions(visibleMultiplayerRows).length : filteredRows.length}
+            totalVisible={activeTab === 'multijugador' ? groupMultiplayerSessions(visibleMultiplayerRows).length : activeTab === 'partidas' ? shownRows.length : filteredRows.length}
             onSelectAllVisible={selectAllVisible}
             onClearSelection={clearSelection}
             onDeleteSelected={deleteSelectedGames}
@@ -771,16 +786,26 @@ export default function App() {
         {/* Tab Views with Smooth Entrance Animation */}
         <div key={activeTab} className="animate-fade-in">
           {activeTab === 'partidas' && (
-            <PartidasView
-              rows={filteredRows}
-              studentAggregates={individualAggregates}
-              viewMode={viewMode}
-              selectedIds={selectedIds}
-              onToggleSelect={toggleSelectGame}
-              onSelectStudent={setModalStudentName}
-              onDeleteGame={deleteSingleGame}
-              playerAvatarMap={playerAvatarMap}
-            />
+            <>
+              {viewMode === 'tarjetas' && <div className="mb-3"><CardScope value={recentLimit} onChange={setRecentLimit} /></div>}
+              <PartidasView
+                rows={shownRows}
+                studentAggregates={individualAggregates}
+                viewMode={viewMode}
+                selectedIds={selectedIds}
+                onToggleSelect={toggleSelectGame}
+                onSelectStudent={setModalStudentName}
+                onDeleteGame={deleteSingleGame}
+                playerAvatarMap={playerAvatarMap}
+              />
+              {viewMode === 'tabla' && filteredRows.length > shownRows.length && (
+                <div className="mt-3 text-center">
+                  <button type="button" onClick={() => setTableLimit((limit) => limit + TABLE_PAGE)} className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-4 py-2 text-xs font-semibold text-cyan-300">
+                    Mostrar más ({shownRows.length} de {filteredRows.length})
+                  </button>
+                </div>
+              )}
+            </>
           )}
 
           {activeTab === 'multijugador' && (
@@ -797,32 +822,35 @@ export default function App() {
           )}
 
           {activeTab === 'alumnos' && (
-            <>
-              {modeFilter === 'exam' && <div className="mb-4 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3 text-xs text-violet-100">Resultados de pruebas oficiales, mostrados por separado y sin combinar sus valores con las partidas.</div>}
+            <div className="space-y-3">
+              <div className="text-center">
+                <Segmented<'' | Status> value={levelFilter} onChange={setLevelFilter} options={[{ value: '', label: `Todos (${studentDirectory.length})` }, ...STATUS_ORDER.map((key) => ({ value: key, label: `${STATUS[key].label} (${studentDirectory.filter((s) => levelOf(s.name) === key).length})` }))]} />
+              </div>
+              <CardScope value={recentLimit} onChange={setRecentLimit} />
               {studentViewMode === 'filas' ? (
-                <StudentRowsView students={sortedStudentAggregates} itemLabel={modeFilter === 'exam' ? 'pruebas' : 'partidas'} playerAvatarMap={playerAvatarMap} onSelectStudent={setModalStudentName} />
+                <StudentRowsView students={visibleStudents} levels={studentLevels.byName} versus={studentLevels.versus} playerAvatarMap={playerAvatarMap} onSelectStudent={setModalStudentName} />
               ) : (
                 <PartidasView
                   rows={filteredRows}
-                  studentAggregates={sortedStudentAggregates}
+                  studentAggregates={visibleStudents}
                   viewMode="tarjetas"
                   selectedIds={selectedIds}
                   onToggleSelect={toggleSelectGame}
                   onSelectStudent={setModalStudentName}
                   onDeleteGame={deleteSingleGame}
                   playerAvatarMap={playerAvatarMap}
-                  studentRecordLabel={modeFilter === 'exam' ? 'prueba' : 'partida'}
-                  emptyTitle={modeFilter === 'exam' ? 'No hay pruebas oficiales para estos filtros' : 'No hay alumnos con actividad para estos filtros'}
-                  emptyDescription={modeFilter === 'exam' ? 'Los resultados oficiales aparecen aquí de forma separada de las partidas.' : 'Prueba con otros filtros para encontrar actividad de alumnos.'}
+                  emptyTitle="No hay alumnos para estos filtros"
+                  emptyDescription="Prueba con otros filtros para encontrar alumnos."
                 />
               )}
-            </>
+            </div>
           )}
 
           {activeTab === 'salon' && (
             <SalonView
               players={players}
               rankingRows={rankingData.filter((row) => !row.isExam && row.setupMode !== 'problems')}
+              problemRows={rankingData.filter((row) => !row.isExam && row.setupMode === 'problems')}
               onSelectStudent={setModalStudentName}
               playerAvatarMap={playerAvatarMap}
             />
@@ -844,16 +872,6 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'calor' && (
-            <HeatmapView
-              rows={rankingData.filter((row) => !row.isExam && row.setupMode !== 'problems')}
-              onSelectStudent={setModalStudentName}
-              playerAvatarMap={playerAvatarMap}
-            />
-          )}
-
-          {activeTab === 'graficas' && <GraficasView rows={rankingData.filter((row) => !row.isExam && row.setupMode !== 'problems')} />}
-
           {activeTab === 'pruebas' && (
             <PruebasView
               rows={rankingData}
@@ -872,7 +890,7 @@ export default function App() {
           onClose={() => { setModalStudentName(null); setModalIds(null); }}
           onlyIds={activeTab === 'problemas' ? modalIds : null}
           studentName={modalStudentName}
-          sourceTab={activeTab === 'alumnos' && modeFilter === 'exam' ? 'pruebas' : activeTab}
+          sourceTab={activeTab}
           allGames={rankingData}
           playerAvatarMap={playerAvatarMap}
           onDeleteGame={deleteSingleGame}

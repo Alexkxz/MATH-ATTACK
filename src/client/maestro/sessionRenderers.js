@@ -283,7 +283,7 @@ function renderMultiplayerRoomsEnhanced(sessions){
         <div class="mp-duelist-name">${esc(p.name||'?')}${hostMark}${reconnectMark}</div>
         <div class="mp-duelist-score">${(p.score||0).toLocaleString()} pts</div>
         <div class="mp-duelist-meta">
-          <span class="mp-pill">${getMpAccuracy(p)}% precision</span>
+          <span class="mp-pill" style="color:${scoreHex(getMpAccuracy(p))}">${getMpAccuracy(p)}% precision</span>
           <span class="mp-pill">${getMpProgress(p)} progreso</span>
         </div>
         <div class="mp-duelist-progress">${getMpState(p)}</div>

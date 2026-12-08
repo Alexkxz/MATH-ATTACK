@@ -1,3 +1,4 @@
+import { scoreBadge } from '../utils/scoreScale';
 import React, { useState } from 'react';
 import { Player } from '../types/maestro';
 import { POWERS_DEF } from '../utils/constants';
@@ -223,8 +224,8 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
 
                     {/* Badges row */}
                     <div className="flex items-center gap-2 pt-0.5">
-                      {student.avgPct && student.avgPct >= 80 && (
-                        <span className="text-[8px] font-['Press_Start_2P'] text-amber-300 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded">
+                      {student.avgPct && student.avgPct >= 85 && (
+                        <span className={`text-[8px] font-['Press_Start_2P'] border px-1.5 py-0.5 rounded ${scoreBadge(student.avgPct)}`}>
                           ★ PRECISIÓN {student.avgPct}%
                         </span>
                       )}
@@ -298,7 +299,7 @@ export const StudentsTab: React.FC<StudentsTabProps> = ({
                         onOpenEditModal(
                           'password',
                           'RESTABLECER CONTRASEÑA',
-                          `Define una contraseña nueva para ${student.name}. Debe tener al menos 8 caracteres e incluir letras y números. No se puede consultar la contraseña actual.`,
+                          `Define una contraseña nueva para ${student.name}. Debe tener de 4 a 16 caracteres, sin espacios y con al menos una letra o un número. No se puede consultar la contraseña actual.`,
                           '',
                           val => onUpdateStudent({ ...student, newPassword: String(val) })
                         )

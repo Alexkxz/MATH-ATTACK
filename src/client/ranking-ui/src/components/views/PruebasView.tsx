@@ -1,8 +1,11 @@
+import { scoreBadge, scoreHex, scoreText } from '../../utils/scoreScale';
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { OperationType, QuestionDetailItem, RankingRow } from '../../types/ranking';
 import { StudentAvatar } from '../StudentAvatar';
 import { Printer, Download, ChevronLeft, Calendar, FileText, CheckCircle2, XCircle, Clock, Trash2 } from 'lucide-react';
+import { printStudentReport, StudentReport } from '../../utils/studentReport';
+import { downloadTableCapture } from '../../utils/tableCapture';
 import { OPERATION_STEP_META } from './ModoOperacionesView';
 
 function rankingTimestamp(row: RankingRow): number | null {
@@ -204,13 +207,37 @@ function getExerciseBarGroups(row: RankingRow, mode?: string): ExerciseBarGroup[
   }
   return bars;
 }
-const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string; scopeKey?: string }> = ({ row, heading, mode, scopeKey }) => {
+// En la gráfica del grupo cada ejercicio se resume en un porcentaje, en vez de listar la respuesta de cada alumno.
+function summarizeExercises(group: ExerciseBarGroup, status: 'correct' | 'wrong' | 'timeout') {
+  const byQuestion = new Map<string, { question: string; expected: unknown; count: number; total: number; answers: Map<string, number> }>();
+  for (const key of ['correct', 'wrong', 'timeout'] as const) {
+    for (const exercise of group.exercises[key]) {
+      const item = byQuestion.get(exercise.question) || { question: exercise.question, expected: exercise.expectedAnswer, count: 0, total: 0, answers: new Map<string, number>() };
+      item.total += 1;
+      if (key === status) {
+        item.count += 1;
+        if (key === 'wrong') {
+          const answer = displayAnswer(exercise.studentAnswer);
+          item.answers.set(answer, (item.answers.get(answer) || 0) + 1);
+        }
+      }
+      byQuestion.set(exercise.question, item);
+    }
+  }
+  return [...byQuestion.values()].filter((item) => item.count > 0)
+    .map((item) => ({ ...item, pct: Math.round((item.count / item.total) * 100) }))
+    .sort((a, b) => (status === 'correct' ? 0 : b.pct - a.pct) || a.question.localeCompare(b.question, 'es', { numeric: true }));
+}
+
+const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string; scopeKey?: string; summary?: boolean }> = ({ row, heading, mode, scopeKey, summary }) => {
   const groups = getExerciseBarGroups(row, mode);
   const [activeBarDetail, setActiveBarDetail] = useState<{ groupKey: string; status: 'correct' | 'wrong' | 'timeout'; left: number; top: number } | null>(null);
   const hideBarDetailTimer = useRef<number | null>(null);
   if (!groups.length) return <div className="py-6 text-center text-xs text-slate-500">Este registro no guarda el detalle necesario para agrupar por tablas, cifras y dividendos.</div>;
   const operationGroups = [...new Set(groups.map((group) => group.operation))].sort((a, b) => compareOperations(a, b));
-  const plotHeight = 160;
+  // La gráfica del grupo es 30 % más alta y con barras más anchas que la individual.
+  const plotHeight = summary ? 208 : 160;
+  const chartHeight = plotHeight + 50;
   const id = `exercise-bar-details-${row.id}${scopeKey ? `-${scopeKey}` : ''}`;
   const segments = [
     { label: 'Correctas', key: 'correct' as const, color: 'bg-emerald-400' },
@@ -234,7 +261,7 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string;
   const showBarDetail = (groupKey: string, status: 'correct' | 'wrong' | 'timeout', x: number, y: number, exerciseCount: number) => {
     cancelHideBarDetail();
     const tooltipWidth = Math.min(320, window.innerWidth - 16);
-    const tooltipHeight = Math.min(112 + Math.min(exerciseCount, 8) * 58, window.innerHeight - 16);
+    const tooltipHeight = Math.min(112 + (summary ? Math.min(exerciseCount, 13) * 34 : Math.min(exerciseCount, 8) * 58), window.innerHeight - 16);
     const left = x + 14 + tooltipWidth > window.innerWidth - 8 ? Math.max(8, x - tooltipWidth - 14) : x + 14;
     const top = y + 14 + tooltipHeight > window.innerHeight - 8 ? Math.max(8, y - tooltipHeight - 14) : y + 14;
     setActiveBarDetail({ groupKey, status, left, top });
@@ -259,14 +286,14 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string;
             <h5 className="mb-3 text-sm font-extrabold uppercase tracking-wide text-slate-100">{operation}</h5>
             <div className="overflow-x-auto pb-2">
               <div style={columnsStyle} className="relative grid items-end gap-x-2">
-                <div className="relative h-[210px]" aria-hidden="true">
+                <div className="relative" style={{ height: chartHeight }} aria-hidden="true">
                   {ticks.map((tick) => <span key={tick} className="absolute right-1 -translate-y-1/2 text-[9px] tabular-nums text-slate-500" style={{ bottom: `${24 + (tick / scaleMax) * plotHeight}px` }}>{tick}</span>)}
                 </div>
                 {operationBars.map((group) => {
                   const percent = group.total ? Math.round((group.correct / group.total) * 100) : 0;
                   const barHeight = group.total ? (group.total / scaleMax) * plotHeight : 0;
                   return (
-                    <div key={group.key} className="relative h-[210px]">
+                    <div key={group.key} className="relative" style={{ height: chartHeight }}>
                       <div
                         className="absolute inset-x-0 bottom-6 z-10 flex flex-col-reverse items-center justify-start"
                         style={{ height: `${barHeight}px` }}
@@ -276,9 +303,9 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string;
                             key={segment.key}
                             role="img"
                             tabIndex={0}
-                            aria-label={`${group.operation}, ${group.category}, ${segment.label}: ${group[segment.key]} ejercicios. ${describeBarExercises(group.exercises[segment.key])}`}
+                            aria-label={`${group.operation}, ${group.category}, ${segment.label}: ${group[segment.key]} ${summary ? 'respuestas' : `ejercicios. ${describeBarExercises(group.exercises[segment.key])}`}`}
                             aria-describedby={id}
-                            title={`${group.category} · ${segment.label}: ${describeBarExercises(group.exercises[segment.key])}`}
+                            title={summary ? undefined : `${group.category} · ${segment.label}: ${describeBarExercises(group.exercises[segment.key])}`}
                             onMouseEnter={(event) => showBarDetail(group.key, segment.key, event.clientX, event.clientY, group.exercises[segment.key].length)}
                             onMouseLeave={scheduleHideBarDetail}
                             onFocus={(event) => {
@@ -286,18 +313,18 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string;
                               showBarDetail(group.key, segment.key, bounds.left + bounds.width / 2, bounds.top + bounds.height / 2, group.exercises[segment.key].length);
                             }}
                             onBlur={scheduleHideBarDetail}
-                            className={`block w-full max-w-12 shrink-0 cursor-help outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-cyan-200 ${segment.color}`}
+                            className={`block w-full ${summary ? 'max-w-16' : 'max-w-12'} shrink-0 cursor-help outline-none focus-visible:z-20 focus-visible:ring-2 focus-visible:ring-cyan-200 ${segment.color}`}
                             style={{ height: `${(group[segment.key] / group.total) * 100}%` }}
                           />
                         ))}
                       </div>
                       <span className="pointer-events-none absolute inset-x-0 z-20 text-center text-[9px] font-bold leading-tight text-slate-200" style={{ bottom: `${27 + barHeight}px` }}>
-                        <span className="block tabular-nums">{group.total}</span><span className="block text-cyan-200">{percent}%</span>
+                        <span className="block tabular-nums">{group.total}</span><span className={`block ${scoreText(percent)}`}>{percent}%</span>
                       </span>
                     </div>
                   );
                 })}
-                <div className="pointer-events-none absolute bottom-6 left-11 right-4 z-0 h-[160px]">
+                <div className="pointer-events-none absolute bottom-6 left-11 right-4 z-0" style={{ height: plotHeight }}>
                   {ticks.map((tick) => <span key={tick} className="absolute left-0 right-0 border-t border-slate-700/60" style={{ bottom: `${(tick / scaleMax) * 100}%` }} />)}
                 </div>
               </div>
@@ -319,8 +346,21 @@ const ExerciseBars: React.FC<{ row: RankingRow; heading?: string; mode?: string;
       {activeGroup && activeSegment && activeBarDetail && createPortal(
         <div id={id} role="tooltip" tabIndex={0} aria-live="polite" onMouseEnter={cancelHideBarDetail} onMouseLeave={scheduleHideBarDetail} onFocus={cancelHideBarDetail} onBlur={scheduleHideBarDetail} className="fixed z-[100] max-h-[80vh] overflow-y-auto rounded-xl border border-cyan-400/50 bg-slate-950/95 p-3 text-xs text-slate-300 shadow-2xl backdrop-blur focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300" style={{ left: activeBarDetail.left, top: activeBarDetail.top, width: Math.min(320, window.innerWidth - 16) }}>
           <strong className="text-slate-100">{activeGroup.operation} · {activeGroup.category}</strong>
+          {summary ? <>
+            <p className="mt-1 font-semibold text-cyan-200">{activeSegment.label}: {activeExercises.length} de {activeGroup.total} respuestas ({Math.round(activeExercises.length / activeGroup.total * 100)}%)</p>
+            <p className="mt-0.5 text-[10px] text-slate-400">Porcentaje del grupo en cada ejercicio</p>
+            <ul className="mt-2 space-y-1.5">{summarizeExercises(activeGroup, activeBarDetail.status).map((item) => {
+              const common = [...item.answers].sort((x, y) => y[1] - x[1])[0];
+              return <li key={item.question} className="min-w-0">
+                <div className="flex items-baseline justify-between gap-2"><span className="min-w-0 break-words font-mono text-slate-100">{item.question}</span><span className="shrink-0 tabular-nums text-slate-300">{item.count} de {item.total} · <strong className="text-slate-100">{item.pct}%</strong></span></div>
+                <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className={`h-full ${activeSegment.color}`} style={{ width: `${item.pct}%` }} /></div>
+                {common && <div className="mt-0.5 text-[10px] text-slate-400">Error más común: <span className="text-rose-300">{common[0]}</span>{item.expected !== undefined && item.expected !== null && <> · correcto: <span className="text-emerald-300">{displayAnswer(item.expected)}</span></>}</div>}
+              </li>;
+            })}</ul>
+          </> : <>
           <p className="mt-1 font-semibold text-cyan-200">{activeSegment.label} · {activeExercises.length} {activeExercises.length === 1 ? 'ejercicio' : 'ejercicios'}</p>
           {activeExercises.length > 0 && <ul className="mt-2 grid grid-cols-1 gap-1 select-text">{activeExercises.map((exercise, index) => <li key={`${exercise.question}-${index}`} className="min-w-0 break-words rounded-md bg-slate-900 px-2 py-1.5"><div className="font-mono text-slate-100">{exercise.question}</div>{exercise.studentAnswer !== undefined && exercise.studentAnswer !== null && <div className="mt-0.5 text-cyan-200">Respuesta del alumno: {displayAnswer(exercise.studentAnswer)}</div>}{exercise.expectedAnswer !== undefined && exercise.expectedAnswer !== null && <div className="mt-0.5 text-emerald-200">Respuesta esperada: {displayAnswer(exercise.expectedAnswer)}</div>}</li>)}</ul>}
+          </>}
         </div>,
         document.body
       )}
@@ -396,7 +436,7 @@ const ModeOperationCards: React.FC<{
         const selected = activeOperation === operation;
         const label = mode === 'problems' ? operation : activityFilter ? `Sentido numérico · ${numberSenseActivityLabel(activityFilter).replace(' de números', '')}` : operation === 'N' ? 'Sentido numérico' : (RESULT_OPERATION_NAMES[operation as OperationType] || operation);
         return <button key={operation} type="button" disabled={!totals.total} aria-pressed={selected} onClick={() => onSelectOperation(operation)} className={`precision-card min-w-0 rounded-xl border p-3 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${selected ? 'border-cyan-400/70 bg-cyan-950/40' : 'border-slate-700 bg-slate-950/70 hover:border-slate-500'} disabled:cursor-default disabled:opacity-70`}>
-          <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-extrabold text-slate-100">{label}</span><strong className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-sm ${totals.pct === null ? 'bg-slate-800 text-slate-400' : totals.pct >= 80 ? 'bg-emerald-500/15 text-emerald-300' : totals.pct >= 50 ? 'bg-amber-500/15 text-amber-300' : 'bg-rose-500/15 text-rose-300'}`}>{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div>
+          <div className="flex items-center justify-between gap-2"><span className="truncate text-xs font-extrabold text-slate-100">{label}</span><strong className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-sm ${totals.pct === null ? 'bg-slate-800 text-slate-400' : scoreBadge(totals.pct)}`}>{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div>
           <div className="mt-1 text-[10px] text-slate-400">{totals.total ? `${totals.total} ${totals.total === 1 ? 'pregunta' : 'preguntas'}` : 'Sin ejercicios'}</div>
           <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-slate-800" role="img" aria-label={`${label}: ${totals.correct} correctas, ${totals.wrong} incorrectas y ${totals.timeout} sin tiempo`}>
             {totals.total > 0 && <><span className="bg-emerald-400" style={{ width: `${totals.correct / totals.total * 100}%` }} /><span className="bg-rose-400" style={{ width: `${totals.wrong / totals.total * 100}%` }} /><span className="bg-slate-500" style={{ width: `${totals.timeout / totals.total * 100}%` }} /></>}
@@ -445,7 +485,7 @@ const ModeExerciseMatrix: React.FC<{ row: RankingRow; mode: ResultMode; operatio
       const grouped = mode === 'individual' && isMultiplicationOperation(operation) ? groupMultiplicationQuestions(questions) : mode === 'individual' && operation === 'N' ? (['number-writing','number-reading'] as const).map(activity => [activity === 'number-writing' ? 'Escritura de números' : 'Lectura de números', questions.filter(question => question.activityMode === activity)] as [string, QuestionDetailItem[]]).filter(([, rows]) => rows.length > 0) : [['', questions] as [string, QuestionDetailItem[]]];
       const totals = statusTotals(questions);
       return <section key={operation} className="rounded-xl border border-slate-700/80 bg-slate-950/40 p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-extrabold uppercase tracking-wide text-slate-200">{mode === 'problems' ? `Problemas · ${RESULT_OPERATION_NAMES[operation as OperationType] || operation}` : `Operación · ${operation === 'N' ? 'Sentido numérico' : RESULT_OPERATION_NAMES[operation as OperationType] || operation}`}</h5><span className="text-[10px] text-slate-400">{totals.correct} correctas · {totals.wrong} incorrectas · {totals.timeout} sin tiempo · {totals.pct ?? '—'}%</span></div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h5 className="text-xs font-extrabold uppercase tracking-wide text-slate-200">{mode === 'problems' ? `Problemas · ${RESULT_OPERATION_NAMES[operation as OperationType] || operation}` : `Operación · ${operation === 'N' ? 'Sentido numérico' : RESULT_OPERATION_NAMES[operation as OperationType] || operation}`}</h5><span className="text-[10px] text-slate-400">{totals.correct} correctas · {totals.wrong} incorrectas · {totals.timeout} sin tiempo · <b className={totals.pct === null ? undefined : scoreText(totals.pct)}>{totals.pct ?? '—'}%</b></span></div>
         {grouped.map(([table, rowQuestions]) => <div key={`${operation}-${table || 'questions'}`} className="mb-3 last:mb-0">{table && <div className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">{operation === 'N' ? table : `Tabla ${table}`}</div>}<div className={`grid gap-1.5 ${mode === 'individual' && isMultiplicationOperation(operation) ? 'grid-flow-col auto-cols-[minmax(100px,1fr)] overflow-x-auto pb-1' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'}`}>
           {rowQuestions.map((question, index) => {
             const color = question.status === 'correct' ? 'border-emerald-500/30 bg-emerald-500/10' : question.status === 'wrong' ? 'border-rose-500/30 bg-rose-500/10' : 'border-slate-700 bg-slate-800/80';
@@ -562,7 +602,7 @@ const ModeResultsSection: React.FC<{
     return questions.some((question) => problemKindLabel(question.problemKind) === operationFilter && normalizeProblemQuestion(question.question) === normalizeProblemQuestion(error.question));
   });
   return <section className="rounded-2xl border border-slate-700 bg-slate-900/80 p-4 sm:p-5" data-result-mode={mode}>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-3"><div className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-950 text-lg">{RESULT_MODE_ICONS[mode]}</span><div><h4 className="font-extrabold text-base text-slate-100">{RESULT_MODE_LABELS[mode]}</h4><p className="text-[11px] text-slate-400">{mode === 'unclassified' ? 'Registro anterior: el modo no quedó guardado' : `${totals.total} ${totals.total === 1 ? 'pregunta' : 'preguntas'} · ${operationCount} ${operationCount === 1 ? 'operación' : 'operaciones'}`}</p></div></div><div className="flex items-center gap-3 text-[11px]"><span className="text-emerald-300">{totals.correct} correctas</span><span className="text-rose-300">{totals.wrong} incorrectas</span><span className="text-slate-400">{totals.timeout} sin tiempo</span><strong className="rounded-lg bg-cyan-950 px-2.5 py-1 font-mono text-sm text-cyan-200">{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/5 pb-3"><div className="flex items-center gap-2.5"><span className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-950 text-lg">{RESULT_MODE_ICONS[mode]}</span><div><h4 className="font-extrabold text-base text-slate-100">{RESULT_MODE_LABELS[mode]}</h4><p className="text-[11px] text-slate-400">{mode === 'unclassified' ? 'Registro anterior: el modo no quedó guardado' : `${totals.total} ${totals.total === 1 ? 'pregunta' : 'preguntas'} · ${operationCount} ${operationCount === 1 ? 'operación' : 'operaciones'}`}</p></div></div><div className="flex items-center gap-3 text-[11px]"><span className="text-emerald-300">{totals.correct} correctas</span><span className="text-rose-300">{totals.wrong} incorrectas</span><span className="text-slate-400">{totals.timeout} sin tiempo</span><strong className={`rounded-lg bg-cyan-950 px-2.5 py-1 font-mono text-sm ${totals.pct === null ? 'text-slate-400' : scoreText(totals.pct)}`}>{totals.pct === null ? '—' : `${totals.pct}%`}</strong></div></div>
     <ModeOperationCards questions={questions} mode={mode} activeOperation={operationFilter} onSelectOperation={onSelectOperation} />
     {mode === 'problems' && <ProblemProcessDetails row={row} questions={questions} operationFilter={operationFilter} />}
     {stepErrors.length > 0 && <VerticalStepErrors errors={stepErrors} mode={mode} />}
@@ -570,49 +610,47 @@ const ModeResultsSection: React.FC<{
   </section>;
 };
 
-function printSelectedStudentDetails(
+export function buildReportData(
   student: RankingRow,
   testName: string,
   testDate: string,
   visualization: 'matrix' | 'bars'
-): void {
-  const selectedPanel = document.querySelector<HTMLElement>('[data-print-student-details]');
-  if (!selectedPanel) return;
-  const originalTitle = document.title;
-  const safeName = student.name.trim().replace(/[^\p{L}\p{N}-]+/gu, '_').replace(/^_+|_+$/g, '');
-  const printRoot = selectedPanel.cloneNode(true) as HTMLElement;
-  printRoot.classList.add('pdf-student-print-root');
-  printRoot.querySelectorAll('details').forEach((details) => { details.open = true; });
-  const reportHeader = document.createElement('header');
-  reportHeader.className = 'pdf-report-banner';
-  reportHeader.innerHTML = `
-    <div class="pdf-report-brand">MATH-ATTACK <span>·</span> REPORTE DE EVALUACIÓN</div>
-    <div class="pdf-report-heading">
-      <div><h1>Desempeño del alumno</h1><p>${visualization === 'matrix' ? 'Detalle de respuestas por modo y operación' : 'Resultados visuales por modo y operación'}</p></div>
-      <div class="pdf-report-grade"><span>GRADO</span><strong></strong></div>
-    </div>
-    <div class="pdf-report-meta">
-      <div><span>ALUMNO</span><strong class="pdf-report-student"></strong></div>
-      <div><span>EVALUACIÓN</span><strong class="pdf-report-test"></strong></div>
-      <div><span>FECHA</span><strong class="pdf-report-date"></strong></div>
-      <div><span>PUNTAJE</span><strong class="pdf-report-score"></strong></div>
-    </div>`;
-  reportHeader.querySelector('.pdf-report-grade strong')!.textContent = student.grade || 'Sin grado';
-  reportHeader.querySelector('.pdf-report-student')!.textContent = student.name;
-  reportHeader.querySelector('.pdf-report-test')!.textContent = testName;
-  reportHeader.querySelector('.pdf-report-date')!.textContent = testDate;
-  reportHeader.querySelector('.pdf-report-score')!.textContent = `${student.score} pts · ${student.pct}%`;
-  printRoot.prepend(reportHeader);
-  document.body.appendChild(printRoot);
-  document.title = `Evaluacion_${safeName}_${visualization === 'matrix' ? 'Matriz' : 'Grafica'}`;
-  document.body.classList.add('print-selected-student-details');
-  const cleanup = () => {
-    document.body.classList.remove('print-selected-student-details');
-    printRoot.remove();
-    document.title = originalTitle;
+): StudentReport {
+  const text = (value: unknown) => (value === null || value === undefined || value === '' ? null : displayAnswer(value));
+  const sections = getModeQuestionGroups(student).map(([mode, questions]) => {
+    const questionDetail = Object.fromEntries(Object.entries(student.questionDetail || {})
+      .map(([operation, rows]) => [operation, rows.filter((question) => questions.includes(question))]));
+    return {
+      title: RESULT_MODE_LABELS[mode],
+      groups: getExerciseBarGroups({ ...student, questionDetail }, mode).filter((group) => group.total > 0).map((group) => ({
+        operation: group.operation,
+        category: group.category,
+        exercises: (['correct', 'wrong', 'timeout'] as const).flatMap((status) => group.exercises[status].map((exercise) => ({
+          question: exercise.question, answer: text(exercise.studentAnswer), expected: text(exercise.expectedAnswer), status,
+        }))),
+      })),
+    };
+  });
+  return {
+    student: student.name, grade: student.grade || '', group: student.group || '', testName, date: testDate,
+    score: Number(student.score) || 0, pct: Math.round(accuracy(student) * 10) / 10, durationMs: student.duration,
+    view: visualization, sections,
+    procedureErrors: (student.stepErrors || []).map((error) => `Pregunta ${error.questionNumber} · ${RESULT_OPERATION_NAMES[error.operation] || error.operation}${error.placeLabel ? ` · ${error.placeLabel}` : ''}: escribió ${error.entered}, se esperaba ${error.expected}.`),
   };
-  window.addEventListener('afterprint', cleanup, { once: true });
-  window.print();
+}
+
+function formatClock(ms?: number): string {
+  if (!ms) return '—';
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`;
+}
+
+// Promedio del tiempo que cada pregunta estuvo en pantalla; no cuenta las pausas entre preguntas.
+function averageQuestionSeconds(row: RankingRow): string {
+  const times = Object.values(row.questionDetail || {}).flat()
+    .map((question) => (question as QuestionDetailItem & { elapsedMs?: number }).elapsedMs)
+    .filter((ms): ms is number => typeof ms === 'number' && Number.isFinite(ms) && ms > 0);
+  return times.length ? `${(times.reduce((sum, ms) => sum + ms, 0) / times.length / 1000).toFixed(1)} s` : '—';
 }
 
 interface PruebasViewProps {
@@ -715,7 +753,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                   <div className="p-1.5 rounded-xl bg-slate-950/60">
                     <div
                       className={`text-xs font-bold font-mono ${
-                        avgPct >= 80 ? 'text-emerald-400' : 'text-amber-400'
+                        scoreText(avgPct)
                       }`}
                     >
                       {avgPct}%
@@ -808,7 +846,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                     <span className="text-slate-500 text-[10px] uppercase font-bold">Líder: </span>
                     <span className="font-semibold text-slate-200">{sorted[0]?.name}</span>
                   </div>
-                  <div className="font-mono font-bold text-emerald-400">{avgPct}% promedio</div>
+                  <div className={`font-mono font-bold ${scoreText(avgPct)}`}>{avgPct}% promedio</div>
                 </div>
               </button>
             );
@@ -837,6 +875,25 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
     });
     return { ...currentTestResults[0], id: -1, name: 'Grupo', questionDetail };
   })();
+
+  const captureResults = () => downloadTableCapture(
+    selectedTestId,
+    `${selectedDate} · Resultados de la evaluación · ${currentTestResults.length} alumnos`,
+    ['#', 'Alumno', 'Grado', 'Grupo', 'Puntaje', 'Porcentaje', 'Aciertos', 'Errores', 'Sin contestar', 'Tiempo total', 'Promedio por pregunta'],
+    currentTestResults.map((r, idx) => [
+      { text: String(idx + 1) },
+      { text: r.name },
+      { text: getStudentGrade(r) },
+      { text: r.group || r.groups?.map(item => item.name).filter(Boolean).join(', ') || playerAvatarMap.get(r.name.trim().toLocaleLowerCase())?.groupLabel || '—' },
+      { text: (r.score || 0).toLocaleString(), color: '#fcd34d' },
+      { text: `${r.pct}%`, color: scoreHex(r.pct) },
+      { text: `${r.correct ?? 0} / ${r.total ?? 0}`, color: '#34d399' },
+      { text: String(r.wrong ?? 0), color: '#fb7185' },
+      { text: String(r.timeout ?? 0) },
+      { text: formatClock(r.duration) },
+      { text: averageQuestionSeconds(r), color: '#67e8f9' },
+    ]),
+  );
 
   return (
     <div className="space-y-6">
@@ -888,7 +945,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
               <div className="mt-2 text-base font-extrabold font-mono text-amber-300">
                 {(r.score || 0).toLocaleString()} pts
               </div>
-              <div className="text-xs font-semibold text-emerald-400 font-mono">{r.pct}% aciertos</div>
+              <div className={`text-xs font-semibold font-mono ${scoreText(r.pct)}`}>{r.pct}% aciertos</div>
             </div>
           );
         })}
@@ -912,7 +969,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
         </div>
         {groupGraphOpen && (
           <div className="p-3 sm:p-4">
-            {groupSummaryRow && <ExerciseBars row={groupSummaryRow} heading="Respuestas agrupadas por operación" />}
+            {groupSummaryRow && <ExerciseBars row={groupSummaryRow} heading="Respuestas agrupadas por operación" scopeKey="grupo" summary />}
           </div>
         )}
       </section>
@@ -923,21 +980,33 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
           <h4 className="font-bold text-xs uppercase tracking-wider text-slate-300">
             Resultados de la Evaluación
           </h4>
-          <span className="text-xs text-slate-500">Haz clic en un alumno para ver sus respuestas</span>
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <span className="text-xs text-slate-500">Haz clic en un alumno para ver sus respuestas</span>
+            <button type="button" onClick={captureResults} title="Descarga una imagen de esta tabla" className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-bold text-cyan-200 transition-colors hover:bg-cyan-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300">
+              <Download className="h-3.5 w-3.5" /><span>Captura</span>
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="w-full min-w-[1000px] table-fixed text-center text-xs border-collapse">
+            <colgroup>
+              {['4%', '16%', '8%', '6%', '8%', '9%', '9%', '7%', '8%', '8%', '9%', '8%'].map((width, i) => <col key={i} style={{ width }} />)}
+            </colgroup>
             <thead>
               <tr className="border-b border-slate-800 text-slate-400 font-bold uppercase text-[11px]">
-                <th className="py-3 px-3 w-12 text-center">#</th>
-                <th className="py-3 px-4">Alumno</th>
-                <th className="py-3 px-3">Grado</th>
-                <th className="py-3 px-3">Grupo</th>
-                <th className="py-3 px-4 text-right">Puntaje</th>
-                <th className="py-3 px-4">Porcentaje</th>
-                <th className="py-3 px-3">Hora</th>
-                <th className="py-3 px-3 text-center">Acción</th>
+                <th className="py-3 px-2">#</th>
+                <th className="py-3 px-2 text-left">Alumno</th>
+                <th className="py-3 px-2">Grado</th>
+                <th className="py-3 px-2">Grupo</th>
+                <th className="py-3 px-2">Puntaje</th>
+                <th className="py-3 px-2">Porcentaje</th>
+                <th className="py-3 px-2">Aciertos</th>
+                <th className="py-3 px-2">Errores</th>
+                <th className="py-3 px-2">Sin contestar</th>
+                <th className="py-3 px-2" title="Desde que inició la prueba hasta que la terminó">Tiempo total</th>
+                <th className="py-3 px-2" title="Segundos que tardó en promedio en cada pregunta">Promedio por pregunta</th>
+                <th className="py-3 px-2">Acción</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
@@ -954,10 +1023,10 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                       isSelected ? 'bg-cyan-400/20 shadow-[inset_0_0_0_1px_rgba(34,211,238,0.35)]' : 'hover:bg-slate-800/40'
                     }`}
                   >
-                    <td className={`py-2.5 px-3 text-center font-bold font-mono ${isSelected ? 'border-l-4 border-cyan-300 text-cyan-100' : 'text-slate-400'}`}>
+                    <td className={`py-2.5 px-2 text-center font-bold font-mono ${isSelected ? 'border-l-4 border-cyan-300 text-cyan-100' : 'text-slate-400'}`}>
                       {idx + 1}
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-2.5 px-2">
                       <div className="flex items-center gap-2">
                         <StudentAvatar name={r.name} avatarConfig={avatarCfg} size={28} />
                         <span className={`font-bold ${isSelected ? 'text-sm text-white' : 'text-slate-200'}`}>
@@ -965,26 +1034,26 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                         </span>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-400">{getStudentGrade(r)}</td>
-                    <td className="py-2.5 px-3 text-slate-400">{r.group || r.groups?.map(item => item.name).filter(Boolean).join(', ') || playerAvatarMap.get(r.name.trim().toLocaleLowerCase())?.groupLabel || '—'}</td>
-                    <td className="py-2.5 px-4 text-right font-bold font-mono text-amber-300">
+                    <td className="py-2.5 px-2 text-slate-400">{getStudentGrade(r)}</td>
+                    <td className="py-2.5 px-2 text-slate-400">{r.group || r.groups?.map(item => item.name).filter(Boolean).join(', ') || playerAvatarMap.get(r.name.trim().toLocaleLowerCase())?.groupLabel || '—'}</td>
+                    <td className="py-2.5 px-2 font-bold font-mono text-amber-300">
                       {(r.score || 0).toLocaleString()}
                     </td>
-                    <td className="py-2.5 px-4 font-bold font-mono">
+                    <td className="py-2.5 px-2 font-bold font-mono">
                       <span
                         className={
-                          r.pct >= 80
-                            ? 'text-emerald-400'
-                            : r.pct >= 50
-                            ? 'text-amber-400'
-                            : 'text-rose-400'
+                          scoreText(r.pct)
                         }
                       >
                         {r.pct}%
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-400 font-mono">{r.time}</td>
-                    <td className="py-2.5 px-3 text-center">
+                    <td className="py-2.5 px-2 font-mono text-emerald-400">{r.correct ?? 0} / {r.total ?? 0}</td>
+                    <td className="py-2.5 px-2 font-mono text-rose-400">{r.wrong ?? 0}</td>
+                    <td className="py-2.5 px-2 font-mono text-slate-400">{r.timeout ?? 0}</td>
+                    <td className="py-2.5 px-2 font-mono text-slate-300">{formatClock(r.duration)}</td>
+                    <td className="py-2.5 px-2 font-mono text-cyan-300">{averageQuestionSeconds(r)}</td>
+                    <td className="py-2.5 px-2 text-center">
                       {isSelected ? (
                         <button
                           type="button"
@@ -1006,6 +1075,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
             </tbody>
           </table>
         </div>
+        <p className="border-t border-slate-800 px-3.5 py-2.5 text-[11px] leading-relaxed text-slate-400"><strong className="text-slate-300">Tiempo total:</strong> minutos y segundos desde que el alumno inició la prueba hasta que la terminó. <strong className="text-slate-300">Promedio por pregunta:</strong> segundos que tardó en cada pregunta, en promedio. No incluye las transiciones entre preguntas, por eso al multiplicarlo no da exactamente el tiempo total. “—” indica que ese dato no se guardó.</p>
       </div>
 
       {/* Exercise Matrix Grid Panel for Selected Student */}
@@ -1030,7 +1100,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                 <button type="button" aria-pressed={exerciseVisualization === 'matrix'} onClick={() => setExerciseVisualization('matrix')} className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${exerciseVisualization === 'matrix' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-100'}`}>Matriz</button>
                 <button type="button" aria-pressed={exerciseVisualization === 'bars'} onClick={() => setExerciseVisualization('bars')} className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 ${exerciseVisualization === 'bars' ? 'bg-cyan-500/20 text-cyan-200' : 'text-slate-400 hover:text-slate-100'}`}>Gráfica</button>
               </div>
-              <button type="button" title="En impresión, selecciona Guardar como PDF" onClick={() => printSelectedStudentDetails(selectedStudentRow, selectedTestId, selectedDate || '', exerciseVisualization)} aria-label={`Generar PDF de ${exerciseVisualization === 'matrix' ? 'matriz' : 'gráfica'} de ${selectedStudentRow.name}`} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-xs font-bold text-indigo-200 transition-colors hover:bg-indigo-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300">
+              <button type="button" title="En impresión, selecciona Guardar como PDF" onClick={() => printStudentReport(buildReportData(selectedStudentRow, selectedTestId, selectedDate || '', exerciseVisualization))} aria-label={`Generar PDF de ${exerciseVisualization === 'matrix' ? 'matriz' : 'gráfica'} de ${selectedStudentRow.name}`} className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-500/10 px-3 py-2 text-xs font-bold text-indigo-200 transition-colors hover:bg-indigo-500/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-300">
                 <Printer className="h-3.5 w-3.5" /><span>Generar PDF</span>
               </button>
               {exerciseVisualization === 'matrix' && <div className="flex items-center gap-3 text-xs">
@@ -1074,7 +1144,7 @@ export const PruebasView: React.FC<PruebasViewProps> = ({
                   <div className="overflow-x-auto pb-2"><div className="grid min-w-[680px] grid-cols-8 gap-1.5">
                     {Object.entries(tables).sort(([a], [b]) => compareTableNumbers(a, b)).map(([tbl, stats]) => {
                       const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
-                      return <div key={tbl} className={`min-h-[76px] rounded-lg border px-1 py-2 text-center ${stats.timeout > 0 ? 'bg-slate-800/80 border-slate-700 text-slate-300' : stats.wrong > 0 ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : pct >= 80 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300'}`}>
+                      return <div key={tbl} className={`min-h-[76px] rounded-lg border px-1 py-2 text-center ${scoreBadge(pct)}`}>
                         <div className="text-xs font-bold font-mono">Tabla {tbl}</div><div className="mt-0.5 font-mono text-sm font-extrabold">{pct}%</div><div className="font-mono text-[10px] opacity-75">{stats.correct}/{stats.total}</div>
                       </div>;
                     })}

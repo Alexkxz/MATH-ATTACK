@@ -338,10 +338,15 @@ function createTestService({store,actor='admin',groupResolver=null,studentGradeR
   const problemRecovery=normalizeProblemRecoveryState(message?.problemRecovery===undefined?prior.problemRecovery:message.problemRecovery,questions,currentIndex,answerRows);
   // A1: el puntaje lo calcula el servidor (correct verificadas x multiplicador); el score del cliente se ignora.
   const progress={...prior,studentSnapshot:clone(studentSnapshot||{}),examStartedAt,currentIndex,totalQuestions:questions.length,correct,incorrect,timeout,score:liveExamScore(answerRows,questions,snapshot),questions,answers:answerRows,serverActiveMs:activeNow,...(newSubmitted.length?{lastAnswerActiveMs:activeNow}:{}),timeLeft:prior.timeSavedAt&&priorTime>0?Math.min(priorTime,reportedTime):reportedTime,questionElapsedMs:Math.max(Number(prior.questionElapsedMs)||0,Number(message?.questionElapsedMs)||0),globalRemainingMs:prior.timeSavedAt&&priorGlobal>0?Math.min(priorGlobal,reportedGlobal):reportedGlobal,modeRemainingMs,currentQuestionMode,currentActivityMode,problemRecovery,timeSavedAt:now};
+  const isNewAttempt=!attempt;
   if(!attempt){attempt=createAttempt({testId,accountPlayerId,status:'in_progress',origin:'live_exam',configurationSnapshot:clone(snapshot),startedAt:new Date(Number(examStartedAt)).toISOString(),updatedAt:now,progress});root.attempts.push(attempt);event(testId,'attempt_created',attempt.attemptId,{origin:'live_exam',live:true});}
   else{attempt.progress=progress;attempt.updatedAt=now;attempt.revision++;}
   const lastPersistedAt=liveProgressPersistedAt.get(attempt.attemptId)||Date.parse(prior.timeSavedAt||'')||0;
-  if(!lastPersistedAt||wasDisconnected||newSubmitted.length||at-lastPersistedAt>=LIVE_PROGRESS_PERSIST_INTERVAL_MS){persist();liveProgressPersistedAt.set(attempt.attemptId,at);}
+  if(!lastPersistedAt||wasDisconnected||newSubmitted.length||at-lastPersistedAt>=LIVE_PROGRESS_PERSIST_INTERVAL_MS){
+   // Un intento nuevo o reconectado agrega eventos: se guarda completo. El avance normal va a la bitácora.
+   if(isNewAttempt||wasDisconnected||!store.saveAttempt)persist();else store.saveAttempt(attempt);
+   liveProgressPersistedAt.set(attempt.attemptId,at);
+  }
   return {attempt,duplicate:false};
  }
  function recordLiveExamResult({testId,accountPlayerId,studentSnapshot,message}={}){

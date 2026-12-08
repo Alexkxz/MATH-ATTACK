@@ -123,6 +123,7 @@ const client = {
 const problemQuestionStart = html.indexOf('function loadProblemQuestion()');
 const problemQuestionEnd = html.indexOf('let problemSolveIndex=-1;', problemQuestionStart);
 assert(problemQuestionStart >= 0 && problemQuestionEnd > problemQuestionStart, 'la pantalla de Problemas Completa se puede volver a cargar');
+client.isProblemKeywordSelect = () => false;
 vm.runInNewContext(`${html.slice(helperStart, helperEnd)}${html.slice(problemQuestionStart, problemQuestionEnd)};this.snapshot=getExamProblemRecovery;this.restore=restoreExamProblemRecovery;this.load=loadProblemQuestion;`, client);
 const snapshot = client.snapshot();
 assert.equal(snapshot.chosenOperation, question.op);

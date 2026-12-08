@@ -1,3 +1,4 @@
+import { scoreHex } from '../utils/scoreScale';
 import React from 'react';
 import { GameSession, Player } from '../types/maestro';
 import { arcadeAudio } from '../utils/arcadeAudio';
@@ -151,7 +152,7 @@ export const ArcadeScoreboard: React.FC<ArcadeScoreboardProps> = ({
               >
                 {op.sym}
               </span>
-              <span className="font-['Press_Start_2P'] text-[11px] font-bold" style={{ color: op.color }}>
+              <span className="font-['Press_Start_2P'] text-[11px] font-bold" style={{ color: op.pct == null ? op.color : scoreHex(op.pct) }}>
                 {op.pct == null ? '—' : `${op.pct}%`}
               </span>
             </div>
@@ -165,8 +166,8 @@ export const ArcadeScoreboard: React.FC<ArcadeScoreboardProps> = ({
                 className="h-full rounded-xs transition-all duration-700"
                 style={{
                   width: `${op.pct ?? 0}%`,
-                  backgroundColor: op.color,
-                  boxShadow: `0 0 8px ${op.color}`
+                  backgroundColor: scoreHex(op.pct ?? 0),
+                  boxShadow: `0 0 8px ${scoreHex(op.pct ?? 0)}`
                 }}
               />
             </div>

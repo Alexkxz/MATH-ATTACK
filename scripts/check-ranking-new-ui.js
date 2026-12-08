@@ -4,11 +4,48 @@ const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
+const os = require('os');
 const { spawn } = require('child_process');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const outputDir = path.join(root, 'evidencias', `ranking-desktop-${new Date().toISOString().replace(/[:.]/g, '-')}`);
+const ADMIN = { adminUsername: 'maestro-qa', adminPassword: 'clave-qa' };
+// Para conservar las capturas, indica una carpeta en RANKING_EVIDENCE_DIR; si no, se descartan con los datos temporales.
+const keptEvidence = process.env.RANKING_EVIDENCE_DIR ? path.resolve(process.env.RANKING_EVIDENCE_DIR) : '';
+
+// Datos ficticios en una carpeta temporal: la verificación nunca abre los archivos reales del proyecto.
+function createFixtures(dir) {
+  const students = ['Ana QA', 'Beto QA', 'Carla QA'];
+  const players = [ADMIN.adminUsername, ...students].map((name, index) => ({
+    id: `qa-${index}`, name, grade: '5', groupLabel: 'A', avatar: { style: 'animal', animal: 'cat' }
+  }));
+  let id = 0;
+  const row = (name, extra = {}) => {
+    const correct = 9 - (++id % 4);
+    return {
+      id, name, grade: '5', score: 100 + id, pct: correct * 10, correct, wrong: 10 - correct, timeout: 0, total: 10, streak: 3, duration: 60,
+      gameMode: 'solo', gameType: 'free', date: '01/10/2026', time: `10:${String(id).padStart(2, '0')}`,
+      tblResults: { '+': { correct, total: 10 } }, ...extra
+    };
+  };
+  const exam = name => row(name, {
+    isExam: true, testTitle: 'Prueba QA', testId: 'QA-1', group: 'A', date: '02/10/2026',
+    questionDetail: { '+': [{ question: '2 + 2', a: 2, b: 2, answer: 4, userAnswer: 4, correct: true, elapsedMs: 3000 }] }
+  });
+  const ranking = [
+    ...students.map(name => row(name)),
+    ...students.map(name => row(name)),
+    ...students.slice(0, 2).map(name => row(name, { gameMode: 'online', mpGameMode: 'race', gameId: 'sala-qa' })),
+    ...students.map(name => row(name, { gameMode: 'operations', setupMode: 'operations' })),
+    ...students.map(exam)
+  ];
+  const write = (file, value) => fs.writeFileSync(path.join(dir, file), JSON.stringify(value), 'utf8');
+  write('players.json', players);
+  write('ranking.json', ranking);
+  write('config.json', ADMIN);
+  write('aureosLog.json', []);
+  return { students, ranking };
+}
 
 async function reservePort() {
   const socket = net.createServer();
@@ -43,12 +80,23 @@ async function stopServer(child) {
 }
 
 (async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'math-attack-ranking-ui-'));
+  const outputDir = keptEvidence || path.join(dataDir, 'capturas');
   fs.mkdirSync(outputDir, { recursive: true });
+  const fixtures = createFixtures(dataDir);
   const port = await reservePort();
   const baseUrl = `http://127.0.0.1:${port}`;
   const server = spawn(process.execPath, [path.join(root, 'server.js')], {
     cwd: root,
-    env: { ...process.env, PORT: String(port) },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      MATH_ATTACK_DATA_PATH: dataDir,
+      MATH_ATTACK_TESTS_PATH: path.join(dataDir, 'pruebas.json'),
+      MATH_ATTACK_GROUPS_PATH: path.join(dataDir, 'groups.json'),
+      MATH_ATTACK_PROBLEMS_FILE: path.join(dataDir, 'problemas.json'),
+      MATH_ATTACK_LOG_PATH: path.join(dataDir, 'server.log')
+    },
     stdio: 'ignore',
     windowsHide: true
   });
@@ -78,92 +126,131 @@ async function stopServer(child) {
       return route.continue();
     });
 
-    const rankingPassword = JSON.parse(fs.readFileSync(path.join(root, 'config.json'), 'utf8')).adminPassword || 'admin';
+    const rankingPassword = ADMIN.adminPassword;
     await page.addInitScript(password => { try { sessionStorage.setItem('mathAttackRankingPassword', password); } catch (_) {} }, rankingPassword);
     const apiResponse = await page.request.get(`${baseUrl}/api/ranking?pwd=${encodeURIComponent(rankingPassword)}`);
     assert.equal(apiResponse.status(), 200, 'GET /api/ranking debe responder correctamente');
     const liveRows = await apiResponse.json();
-    assert(Array.isArray(liveRows) && liveRows.length > 0, 'El servidor debe entregar las partidas actuales del juego');
+    assert.equal(liveRows.length, fixtures.ranking.length, 'El servidor debe entregar solo los datos temporales');
     const studentsResponse = await page.request.get(`${baseUrl}/api/ranking/students`);
     assert.equal(studentsResponse.status(), 200, 'GET /api/ranking/students debe responder correctamente');
     const studentsPayload = await studentsResponse.json();
-    assert(Array.isArray(studentsPayload.students) && studentsPayload.students.length === 13, 'La lista pública de alumnos debe excluir el perfil del administrador');
-    const adminResponse = await page.request.get(`${baseUrl}/api/maestro/config`);
-    const adminConfig = await adminResponse.json();
-    assert(studentsPayload.students.every(student => student.name.trim().toLocaleLowerCase() !== String(adminConfig.username || '').trim().toLocaleLowerCase()), 'El perfil del administrador no debe aparecer como alumno');
-    const sourceName = studentsPayload.students[0]?.name || liveRows.find(row => row.name)?.name;
-    assert(sourceName, 'Debe haber al menos un alumno registrado visible');
+    assert.deepEqual(studentsPayload.students.map(student => student.name).sort(), fixtures.students, 'La lista pública de alumnos debe excluir el perfil del administrador');
+    const sourceName = fixtures.students[0];
     const avatarsResponse = await page.request.get(`${baseUrl}/api/ranking/avatars`);
     assert.equal(avatarsResponse.status(), 200, 'GET /api/ranking/avatars debe responder correctamente');
     const avatarPayload = await avatarsResponse.json();
-    const rankedNames = new Set(liveRows.map(row => String(row.name || '').trim().toLocaleLowerCase()).filter(Boolean));
-    assert(Array.isArray(avatarPayload.avatars), 'La API debe entregar las configuraciones de avatar');
-    assert(avatarPayload.avatars.every(item => rankedNames.has(String(item.name).trim().toLocaleLowerCase())), 'La API solo debe exponer avatares de alumnos con partidas');
+    assert.deepEqual(avatarPayload.avatars.map(item => item.name).sort(), fixtures.students, 'La API solo debe exponer avatares de alumnos con partidas');
 
     await page.goto(`${baseUrl}/ranking`, { waitUntil: 'networkidle' });
-    await page.getByText(sourceName, { exact: true }).first().waitFor({ state: 'visible', timeout: 10000 });
-    assert((await page.locator('header').innerText()).includes(String(liveRows.length)), 'El total visible debe coincidir con la API en vivo');
+    await page.getByRole('heading', { name: 'Comparativa por grado' }).waitFor({ state: 'visible', timeout: 10000 });
+    // El encabezado cuenta cada sesión multijugador (aquí, una de dos filas) como un solo resultado.
+    const expectedTotal = liveRows.length - 1;
+    assert((await page.locator('header').innerText()).includes(String(expectedTotal)), 'El total visible debe coincidir con la API');
 
-    const tabIds = ['partidas', 'multijugador', 'alumnos', 'salon', 'modo-operaciones', 'operaciones', 'calor', 'graficas', 'pruebas'];
-    // Los nueve botones de pestaña son los primeros botones del contenido principal.
-    for (let index = 0; index < tabIds.length; index++) {
-      const tab = page.locator('main button').nth(index);
-      await tab.click();
+    const tabNames = ['Mi Salón', 'Alumnos', 'Cálculo Mental', 'Multijugador', 'Modo Operaciones', 'Problemas', 'Pruebas'];
+    const mainTabs = page.getByRole('tablist', { name: 'Secciones del ranking' });
+    const openTab = async name => {
+      await mainTabs.getByRole('tab', { name }).click();
+      assert.equal(await mainTabs.getByRole('tab', { name }).getAttribute('aria-selected'), 'true', `Pestaña ${name} debe activarse`);
+    };
+    assert.equal(await mainTabs.getByRole('tab').count(), tabNames.length, 'Deben mostrarse todas las pestañas');
+    for (const [index, name] of tabNames.entries()) {
+      await openTab(name);
       await page.waitForTimeout(180);
-      const activeCount = await page.locator('main button').nth(index).getAttribute('class');
-      if (tabIds[index] === 'partidas') {
-        assert.equal(await page.locator('[data-testid="registered-individual-card"]').count(), studentsPayload.students.length, 'Individual debe mostrar una tarjeta por alumno registrado');
+      if (name === 'Alumnos') {
+        assert.equal(await page.locator('[data-testid="registered-individual-card"]').count(), fixtures.students.length, 'Alumnos debe mostrar una tarjeta por alumno registrado');
       }
-      if (tabIds[index] === 'salon') {
-        const renderedAvatars = await page.locator('div[role="img"][aria-label^="Avatar de "]').count();
-        const salonStudents = new Set(liveRows.map(row => String(row.name || '').trim().toLocaleLowerCase()).filter(Boolean)).size;
-        assert.equal(renderedAvatars, salonStudents, 'Todos los alumnos del salon deben tener un avatar visible');
-      }
-      assert(activeCount && (activeCount.includes('cyan-300') || activeCount.includes('cyan-400')), `Pestaña ${tabIds[index]} debe activarse`);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: path.join(outputDir, `${String(index + 1).padStart(2, '0')}-${tabIds[index]}.png`) });
+      await page.screenshot({ path: path.join(outputDir, `${String(index + 1).padStart(2, '0')}.png`) });
     }
 
-    // Filtros específicos de multijugador, alumnos y modo operaciones.
-    await page.locator('main button').nth(1).click();
-    const multiplayerSelects = page.locator('main select');
-    if (await multiplayerSelects.nth(1).locator('option').count() > 1) await multiplayerSelects.nth(1).selectOption({ index: 1 });
-    await multiplayerSelects.nth(1).selectOption('');
-    await page.locator('main button').nth(2).click();
-    const studentModeSelect = page.locator('main select').nth(1);
-    await studentModeSelect.selectOption('online');
-    await studentModeSelect.selectOption('');
-    await page.locator('main button').nth(4).click();
-    const operationsSelects = page.locator('main select');
-    if (await operationsSelects.nth(1).locator('option').count() > 1) await operationsSelects.nth(1).selectOption({ index: 1 });
-    await operationsSelects.nth(1).selectOption('');
+    // Mi Salón reúne resumen, mapa de calor y tendencias.
+    await openTab('Mi Salón');
+    for (const [index, [view, text]] of [['Resumen', 'Comparativa por grado'], ['Mapa de calor', 'Reforzar'], ['Tendencias', 'Aciertos por operación']].entries()) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      await page.getByText(new RegExp(text, 'i')).first().waitFor({ state: 'visible' });
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(outputDir, `salon-${index + 1}.png`), fullPage: true });
+    }
 
-    // Selector de operación y tabla de diagnóstico.
-    await page.locator('main button').nth(5).click();
-    await page.getByRole('button').filter({ hasText: 'Suma' }).last().click();
-    await page.getByText('Tabla de Rendimiento en Suma', { exact: true }).waitFor({ state: 'visible' });
-    await page.locator('main button').nth(4).click();
-    await page.getByRole('button').filter({ hasText: 'Suma' }).last().click();
-    await page.getByText(/Diagnóstico paso a paso.*Suma/).waitFor({ state: 'visible' });
+    // El mapa de calor puede verse general o en un rango de fechas.
+    await page.getByRole('button', { name: 'Mapa de calor', exact: true }).click();
+    await page.getByRole('button', { name: 'Por fechas', exact: true }).click();
+    for (const field of ['Desde', 'Hasta']) {
+      await page.getByRole('button', { name: field, exact: true }).click();
+      const calendar = page.getByRole('dialog', { name: `Calendario: ${field}` });
+      await calendar.locator('button[aria-pressed]:not([disabled])').first().click();
+      await calendar.waitFor({ state: 'hidden' });
+    }
+    await page.getByText(/partidas? · del /).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'General', exact: true }).click();
+    await page.getByText(/todo el historial/).waitFor({ state: 'visible' });
 
-    // Navegación de fechas a prueba y retorno.
-    await page.locator('main button').nth(8).click();
-    await page.locator('main button').nth(9).click();
-    await page.getByRole('button', { name: 'Ver todas las fechas' }).waitFor({ state: 'visible' });
-    await page.locator('main button').nth(10).click();
-    await page.getByRole('button', { name: 'Volver a pruebas de la fecha' }).waitFor({ state: 'visible' });
+    // Tendencias ofrece cuatro vistas y comparte el filtro de fechas.
+    await page.getByRole('button', { name: 'Tendencias', exact: true }).click();
+    for (const [view, text] of [['Tablas', 'Aciertos por tabla de multiplicar'], ['Modo Operaciones', 'Según el tamaño del número'], ['Problemas', 'Entender contra resolver'], ['Por operación', 'Respuestas por semana']]) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      await page.getByText(text).first().waitFor({ state: 'visible' });
+    }
+
+    await page.getByRole('button', { name: 'Tablas', exact: true }).click();
+    await page.getByRole('button', { name: 'Evolución', exact: true }).click();
+    await page.getByText('Evolución por tabla de multiplicar').waitFor({ state: 'visible' });
+
+    // Alumnos en filas conserva nivel y tendencia.
+    await openTab('Alumnos');
+    await page.getByTitle('Vista comparativa en filas').click();
+    for (const column of ['Nivel', 'Vs. su grado', 'Tendencia', 'Última partida']) await page.getByRole('button', { name: column }).waitFor({ state: 'visible' });
+    assert.equal(await page.locator('table tbody tr').count(), fixtures.students.length, 'Filas debe mostrar a cada alumno');
+    await page.screenshot({ path: path.join(outputDir, 'alumnos-filas.png'), fullPage: true });
+    await page.getByTitle('Vista de tarjetas por alumno').click();
+
+    // El orden de las pestañas se cambia y se conserva al recargar.
+    const tabLabels = () => mainTabs.getByRole('tab').allInnerTexts();
+    const originalOrder = await tabLabels();
+    await mainTabs.getByRole('tab', { name: 'Mi Salón' }).press('Alt+ArrowRight');
+    const movedOrder = await tabLabels();
+    assert.equal(movedOrder[1], originalOrder[0], 'La pestaña debe cambiar de lugar');
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.deepEqual(await tabLabels(), movedOrder, 'El orden de pestañas debe conservarse');
+
+    // Modo Operaciones: rendimiento y diagnóstico por pasos de la suma.
+    await openTab('Modo Operaciones');
+    const operationViews = page.getByRole('tablist', { name: 'Vistas del modo Operaciones' });
+    await page.getByRole('button').filter({ hasText: /alumnos · / }).filter({ hasText: 'Suma' }).click();
+    await page.getByRole('heading', { name: 'Tabla de Rendimiento en Suma' }).waitFor({ state: 'visible' });
+    await operationViews.getByRole('tab', { name: 'Diagnóstico por pasos' }).click();
+    await page.getByRole('button').filter({ hasText: 'alumnos con datos' }).filter({ hasText: 'Suma' }).click();
+    await page.getByRole('heading', { name: /Diagnóstico paso a paso.*Suma/ }).waitFor({ state: 'visible' });
+
+    // Pruebas: fecha, prueba, captura de resultados, impresión y retorno.
+    await openTab('Pruebas');
+    await page.getByRole('button').filter({ hasText: '2/10/2026' }).click();
+    await page.getByRole('button').filter({ hasText: 'Prueba QA' }).click();
+    const [capture] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Captura' }).click()
+    ]);
+    assert(capture.suggestedFilename().endsWith('.png'), 'Captura debe descargar una imagen');
     await page.getByRole('button', { name: 'Imprimir Evaluación' }).click();
     assert.equal(await page.evaluate(() => window.__rankingPrintCalled), true, 'Imprimir evaluación debe llamar window.print');
     await page.getByRole('button', { name: 'Volver a pruebas de la fecha' }).click();
     await page.getByRole('button', { name: 'Ver todas las fechas' }).click();
 
-    // Abrir la ficha desde el mapa de calor y cerrar.
-    await page.locator('main button').nth(6).click();
-    await page.getByText(sourceName, { exact: true }).first().click();
-    await page.getByRole('button', { name: 'Cerrar modal' }).click();
+    // Cálculo Mental ofrece tarjetas (por defecto) y tabla; lo siguiente trabaja sobre la tabla.
+    await openTab('Cálculo Mental');
+    await page.getByTitle('Vista de tarjetas por alumno').click();
+    assert.equal(await page.locator('[data-testid="registered-individual-card"]').count(), fixtures.students.length, 'Cálculo Mental debe mostrar una tarjeta por alumno registrado');
+    await page.getByRole('button', { name: 'Últimas partidas', exact: true }).click();
+    await page.getByText('Las últimas 10 partidas de cada alumno').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: 'General', exact: true }).click();
+    await page.getByText('Todo el historial de cada alumno').waitFor({ state: 'visible' });
+    await page.getByTitle('Vista de tabla detallada').click();
+    await page.locator('table tbody tr').first().waitFor({ state: 'visible' });
 
     // Filtros y modos de presentación.
-    await page.locator('main button').nth(0).click();
+    await openTab('Cálculo Mental');
     const search = page.getByPlaceholder('Buscar alumno...');
     await search.fill(sourceName);
     await page.getByText(sourceName, { exact: true }).first().waitFor({ state: 'visible' });
@@ -176,17 +263,18 @@ async function stopServer(child) {
     }
     const recentLimit = page.getByTitle('Cantidad de partidas recientes a considerar');
     await recentLimit.fill('2');
-    await page.getByTitle('Vista de tabla detallada').click();
     assert(await page.locator('table tbody tr').count() <= 2, 'El límite de partidas debe filtrar la tabla');
-    await page.getByTitle('Vista de tarjetas por alumno').click();
     await recentLimit.fill('');
 
     // Abrir ficha, imprimir y cerrar.
-    const firstStudentCard = page.locator('main .group.relative').first();
-    await firstStudentCard.click();
+    await openTab('Alumnos');
+    await page.locator('[data-testid="registered-individual-card"]').first().click();
+    await page.evaluate(() => { window.__rankingPrintCalled = false; });
     await page.getByRole('button', { name: 'Imprimir Ficha' }).click();
     assert.equal(await page.evaluate(() => window.__rankingPrintCalled), true, 'Imprimir ficha debe llamar window.print');
     await page.getByRole('button', { name: 'Cerrar modal' }).click();
+
+    await openTab('Cálculo Mental');
 
     // Exportar CSV.
     const [download] = await Promise.all([
@@ -202,14 +290,15 @@ async function stopServer(child) {
       buffer: Buffer.from('ID,Alumno,Grado,Puntaje,% Aciertos,Correctas,Errores,Sin Tiempo,Racha,Fecha,Hora\n0,Alumno QA,5A,33,83,5,1,0,4,01/10/2026,10:00', 'utf8')
     });
     await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
+    for (let tries = 0; tries < 50 && !requests.actions.some(call => call.action === '/api/ranking/import'); tries++) await page.waitForTimeout(100);
     assert(requests.actions.some(call => call.action === '/api/ranking/import'), 'Importar debe llamar la API real de importación');
 
     // Borrar una partida individual desde la tabla.
-    await page.locator('main button').nth(0).click();
+    await openTab('Cálculo Mental');
     await page.getByTitle('Vista de tabla detallada').click();
     await page.locator('table tbody tr').first().getByTitle('Eliminar partida').click();
     await page.locator('input[type="password"]').fill('prueba-segura');
-    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await page.getByRole('button', { name: 'Verificar y eliminar' }).click();
     await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
     assert(requests.actions.some(call => call.action === '/api/ranking/delete-game'), 'Eliminar una partida debe llamar su API protegida');
 
@@ -220,24 +309,25 @@ async function stopServer(child) {
     await page.getByRole('button', { name: 'Seleccionar visibles' }).click();
     await page.getByRole('button', { name: /Eliminar \(/ }).click();
     await page.locator('input[type="password"]').fill('prueba-segura');
-    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await page.getByRole('button', { name: 'Verificar y eliminar' }).click();
     await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
-    assert(requests.actions.filter(call => call.action === '/api/ranking/delete-game').length >= 2, 'La eliminación en lote debe enviar cada ID al servidor');
+    assert(requests.actions.some(call => call.action === '/api/ranking/delete-games' && call.payload.ids?.length === 2), 'La eliminación en lote debe enviar cada ID al servidor');
     await recentLimit.fill('');
 
     // Eliminar historial desde ficha de alumno.
-    await page.locator('main button').nth(2).click();
-    await page.locator('main .group.relative').first().click();
-    await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+    await openTab('Alumnos');
+    await page.locator('[data-testid="registered-individual-card"]').first().click();
+    const batchBefore = requests.actions.filter(call => call.action === '/api/ranking/delete-games').length;
+    await page.getByRole('button', { name: /^Eliminar estas \d+$/ }).click();
     await page.locator('input[type="password"]').fill('prueba-segura');
-    await page.getByRole('button', { name: 'Confirmar' }).click();
-    await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
-    assert(requests.actions.some(call => call.action === '/api/ranking/clear-student'), 'Eliminar historial debe llamar su API protegida');
+    await page.getByRole('button', { name: 'Verificar y eliminar' }).click();
+    await page.getByRole('button', { name: 'Cerrar modal' }).waitFor({ state: 'hidden' });
+    assert(requests.actions.filter(call => call.action === '/api/ranking/delete-games').length > batchBefore, 'Eliminar historial debe llamar su API protegida');
 
     // Limpiar todo el ranking (solo se simula la respuesta en el navegador).
     await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
     await page.locator('input[type="password"]').fill('prueba-segura');
-    await page.getByRole('button', { name: 'Confirmar' }).click();
+    await page.getByRole('button', { name: 'Verificar y eliminar' }).click();
     await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
     assert(requests.actions.some(call => call.action === '/api/ranking/clear'), 'Limpiar debe llamar su API protegida');
 
@@ -245,34 +335,30 @@ async function stopServer(child) {
     const previousGetCount = requests.rankingGet;
     await page.getByRole('button', { name: 'Actualizar' }).click();
     await page.waitForFunction(() => document.querySelector('#root')?.innerText.includes('Servidor Conectado'));
-    assert(requests.rankingGet > previousGetCount, 'Actualizar debe consultar de nuevo el ranking real');
+    assert(requests.rankingGet > previousGetCount, 'Actualizar debe consultar de nuevo el ranking');
     const layout = await page.evaluate(() => ({ width: innerWidth, documentWidth: document.documentElement.scrollWidth }));
     assert.equal(layout.documentWidth, layout.width, 'La vista de escritorio no debe desbordarse horizontalmente');
-    const tabsLayout = await page.locator('main .no-scrollbar').evaluate(element => ({ width: element.clientWidth, contentWidth: element.scrollWidth }));
-    assert(tabsLayout.contentWidth <= tabsLayout.width + 1, 'Las nueve pestañas deben caber completas en escritorio');
+    const tabsLayout = await page.getByRole('tablist', { name: 'Secciones del ranking' }).evaluate(element => ({ width: element.clientWidth, contentWidth: element.scrollWidth }));
+    assert(tabsLayout.contentWidth <= tabsLayout.width + 1, 'Las pestañas deben caber completas en escritorio');
     assert.deepEqual(errors, [], `No debe haber errores JavaScript: ${errors.join('; ')}`);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobileLayout = await page.evaluate(() => ({ width: innerWidth, documentWidth: document.documentElement.scrollWidth }));
     assert.equal(mobileLayout.documentWidth, mobileLayout.width, 'La vista móvil no debe desbordarse horizontalmente');
 
-    const report = {
+    console.log(JSON.stringify({
       ok: true,
-      rowsFromLiveApi: liveRows.length,
-      studentsFromLiveApi: new Set(liveRows.map(row => row.name).filter(Boolean)).size,
-      tabsCaptured: tabIds.length,
+      fixtureRows: liveRows.length,
+      tabsChecked: tabNames.length,
       actionEndpointsChecked: [...new Set(requests.actions.map(call => call.action))],
-      screenshots: outputDir,
+      screenshots: keptEvidence || 'descartadas',
       desktop: layout,
-      tabsDesktop: tabsLayout,
-      mobile: mobileLayout,
-      pageErrors: errors
-    };
-    fs.writeFileSync(path.join(outputDir, 'resultado-prueba.json'), JSON.stringify(report, null, 2), 'utf8');
-    console.log(JSON.stringify(report, null, 2));
+      mobile: mobileLayout
+    }, null, 2));
   } finally {
     if (browser) await browser.close();
     await stopServer(server);
+    fs.rmSync(dataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 })().catch(error => {
   console.error(error.stack || error.message || error);

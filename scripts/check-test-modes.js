@@ -86,7 +86,6 @@ assert(gameSource.includes("mode==='solo'?'Modo C\u00e1lculo Mental listo'"), 'E
 for (const [file, text] of [
   ['../src/client/ranking-ui/src/components/FilterBar.tsx', 'C\u00e1lculo Mental'],
   ['../src/client/ranking-ui/src/components/TabsNav.tsx', "label: 'C\u00e1lculo Mental'"],
-  ['../src/client/ranking-ui/src/components/views/GraficasView.tsx', 'C\u00e1lculo Mental'],
   ['../src/client/ranking-ui/src/components/StudentModal.tsx', 'C\u00e1lculo Mental'],
 ]) assert(fs.readFileSync(require.resolve(file), 'utf8').includes(text), `${file} debe mostrar el nombre C\u00e1lculo Mental.`);
 const validProblemOperations = `['+','${String.fromCharCode(0x2212)}','${String.fromCharCode(0x00d7)}','${String.fromCharCode(0x00f7)}']`;

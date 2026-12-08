@@ -75,6 +75,18 @@ assert.strictEqual(reward({score:1000,gameType:'lives',difficulty:'lives_5'}).ba
 assert.strictEqual(reward({score:1000,gameType:'lives',difficulty:'lives_3'}).baseReward, 13, 'cambió lives_3');
 assert.strictEqual(reward({score:1000,gameType:'countdown'}).baseReward, 10, 'cambió countdown');
 assert.strictEqual(reward({score:1000,gameType:'streak'}).baseReward, 20, 'cambió streak');
+const streakWithTable=(counts,gameType='streak')=>calculateGameRewards({
+  score:1000,gameType,setupMode:'solo',correct:counts.reduce((sum,count)=>sum+count,0),
+  tableDetail:{'×':Object.fromEntries(counts.map((correct,index)=>[String(index),{correct,total:correct}]))},
+});
+assert.strictEqual(streakWithTable([10]).earnedAureos,40,'los primeros 10 aciertos por tabla conservan los Áureos');
+assert.strictEqual(streakWithTable([20]).earnedAureos,30,'aciertos 11 a 20 por tabla valen la mitad');
+assert.strictEqual(streakWithTable([21]).earnedAureos,Math.floor(40*15/21),'aciertos 21+ de la misma tabla no generan Áureos adicionales');
+assert.strictEqual(streakWithTable([21,10]).earnedAureos,Math.floor(40*25/31),'cambiar de tabla restaura el premio completo');
+assert.strictEqual(streakWithTable([21]).earnedExperience,60,'la experiencia de Racha no cambia');
+assert.strictEqual(streakWithTable([21],'timed').earnedAureos,20,'otros modos conservan sus Áureos');
+assert.strictEqual(calculateGameRewards({score:1000,gameType:'streak',correct:21}).earnedAureos,40,'sin detalle fiable se conserva la recompensa anterior');
+assert.strictEqual(calculateGameRewards({score:1000,gameType:'streak',correct:21,tableDetail:{'×':{'0':{correct:2}}}}).earnedAureos,40,'detalle incompleto no reduce Áureos');
 assert.strictEqual(reward({score:1000,gameType:'survival'}).baseReward, 15, 'cambió survival');
 assert.strictEqual(reward({score:1000,gameType:'desconocido'}).baseReward, 10, 'el modo desconocido debe conservar multiplicador 1');
 

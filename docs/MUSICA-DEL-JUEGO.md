@@ -11,15 +11,17 @@ La música de fondo cambia según la pestaña del escritorio del alumno. Las pis
 | `duel` | `assets/math-attack-duel-theme.wav` | **Duelo** | Tensa y pesada: 112 BPM, Re menor, 51 s |
 | `online` | `assets/math-attack-battle-theme.wav` | **Multijugador** | Batalla de acción: 144 BPM, La menor, 53 s |
 
-`assets/math-attack-ambient.wav` es la pista anterior del menú. Se conserva como respaldo y el servidor aún la entrega, pero ya no se usa.
-
 ## Cómo funciona en el cliente (`math-attack.html`)
 
 - `workspaceMusicTrackForLocation()` decide la pista a partir de las clases de `#studentWorkspace` y, para Cálculo Mental y Duelo (que comparten el asistente de configuración), de `workspaceDynamicState.mode`.
 - `workspaceMusicSyncTrack()` hace un fundido cruzado de 0.7 s al cambiar de pestaña. Se ejecuta desde un `MutationObserver` sobre las clases del escritorio y al final de `workspaceDynamicStart()`.
 - La pista del menú es el `<audio id="workspaceBackgroundMusic">` del HTML. Las demás se crean y se descargan al entrar por primera vez a su sección (el navegador las guarda 24 h).
-- El volumen de todas es `WORKSPACE_MUSIC_VOLUME` (0.28). Para subirlo o bajarlo, cambiar esa constante.
+- El volumen de todas es `WORKSPACE_MUSIC_VOLUME` (0.75). Para subirlo o bajarlo, cambiar esa constante.
 - El botón ♪ del escritorio y el de la pantalla de acceso activan y apagan la música; la preferencia se guarda en `localStorage` (`math-attack-background-music`). Al empezar una partida la música se detiene y, al volver, retoma la pista de la pestaña actual.
+
+## Música durante la partida
+
+Se genera en el navegador (`TRACKS` en `math-attack.html`): Arcade, Épico, Funky, Misterioso y Turbo. La pista se elige en Ajustes y queda guardada en ese dispositivo. Melodía, bajo y acompañamiento comparten un ciclo en múltiplos de 8 tiempos. El interruptor "Música" de Ajustes apaga solo esta; el botón ♪ apaga la de menús.
 
 ## Servidor (`server.js`)
 
@@ -35,7 +37,7 @@ Cada pista tiene su script (`scripts/create-*-theme.js`) y comparten el motor `s
 
 ## Verificación
 
-- `npm run check:workspace-music` recorre todas las pestañas con un alumno real y comprueba que suene una sola pista, la correcta y a volumen 0.28; también cambios rápidos, apagar y encender, y que el servidor entregue tamaño y rangos.
+- `npm run check:workspace-music` recorre todas las pestañas con un alumno real y comprueba que suene una sola pista, la correcta y a volumen 0.75; también cambios rápidos, apagar y encender, y que el servidor entregue tamaño y rangos.
 - `npm run check:ui` comprueba que el HTML apunta a la pista del menú.
 
 ## Limitación

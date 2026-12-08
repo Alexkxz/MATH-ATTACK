@@ -5,7 +5,7 @@
 //   Cálculo Mental / Operaciones / Problemas      -> challenge (reto, la misma para las tres)
 //   Duelo                                         -> duel
 //   Multijugador                                  -> online (batalla)
-// En cada momento suena una sola pista, a volumen 0.28 (tras el fundido cruzado).
+// En cada momento suena una sola pista, a volumen 0.75 (tras el fundido cruzado).
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ const net = require('node:net');
 const { spawn } = require('node:child_process');
 const { chromium } = require(path.join(process.cwd(), 'node_modules', 'playwright'));
 
-const VOLUME = 0.28;
+const VOLUME = 0.75;
 const FILES = {
   menu: 'math-attack-menu-theme.wav', challenge: 'math-attack-challenge-theme.wav',
   duel: 'math-attack-duel-theme.wav', online: 'math-attack-battle-theme.wav',
@@ -154,7 +154,7 @@ async function main() {
       assert.ok(bytes <= size * 1.05, `${name}: se descargaron ${bytes} bytes y el archivo pesa ${size}`);
     }
     assert.deepEqual(errors, [], `errores de página: ${errors.join(' | ')}`);
-    console.log('OK: la música cambia con la pestaña (menú / reto / duelo / batalla), suena una sola a 0.28, y se descarga una vez.');
+    console.log('OK: la música cambia con la pestaña (menú / reto / duelo / batalla), suena una sola a 0.75, y se descarga una vez.');
   } finally {
     if (browser) await browser.close().catch(() => {});
     if (child && child.exitCode === null) child.kill();

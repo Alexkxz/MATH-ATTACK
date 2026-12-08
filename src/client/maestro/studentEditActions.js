@@ -21,7 +21,7 @@ function openPinEdit(btn){
   const hint=document.getElementById('epHint');
   // Configurar popup para PIN (texto, no número)
   title.textContent='🔑 Restablecer contraseña';
-  hint.textContent='Nueva contraseña: 8–64 caracteres, con letras y números. No se puede consultar la contraseña actual.';
+  hint.textContent='Nueva contraseña: 4–16 caracteres, sin espacios, con al menos una letra o un número. No se puede consultar la contraseña actual.';
   document.getElementById('epSelect').style.display='none';
   input.style.display=''; input.value=''; input.type='text';
   input.maxLength=64; input.pattern=''; input.placeholder='Nueva contraseña'; input.type='password';
@@ -39,7 +39,7 @@ function openPinEdit(btn){
   input.focus();
   _popupCb=async ()=>{
     const password=input.value;
-    if([...password].length<8||[...password].length>64||/\s/u.test(password)||! /\p{L}/u.test(password)||!/[0-9]/.test(password)){ showMsg('❌ Usa 8–64 caracteres sin espacios, con letra y número',false); return false; }
+    if([...password].length<4||[...password].length>16||/\s/u.test(password)||(! /\p{L}/u.test(password)&&!/[0-9]/.test(password))){ showMsg('❌ Usa 4–16 caracteres sin espacios, con al menos una letra o un número',false); return false; }
     try{
       const res=await fetch('/api/players/admin-pin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(withAdminPassword({id:sid,newPassword:password}))});
       const data=await res.json();
