@@ -25,3 +25,11 @@ config.json
 pruebas.json.journal
 pruebas.json.*.tmp
 pendingGames.json
+
+# Datos de alumnos: solo en este equipo
+groups.json
+numberSenseProgress.json
+pinChangeNotifications.json
+pruebas.json
+server.log.old
+pruebas.json.danado-*
